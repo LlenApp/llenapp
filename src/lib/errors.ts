@@ -37,5 +37,9 @@ export function toSpanishError(error: unknown): string {
     return ownMessage ? e.message! : PG_MESSAGES[e.code]
   }
 
-  return 'Ocurrió un error inesperado. Si se repite, avisa al soporte.'
+  // Unknown error: keep the details in the console and show a short code so
+  // support can tell what happened from a screenshot.
+  console.error('Unhandled error', error)
+  const detail = [e.name, e.code, e.status].filter((x) => x !== undefined && x !== '').join(' · ')
+  return `Ocurrió un error inesperado${detail ? ` (${detail})` : ''}. Si se repite, avisa al soporte.`
 }
