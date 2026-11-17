@@ -1,0 +1,137 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/jetbrains-mono';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Design tokens. One accent color (petroleum green), amber only for warnings.
+ * No gradients, no blurred shadows, 1px borders.
+ */
+:root {
+  --background: #fafaf8; /* off-white */
+  --foreground: #16181a; /* near black */
+  --card: #ffffff;
+  --card-foreground: #16181a;
+  --popover: #ffffff;
+  --popover-foreground: #16181a;
+  --primary: #0e5e4e; /* petroleum green */
+  --primary-foreground: #ffffff;
+  --secondary: #f1f1ee;
+  --secondary-foreground: #16181a;
+  --muted: #f1f1ee;
+  --muted-foreground: #62666b;
+  --accent: #eef4f2;
+  --accent-foreground: #0e5e4e;
+  --warning: #a9690f; /* amber */
+  --warning-foreground: #ffffff;
+  --warning-muted: #fbf3e6;
+  --destructive: #b42318;
+  --destructive-foreground: #ffffff;
+  --border: #e3e3df;
+  --input: #d6d6d1;
+  --ring: #0e5e4e;
+  --radius: 0.375rem;
+}
+
+.dark {
+  --background: #111314;
+  --foreground: #ececea;
+  --card: #17191b;
+  --card-foreground: #ececea;
+  --popover: #17191b;
+  --popover-foreground: #ececea;
+  --primary: #1fb58c; /* light green on dark backgrounds */
+  --primary-foreground: #0b1512;
+  --secondary: #1f2224;
+  --secondary-foreground: #ececea;
+  --muted: #1f2224;
+  --muted-foreground: #9a9ea3;
+  --accent: #16302a;
+  --accent-foreground: #1fb58c;
+  --warning: #e0a03f;
+  --warning-foreground: #1a1206;
+  --warning-muted: #2a2012;
+  --destructive: #f0645a;
+  --destructive-foreground: #1a0806;
+  --border: #2a2d30;
+  --input: #34383b;
+  --ring: #1fb58c;
+}
+
+@theme inline {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, 'Cascadia Mono', monospace;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-warning-muted: var(--warning-muted);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 2px);
+
+  --animate-skeleton: skeleton 1.2s ease-in-out infinite;
+  @keyframes skeleton {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+  }
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+  html {
+    font-feature-settings: 'cv11', 'ss01';
+  }
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  /* Every number lines up: prices, totals, liters. */
+  body,
+  input,
+  table {
+    font-variant-numeric: tabular-nums;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 2px;
+  }
+  /* Animations capped at 150ms. */
+  *,
+  *::before,
+  *::after {
+    transition-duration: 150ms;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+}
