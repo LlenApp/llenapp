@@ -81,6 +81,8 @@ insert into public.tenants (id, name, slug) values
   (pg_temp.id('t2'), 'Otra Planta', 'otra-planta');
 insert into public.tenant_modules (tenant_id, module_code)
 select t, code from public.modules, unnest(array[pg_temp.id('t'), pg_temp.id('t2')]) t where tier = 'base';
+-- These tests focus on sales and water; cash shifts are covered in 03_cash.
+update public.tenant_modules set enabled = false where module_code = 'cash';
 insert into public.tenant_members (tenant_id, user_id, role) values
   (pg_temp.id('t'), pg_temp.id('owner'), 'owner'),
   (pg_temp.id('t'), pg_temp.id('seller'), 'seller'),

@@ -37,6 +37,78 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"cash_movements": {
+                  Row: {
+                    "amount": number,"created_at": string,"created_by": string,"currency": string,"id": number,"kind": string,"reason": string,"shift_id": string,"tenant_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount": number,"created_at"?: string,"created_by": string,"currency": string,"id"?: never,"kind": string,"reason": string,"shift_id": string,"tenant_id": string
+                  }
+                  Update: {
+                    "amount"?: number,"created_at"?: string,"created_by"?: string,"currency"?: string,"id"?: never,"kind"?: string,"reason"?: string,"shift_id"?: string,"tenant_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "cash_movements_shift_id_fkey"
+      columns: ["shift_id"]
+isOneToOne: false
+      referencedRelation: "cash_shifts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "cash_movements_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"cash_registers": {
+                  Row: {
+                    "created_at": string,"id": string,"is_active": boolean,"name": string,"sort_order": number,"tenant_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"is_active"?: boolean,"name": string,"sort_order"?: number,"tenant_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"is_active"?: boolean,"name"?: string,"sort_order"?: number,"tenant_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "cash_registers_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"cash_shifts": {
+                  Row: {
+                    "closed_at": string | null,"closed_by": string | null,"counted_card_ves": number | null,"counted_cash_usd": number | null,"counted_cash_ves": number | null,"counted_mobile_ves": number | null,"counted_usdt": number | null,"expected_card_ves": number | null,"expected_cash_usd": number | null,"expected_cash_ves": number | null,"expected_mobile_ves": number | null,"expected_usdt": number | null,"id": string,"notes": string | null,"opened_at": string,"opened_by": string,"opening_usd": number,"opening_ves": number,"register_id": string,"sales_count": number | null,"status": string,"tenant_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "closed_at"?: string | null,"closed_by"?: string | null,"counted_card_ves"?: number | null,"counted_cash_usd"?: number | null,"counted_cash_ves"?: number | null,"counted_mobile_ves"?: number | null,"counted_usdt"?: number | null,"expected_card_ves"?: number | null,"expected_cash_usd"?: number | null,"expected_cash_ves"?: number | null,"expected_mobile_ves"?: number | null,"expected_usdt"?: number | null,"id"?: string,"notes"?: string | null,"opened_at"?: string,"opened_by": string,"opening_usd"?: number,"opening_ves"?: number,"register_id": string,"sales_count"?: number | null,"status"?: string,"tenant_id": string
+                  }
+                  Update: {
+                    "closed_at"?: string | null,"closed_by"?: string | null,"counted_card_ves"?: number | null,"counted_cash_usd"?: number | null,"counted_cash_ves"?: number | null,"counted_mobile_ves"?: number | null,"counted_usdt"?: number | null,"expected_card_ves"?: number | null,"expected_cash_usd"?: number | null,"expected_cash_ves"?: number | null,"expected_mobile_ves"?: number | null,"expected_usdt"?: number | null,"id"?: string,"notes"?: string | null,"opened_at"?: string,"opened_by"?: string,"opening_usd"?: number,"opening_ves"?: number,"register_id"?: string,"sales_count"?: number | null,"status"?: string,"tenant_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "cash_shifts_register_id_fkey"
+      columns: ["register_id"]
+isOneToOne: false
+      referencedRelation: "cash_registers"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "cash_shifts_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"exchange_rates": {
                   Row: {
                     "created_at": string,"created_by": string | null,"id": number,"rate_date": string,"rate_ves": number,"source": string,"tenant_id": string
@@ -199,14 +271,14 @@ isOneToOne: false
                   ]
                 },"sale_payments": {
                   Row: {
-                    "amount": number,"amount_usd": number,"currency": string,"id": number,"method": string,"reference": string | null,"sale_id": string,"tenant_id": string,"verification": string,"verified_at": string | null,"verified_by": string | null
+                    "amount": number,"amount_usd": number,"currency": string,"id": number,"method": string,"reference": string | null,"sale_id": string,"tenant_id": string,"verification": string,"verification_note": string | null,"verified_at": string | null,"verified_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount": number,"amount_usd": number,"currency": string,"id"?: never,"method": string,"reference"?: string | null,"sale_id": string,"tenant_id": string,"verification"?: string,"verified_at"?: string | null,"verified_by"?: string | null
+                    "amount": number,"amount_usd": number,"currency": string,"id"?: never,"method": string,"reference"?: string | null,"sale_id": string,"tenant_id": string,"verification"?: string,"verification_note"?: string | null,"verified_at"?: string | null,"verified_by"?: string | null
                   }
                   Update: {
-                    "amount"?: number,"amount_usd"?: number,"currency"?: string,"id"?: never,"method"?: string,"reference"?: string | null,"sale_id"?: string,"tenant_id"?: string,"verification"?: string,"verified_at"?: string | null,"verified_by"?: string | null
+                    "amount"?: number,"amount_usd"?: number,"currency"?: string,"id"?: never,"method"?: string,"reference"?: string | null,"sale_id"?: string,"tenant_id"?: string,"verification"?: string,"verification_note"?: string | null,"verified_at"?: string | null,"verified_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -225,17 +297,23 @@ isOneToOne: false
                   ]
                 },"sales": {
                   Row: {
-                    "change_usd": number,"change_ves": number,"channel": string,"created_at": string,"customer_name": string | null,"customer_phone": string | null,"id": string,"number": number,"paid_usd": number,"rate_date": string,"rate_ves": number,"recorded_by": string,"seller_id": string,"status": string,"stock_warning": boolean,"tenant_id": string,"total_usd": number,"total_ves": number,"void_reason": string | null,"voided_at": string | null,"voided_by": string | null
+                    "change_usd": number,"change_ves": number,"channel": string,"created_at": string,"customer_name": string | null,"customer_phone": string | null,"id": string,"number": number,"paid_usd": number,"rate_date": string,"rate_ves": number,"recorded_by": string,"seller_id": string,"shift_id": string | null,"status": string,"stock_warning": boolean,"tenant_id": string,"total_usd": number,"total_ves": number,"void_reason": string | null,"voided_at": string | null,"voided_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "change_usd"?: number,"change_ves"?: number,"channel"?: string,"created_at"?: string,"customer_name"?: string | null,"customer_phone"?: string | null,"id": string,"number": number,"paid_usd": number,"rate_date": string,"rate_ves": number,"recorded_by": string,"seller_id": string,"status"?: string,"stock_warning"?: boolean,"tenant_id": string,"total_usd": number,"total_ves": number,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
+                    "change_usd"?: number,"change_ves"?: number,"channel"?: string,"created_at"?: string,"customer_name"?: string | null,"customer_phone"?: string | null,"id": string,"number": number,"paid_usd": number,"rate_date": string,"rate_ves": number,"recorded_by": string,"seller_id": string,"shift_id"?: string | null,"status"?: string,"stock_warning"?: boolean,"tenant_id": string,"total_usd": number,"total_ves": number,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
                   }
                   Update: {
-                    "change_usd"?: number,"change_ves"?: number,"channel"?: string,"created_at"?: string,"customer_name"?: string | null,"customer_phone"?: string | null,"id"?: string,"number"?: number,"paid_usd"?: number,"rate_date"?: string,"rate_ves"?: number,"recorded_by"?: string,"seller_id"?: string,"status"?: string,"stock_warning"?: boolean,"tenant_id"?: string,"total_usd"?: number,"total_ves"?: number,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
+                    "change_usd"?: number,"change_ves"?: number,"channel"?: string,"created_at"?: string,"customer_name"?: string | null,"customer_phone"?: string | null,"id"?: string,"number"?: number,"paid_usd"?: number,"rate_date"?: string,"rate_ves"?: number,"recorded_by"?: string,"seller_id"?: string,"shift_id"?: string | null,"status"?: string,"stock_warning"?: boolean,"tenant_id"?: string,"total_usd"?: number,"total_ves"?: number,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
                   }
                   Relationships: [
                     {
+      foreignKeyName: "sales_shift_id_fkey"
+      columns: ["shift_id"]
+isOneToOne: false
+      referencedRelation: "cash_shifts"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "sales_tenant_id_fkey"
       columns: ["tenant_id"]
 isOneToOne: false
@@ -405,7 +483,10 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "adjust_stock":
+            "add_cash_movement":
+{ Args: { "p_amount": number,"p_currency": string,"p_kind": string,"p_pos_token"?: string,"p_reason": string,"p_shift_id": string }; Returns: undefined
+                           },
+"adjust_stock":
 { Args: { "p_product_id": string,"p_qty": number,"p_reason": string }; Returns: undefined
                            },
 "adjust_tank_level":
@@ -414,8 +495,11 @@ isOneToOne: false
 "clear_manual_rate":
 { Args: { "p_tenant_id": string }; Returns: undefined
                            },
+"close_shift":
+{ Args: { "p_counted_card_ves": number,"p_counted_cash_usd": number,"p_counted_cash_ves": number,"p_counted_mobile_ves": number,"p_counted_usdt": number,"p_notes"?: string,"p_pos_token"?: string,"p_shift_id": string }; Returns: undefined
+                           },
 "create_sale":
-{ Args: { "p_change_usd"?: number,"p_change_ves"?: number,"p_customer_name"?: string,"p_customer_phone"?: string,"p_items": Json,"p_payments": Json,"p_pos_token"?: string,"p_sale_id": string,"p_tenant_id": string }; Returns: Json
+{ Args: { "p_change_usd"?: number,"p_change_ves"?: number,"p_customer_name"?: string,"p_customer_phone"?: string,"p_items": Json,"p_payments": Json,"p_pos_token"?: string,"p_register_id"?: string,"p_sale_id": string,"p_tenant_id": string }; Returns: Json
                            },
 "create_tenant":
 { Args: { "p_name": string,"p_owner_user_id": string,"p_slug": string }; Returns: string
@@ -432,8 +516,17 @@ isOneToOne: false
 "get_sale_note":
 { Args: { "p_sale_id": string }; Returns: Json
                            },
+"get_sales_report":
+{ Args: { "p_from": string,"p_tenant_id": string,"p_to": string }; Returns: Json
+                           },
 "ingest_bcv_rate":
 { Args: { "p_rate_date": string,"p_rate_ves": number }; Returns: number
+                           },
+"open_shift":
+{ Args: { "p_opening_usd": number,"p_opening_ves": number,"p_pos_token"?: string,"p_register_id": string,"p_tenant_id": string }; Returns: string
+                           },
+"pos_current_shift":
+{ Args: { "p_register_id": string,"p_tenant_id": string }; Returns: Json
                            },
 "pos_lock":
 { Args: { "p_pos_token": string }; Returns: undefined
@@ -461,6 +554,9 @@ isOneToOne: false
                            },
 "upsert_tenant_member":
 { Args: { "p_can_dispatch"?: boolean,"p_is_active"?: boolean,"p_role": Database["public"]['Enums']["app_role"],"p_tenant_id": string,"p_user_id": string }; Returns: undefined
+                           },
+"verify_payment":
+{ Args: { "p_approve": boolean,"p_note"?: string,"p_payment_id": number }; Returns: undefined
                            },
 "void_sale":
 { Args: { "p_reason": string,"p_sale_id": string }; Returns: undefined
