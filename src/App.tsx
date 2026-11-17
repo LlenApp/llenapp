@@ -1,12 +1,18 @@
 import { createBrowserRouter, RouterProvider } from 'react-router'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { BarChart3, Building2, DollarSign, Droplets, History, Home, Package, Receipt, Smartphone, Users, Vault } from 'lucide-react'
+import { BarChart3, Building2, Contact, DollarSign, Droplets, History, Home, Package, Receipt, Smartphone, Truck, Users, Vault } from 'lucide-react'
 import { AuthProvider } from '@/auth/AuthProvider'
 import { useAuth } from '@/auth/context'
 import { HomeRedirect, RequireAuth, RequirePlatformAdmin, RequireRole } from '@/auth/guards'
 import { AppShell, MorePage, type NavItem } from '@/components/AppShell'
 import { LoginPage } from '@/pages/LoginPage'
 import { PublicNotePage } from '@/pages/PublicNotePage'
+import { OrderPortalPage } from '@/pages/public/OrderPortalPage'
+import { OrderTrackPage } from '@/pages/public/OrderTrackPage'
+import { DriverPage } from '@/pages/delivery/DriverPage'
+import { CustomersPage } from '@/pages/panel/CustomersPage'
+import { DispatchPage } from '@/pages/panel/DispatchPage'
+import { ManifestPage } from '@/pages/panel/ManifestPage'
 import { NoAccessPage, NotFoundPage } from '@/pages/StatusPages'
 import { AuditPage } from '@/pages/panel/AuditPage'
 import { CashPage } from '@/pages/panel/CashPage'
@@ -34,8 +40,10 @@ function usePanelNav(): NavItem[] {
   const items: (NavItem & { module?: string })[] = [
     { to: '/panel', label: 'Inicio', icon: Home, end: true },
     { to: '/panel/ventas', label: 'Ventas', icon: Receipt, module: 'pos' },
+    { to: '/panel/despacho', label: 'Despacho', icon: Truck, module: 'delivery' },
     { to: '/panel/caja', label: 'Caja', icon: Vault, module: 'cash' },
-    { to: '/panel/agua', label: 'Agua', icon: Droplets, module: 'water_inventory' },
+    { to: '/panel/agua', label: 'Agua', icon: Droplets, module: 'water_inventory', mobile: false },
+    { to: '/panel/clientes', label: 'Clientes', icon: Contact, module: 'customers', mobile: false },
     { to: '/panel/pagos', label: 'Pago móvil', icon: Smartphone, module: 'pos', mobile: false },
     { to: '/panel/reportes', label: 'Reportes', icon: BarChart3, module: 'reports', mobile: false },
     { to: '/panel/productos', label: 'Productos', icon: Package, module: 'pos', mobile: false },
@@ -66,6 +74,8 @@ const platformNav: NavItem[] = [{ to: '/plataforma', label: 'Empresas', icon: Bu
 const router = createBrowserRouter([
   { path: '/login', element: <LoginPage /> },
   { path: '/v/:saleId', element: <PublicNotePage /> },
+  { path: '/pedir/:slug', element: <OrderPortalPage /> },
+  { path: '/pedido/:orderId', element: <OrderTrackPage /> },
   {
     path: '/',
     element: <RequireAuth />,
@@ -88,6 +98,9 @@ const router = createBrowserRouter([
               { path: 'pagos', element: <RequireModule module="pos"><PaymentsPage /></RequireModule> },
               { path: 'reportes', element: <RequireModule module="reports"><ReportsPage /></RequireModule> },
               { path: 'auditoria', element: <AuditPage /> },
+              { path: 'despacho', element: <RequireModule module="delivery"><DispatchPage /></RequireModule> },
+              { path: 'despacho/manifiesto', element: <RequireModule module="delivery"><ManifestPage /></RequireModule> },
+              { path: 'clientes', element: <RequireModule module="customers"><CustomersPage /></RequireModule> },
               { path: 'tasa', element: <RequireModule module="pos"><RatePage /></RequireModule> },
               { path: 'personal', element: <TeamPage /> },
               { path: 'empresa', element: <CompanyPage /> },
@@ -98,7 +111,10 @@ const router = createBrowserRouter([
       },
       {
         element: <RequireRole roles={['owner', 'admin', 'seller', 'station']} />,
-        children: [{ path: 'pos', element: <RequireModule module="pos"><PosPage /></RequireModule> }],
+        children: [
+          { path: 'pos', element: <RequireModule module="pos"><PosPage /></RequireModule> },
+          { path: 'reparto', element: <DriverPage /> },
+        ],
       },
       {
         element: <RequirePlatformAdmin />,

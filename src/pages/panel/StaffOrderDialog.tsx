@@ -1,0 +1,165 @@
+import { useState, type FormEvent } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Loader2, Minus, Plus } from 'lucide-react'
+import { z } from 'zod'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { ErrorText, Field, Select } from '@/components/Field'
+import { formatUsd, PAYMENT_LABELS, round2, todayInCaracas } from '@/lib/format'
+import { useProducts } from '@/lib/queries'
+import { supabase } from '@/lib/supabase'
+import { toSpanishError } from '@/lib/errors'
+
+export function useZonesSlots(tenantId: string) {
+  return useQuery({
+    queryKey: ['zones-slots', tenantId],
+    queryFn: async () => {
+      const [zones, slots] = await Promise.all([
+        supabase.from('delivery_zones').select('id, name, is_active, sort_order').eq('tenant_id', tenantId).order('sort_order').order('name'),
+        supabase.from('delivery_slots').select('id, name, is_active, sort_order').eq('tenant_id', tenantId).order('sort_order').order('name'),
+      ])
+      if (zones.error) throw zones.error
+      if (slots.error) throw slots.error
+      return { zones: zones.data, slots: slots.data }
+    },
+  })
+}
+
+const schema = z.object({
+  phone: z.string().transform((v) => v.replace(/\D/g, '')).pipe(z.string().min(10, 'Escribe el celular del cliente')),
+  name: z.string().trim().min(2, 'Escribe el nombre'),
+  address: z.string().trim().min(5, 'Escribe la dirección'),
+  slot: z.string().min(1, 'Elige el turno'),
+})
+
+/** Order taken by phone or in person (any active product, no hourly limit). */
+export function StaffOrderDialog({ tenantId, onClose }: { tenantId: string; onClose: () => void }) {
+  const queryClient = useQueryClient()
+  const products = useProducts(tenantId, false)
+  const zs = useZonesSlots(tenantId)
+  const [qty, setQty] = useState<Record<string, number>>({})
+  const [f, setF] = useState({ phone: '', name: '', address: '', zone: '', slot: '', date: todayInCaracas(), payment: '', notes: '' })
+  const [errors, setErrors] = useState<Record<string, string>>({})
+  const set = (k: keyof typeof f, v: string) => setF((s) => ({ ...s, [k]: v }))
+
+  const active = (products.data ?? []).filter((p) => p.is_active)
+  const total = round2(active.reduce((s, p) => s + p.price_usd * (qty[p.id] ?? 0), 0))
+
+  const save = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.rpc('create_staff_order', {
+        p_tenant_id: tenantId,
+        p_phone: f.phone,
+        p_name: f.name,
+        p_address: f.address,
+        p_zone_id: (f.zone || null) as string, // zone is optional for staff orders
+        p_slot_id: f.slot,
+        p_delivery_date: f.date,
+        p_items: Object.entries(qty).filter(([, q]) => q > 0).map(([product_id, q]) => ({ product_id, qty: q })),
+        p_payment_hint: f.payment || undefined,
+        p_notes: f.notes || undefined,
+      })
+      if (error) throw error
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['orders', tenantId] })
+      onClose()
+    },
+  })
+
+  function onSubmit(e: FormEvent) {
+    e.preventDefault()
+    const parsed = schema.safeParse(f)
+    const next: Record<string, string> = {}
+    if (!parsed.success) for (const i of parsed.error.issues) next[String(i.path[0])] ??= i.message
+    if (total <= 0) next.items = 'Agrega al menos un producto'
+    setErrors(next)
+    if (Object.keys(next).length === 0) save.mutate()
+  }
+
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-h-[90svh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Nuevo pedido</DialogTitle>
+          <DialogDescription>Para pedidos que llegan por teléfono o WhatsApp.</DialogDescription>
+        </DialogHeader>
+        <form onSubmit={onSubmit} noValidate className="space-y-4">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field id="so-phone" label="Celular" error={errors.phone}>
+              <Input id="so-phone" inputMode="tel" className="font-mono" placeholder="0412 123 4567" value={f.phone} onChange={(e) => set('phone', e.target.value)} />
+            </Field>
+            <Field id="so-name" label="Nombre" error={errors.name}>
+              <Input id="so-name" value={f.name} onChange={(e) => set('name', e.target.value)} />
+            </Field>
+          </div>
+          <Field id="so-address" label="Dirección" error={errors.address}>
+            <Input id="so-address" value={f.address} onChange={(e) => set('address', e.target.value)} />
+          </Field>
+          <div className="grid grid-cols-3 gap-3">
+            <Field id="so-zone" label="Zona">
+              <Select id="so-zone" value={f.zone} onChange={(e) => set('zone', e.target.value)}>
+                <option value="">—</option>
+                {zs.data?.zones.filter((z) => z.is_active).map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}
+              </Select>
+            </Field>
+            <Field id="so-date" label="Día">
+              <Input id="so-date" type="date" className="font-mono" value={f.date} min={todayInCaracas()} onChange={(e) => set('date', e.target.value)} />
+            </Field>
+            <Field id="so-slot" label="Turno" error={errors.slot}>
+              <Select id="so-slot" value={f.slot} onChange={(e) => set('slot', e.target.value)}>
+                <option value="">—</option>
+                {zs.data?.slots.filter((s) => s.is_active).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+              </Select>
+            </Field>
+          </div>
+          <fieldset className="rounded-md border">
+            <legend className="ml-3 px-1 text-sm font-medium">Productos</legend>
+            <ul className="divide-y">
+              {active.map((p) => {
+                const q = qty[p.id] ?? 0
+                return (
+                  <li key={p.id} className="flex items-center gap-2 px-3 py-2">
+                    <span className="min-w-0 flex-1 truncate text-sm">{p.name}</span>
+                    <span className="font-mono text-xs text-muted-foreground">{formatUsd(p.price_usd)}</span>
+                    <Button type="button" variant="outline" size="icon-sm" aria-label={`Quitar ${p.name}`} disabled={q === 0} onClick={() => setQty((s) => ({ ...s, [p.id]: q - 1 }))}>
+                      <Minus />
+                    </Button>
+                    <span className="w-6 text-center font-mono text-sm">{q}</span>
+                    <Button type="button" variant="outline" size="icon-sm" aria-label={`Agregar ${p.name}`} disabled={q >= 50} onClick={() => setQty((s) => ({ ...s, [p.id]: q + 1 }))}>
+                      <Plus />
+                    </Button>
+                  </li>
+                )
+              })}
+            </ul>
+            {errors.items && <p className="px-3 pb-2 text-xs text-destructive">{errors.items}</p>}
+          </fieldset>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field id="so-pay" label="Pagará con">
+              <Select id="so-pay" value={f.payment} onChange={(e) => set('payment', e.target.value)}>
+                <option value="">No sabe</option>
+                {Object.entries(PAYMENT_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+              </Select>
+            </Field>
+            <Field id="so-notes" label="Nota">
+              <Input id="so-notes" value={f.notes} onChange={(e) => set('notes', e.target.value)} maxLength={300} />
+            </Field>
+          </div>
+          <ErrorText>{save.isError ? toSpanishError(save.error) : null}</ErrorText>
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-mono font-semibold">{formatUsd(total)}</span>
+            <div className="flex gap-2">
+              <Button type="button" variant="outline" onClick={onClose}>Cancelar</Button>
+              <Button type="submit" disabled={save.isPending}>
+                {save.isPending && <Loader2 className="animate-spin" aria-hidden />}
+                Crear pedido
+              </Button>
+            </div>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  )
+}

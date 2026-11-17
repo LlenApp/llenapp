@@ -1,0 +1,231 @@
+import { useEffect, useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Copy, Plus } from 'lucide-react'
+import QRCode from 'qrcode'
+import { useAuth } from '@/auth/context'
+import { ErrorText, Field } from '@/components/Field'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { portalUrl, TEMPLATE_LABELS, TEMPLATE_VARIABLES, useTemplates, type TemplateKey } from '@/lib/orders'
+import { supabase } from '@/lib/supabase'
+import { toSpanishError } from '@/lib/errors'
+import { useZonesSlots } from './StaffOrderDialog'
+
+/** Web portal link, limits, zones, slots and WhatsApp templates (owner/admin). */
+export function DeliverySettings() {
+  const { membership, hasModule } = useAuth()
+  const tenantId = membership!.tenant_id
+  const canEdit = membership!.role === 'owner' || membership!.role === 'admin'
+  const web = hasModule('web_orders')
+
+  return (
+    <div className="mt-6 space-y-6">
+      {web && <PortalCard slug={membership!.tenant_slug} tenantId={tenantId} canEdit={membership!.role === 'owner'} />}
+      <ListEditor title="Zonas de entrega" table="delivery_zones" tenantId={tenantId} canEdit={canEdit} placeholder="Nueva zona, por ejemplo San Diego" />
+      <ListEditor title="Turnos de entrega" table="delivery_slots" tenantId={tenantId} canEdit={canEdit} placeholder="Nuevo turno, por ejemplo Noche" />
+      <TemplatesEditor tenantId={tenantId} canEdit={canEdit} />
+    </div>
+  )
+}
+
+function PortalCard({ slug, tenantId, canEdit }: { slug: string; tenantId: string; canEdit: boolean }) {
+  const queryClient = useQueryClient()
+  const url = portalUrl(slug)
+  const [qr, setQr] = useState('')
+  const [copied, setCopied] = useState(false)
+  useEffect(() => {
+    QRCode.toString(url, { type: 'svg', margin: 0 }).then(setQr)
+  }, [url])
+
+  const settings = useQuery({
+    queryKey: ['tenant-settings', tenantId],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('tenants').select('settings').eq('id', tenantId).single()
+      if (error) throw error
+      return data.settings as Record<string, Record<string, unknown>>
+    },
+  })
+  const [max, setMax] = useState('')
+  const [days, setDays] = useState('')
+  useEffect(() => {
+    if (!settings.data) return
+    setMax(String(settings.data.web?.max_orders_per_hour ?? 3))
+    setDays(String(settings.data.customers?.reminder_days ?? 7))
+  }, [settings.data])
+
+  const save = useMutation({
+    mutationFn: async () => {
+      const m = Number(max)
+      const d = Number(days)
+      if (!(m >= 1 && m <= 20)) throw new Error('El límite de pedidos va de 1 a 20 por hora.')
+      if (!(d >= 1 && d <= 90)) throw new Error('Los días para recordar van de 1 a 90.')
+      const next = { ...settings.data, web: { ...(settings.data?.web ?? {}), max_orders_per_hour: m }, customers: { ...(settings.data?.customers ?? {}), reminder_days: d } }
+      const { error } = await supabase.from('tenants').update({ settings: next }).eq('id', tenantId)
+      if (error) throw error
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['tenant-settings', tenantId] }),
+  })
+
+  return (
+    <section className="max-w-xl rounded-lg border bg-card p-4 md:p-6">
+      <h2 className="text-sm font-semibold">Pedidos por la web</h2>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Comparte este enlace o el QR. Los clientes piden con su celular, sin crear cuenta. En Productos marca cuáles se venden por la web.
+      </p>
+      <div className="mt-3 flex flex-wrap items-center gap-4">
+        <div className="size-28 shrink-0 [&_svg]:size-full" aria-label="QR del portal de pedidos" dangerouslySetInnerHTML={{ __html: qr }} />
+        <div className="min-w-0 flex-1 space-y-2">
+          <p className="truncate font-mono text-sm">{url}</p>
+          <div className="flex gap-2">
+            <Button size="sm" variant="outline" onClick={() => navigator.clipboard.writeText(url).then(() => setCopied(true))}>
+              <Copy aria-hidden /> {copied ? 'Copiado' : 'Copiar'}
+            </Button>
+            <Button size="sm" variant="outline" asChild>
+              <a href={url} target="_blank" rel="noreferrer">Abrir</a>
+            </Button>
+          </div>
+        </div>
+      </div>
+      <fieldset disabled={!canEdit || save.isPending} className="mt-4 grid grid-cols-2 gap-3">
+        <Field id="max-orders" label="Pedidos por celular por hora" hint="Evita pedidos falsos o repetidos">
+          <Input id="max-orders" inputMode="numeric" className="font-mono" value={max} onChange={(e) => setMax(e.target.value.replace(/\D/g, ''))} />
+        </Field>
+        <Field id="rem-days" label="Recordar recompra cada (días)">
+          <Input id="rem-days" inputMode="numeric" className="font-mono" value={days} onChange={(e) => setDays(e.target.value.replace(/\D/g, ''))} />
+        </Field>
+      </fieldset>
+      <ErrorText>{save.isError ? (save.error instanceof Error && !('code' in save.error) ? save.error.message : toSpanishError(save.error)) : null}</ErrorText>
+      {canEdit && (
+        <div className="mt-3 flex items-center gap-3">
+          <Button size="sm" onClick={() => save.mutate()} disabled={save.isPending}>Guardar</Button>
+          {save.isSuccess && <span role="status" className="text-sm text-muted-foreground">Guardado.</span>}
+        </div>
+      )}
+    </section>
+  )
+}
+
+function ListEditor({
+  title,
+  table,
+  tenantId,
+  canEdit,
+  placeholder,
+}: {
+  title: string
+  table: 'delivery_zones' | 'delivery_slots'
+  tenantId: string
+  canEdit: boolean
+  placeholder: string
+}) {
+  const queryClient = useQueryClient()
+  const zs = useZonesSlots(tenantId)
+  const rows = table === 'delivery_zones' ? zs.data?.zones : zs.data?.slots
+  const [name, setName] = useState('')
+  const refresh = () => queryClient.invalidateQueries({ queryKey: ['zones-slots', tenantId] })
+
+  const add = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.from(table).insert({ tenant_id: tenantId, name: name.trim(), sort_order: (rows?.length ?? 0) + 1 })
+      if (error) throw error
+    },
+    onSuccess: () => {
+      setName('')
+      refresh()
+    },
+  })
+  const update = useMutation({
+    mutationFn: async (v: { id: string; name?: string; is_active?: boolean }) => {
+      const { id, ...patch } = v
+      const { error } = await supabase.from(table).update(patch).eq('id', id)
+      if (error) throw error
+    },
+    onSuccess: refresh,
+  })
+
+  return (
+    <section className="max-w-xl rounded-lg border bg-card">
+      <h2 className="border-b px-4 py-3 text-sm font-semibold">{title}</h2>
+      <ul className="divide-y">
+        {rows?.map((r) => (
+          <li key={r.id} className="flex items-center gap-3 px-4 py-2">
+            <Input
+              aria-label={`Nombre de ${r.name}`}
+              defaultValue={r.name}
+              disabled={!canEdit}
+              className="h-8 flex-1"
+              onBlur={(e) => {
+                const v = e.target.value.trim()
+                if (v.length >= 2 && v !== r.name) update.mutate({ id: r.id, name: v })
+              }}
+            />
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" className="size-4 accent-primary" checked={r.is_active} disabled={!canEdit}
+                onChange={(e) => update.mutate({ id: r.id, is_active: e.target.checked })} />
+              Activo
+            </label>
+          </li>
+        ))}
+      </ul>
+      {canEdit && (
+        <form
+          className="flex gap-2 border-t px-4 py-3"
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (name.trim().length >= 2) add.mutate()
+          }}
+        >
+          <Input value={name} onChange={(e) => setName(e.target.value)} placeholder={placeholder} maxLength={60} />
+          <Button type="submit" variant="outline" disabled={name.trim().length < 2 || add.isPending}>
+            <Plus aria-hidden /> Agregar
+          </Button>
+        </form>
+      )}
+      <div className="px-4 pb-2">
+        <ErrorText>{add.isError ? toSpanishError(add.error) : update.isError ? toSpanishError(update.error) : null}</ErrorText>
+      </div>
+    </section>
+  )
+}
+
+function TemplatesEditor({ tenantId, canEdit }: { tenantId: string; canEdit: boolean }) {
+  const queryClient = useQueryClient()
+  const templates = useTemplates(tenantId)
+  const save = useMutation({
+    mutationFn: async (v: { key: TemplateKey; body: string }) => {
+      const { error } = await supabase.from('message_templates').update({ body: v.body }).eq('tenant_id', tenantId).eq('key', v.key)
+      if (error) throw error
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['templates', tenantId] }),
+  })
+
+  return (
+    <section className="max-w-xl rounded-lg border bg-card p-4 md:p-6">
+      <h2 className="text-sm font-semibold">Mensajes de WhatsApp</h2>
+      <p className="mt-1 text-xs text-muted-foreground">
+        Se abren en tu WhatsApp ya escritos; tú decides enviarlos. Puedes usar: <span className="font-mono">{TEMPLATE_VARIABLES.join(' ')}</span>
+      </p>
+      <div className="mt-4 space-y-4">
+        {(Object.keys(TEMPLATE_LABELS) as TemplateKey[]).map((key) => (
+          <Field key={key} id={`tpl-${key}`} label={TEMPLATE_LABELS[key]}>
+            <textarea
+              id={`tpl-${key}`}
+              key={templates.data?.[key] ?? ''}
+              defaultValue={templates.data?.[key] ?? ''}
+              disabled={!canEdit}
+              rows={3}
+              maxLength={600}
+              className="w-full rounded-md border border-input bg-card px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+              onBlur={(e) => {
+                const body = e.target.value.trim()
+                if (body.length >= 5 && body !== templates.data?.[key]) save.mutate({ key, body })
+              }}
+            />
+          </Field>
+        ))}
+      </div>
+      <ErrorText>{save.isError ? toSpanishError(save.error) : null}</ErrorText>
+      {save.isSuccess && <p role="status" className="mt-2 text-sm text-muted-foreground">Guardado.</p>}
+    </section>
+  )
+}

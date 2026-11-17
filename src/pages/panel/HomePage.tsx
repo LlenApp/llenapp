@@ -55,6 +55,31 @@ export function HomePage() {
     },
   })
 
+  const ordersToday = useQuery({
+    queryKey: ['orders-today-count', tenantId],
+    enabled: hasModule('delivery'),
+    refetchInterval: 60_000,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('orders')
+        .select('status')
+        .eq('tenant_id', tenantId)
+        .eq('delivery_date', todayInCaracas())
+      if (error) throw error
+      return { fresh: data.filter((o) => o.status === 'new').length, open: data.filter((o) => ['new', 'confirmed', 'dispatched'].includes(o.status)).length }
+    },
+  })
+
+  const reminders = useQuery({
+    queryKey: ['reminders', tenantId],
+    enabled: hasModule('customers'),
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('get_due_reminders', { p_tenant_id: tenantId })
+      if (error) throw error
+      return (data as unknown[]).length
+    },
+  })
+
   const filtered = (tanks.data ?? []).filter((t) => t.is_active && t.water_type === 'filtered')
   const raw = (tanks.data ?? []).filter((t) => t.is_active && t.water_type === 'raw')
   const sum = (list: typeof filtered) => list.reduce((s, t) => s + t.level_l, 0)
@@ -72,6 +97,8 @@ export function HomePage() {
       alerts.push({ text: `Sin existencia: ${p.name} (${formatQty(p.stock_qty)}).`, to: '/panel/productos' })
     }
   }
+  if (ordersToday.data?.fresh) alerts.push({ text: `${ordersToday.data.fresh} pedido(s) nuevos por confirmar.`, to: '/panel/despacho' })
+  if (reminders.data) alerts.push({ text: `${reminders.data} cliente(s) para recordarles la recompra.`, to: '/panel/clientes' })
   if (today.data?.warnings) alerts.push({ text: `${today.data.warnings} venta(s) de hoy sin inventario suficiente.`, to: '/panel/ventas' })
 
   const firstName = user?.full_name?.split(' ')[0]

@@ -144,12 +144,21 @@
   @page {
     margin: 4mm;
   }
-  body * {
+  body:not(:has(.manifest)) * {
     visibility: hidden;
   }
   .delivery-note,
   .delivery-note * {
     visibility: visible;
+  }
+  /* Route manifest: print the page without the app chrome. */
+  body:has(.manifest) aside,
+  body:has(.manifest) header,
+  body:has(.manifest) nav {
+    display: none !important;
+  }
+  body:has(.manifest) main {
+    padding: 0 !important;
   }
   .delivery-note {
     position: absolute;

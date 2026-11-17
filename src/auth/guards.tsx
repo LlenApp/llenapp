@@ -35,6 +35,9 @@ export function HomeRedirect() {
   if (membership?.role === 'owner' || membership?.role === 'admin') {
     return <Navigate to="/panel" replace />
   }
+  if (membership?.role === 'seller' && membership.can_dispatch && membership.modules.includes('delivery')) {
+    return <Navigate to="/reparto" replace />
+  }
   if (membership?.role === 'seller' || membership?.role === 'station') {
     return <Navigate to="/pos" replace />
   }

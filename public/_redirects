@@ -9,3 +9,6 @@
 /plataforma      /  200
 /plataforma/*    /  200
 /v/*             /  200
+/pedir/*         /  200
+/pedido/*        /  200
+/reparto         /  200

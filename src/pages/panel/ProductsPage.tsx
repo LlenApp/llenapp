@@ -34,6 +34,7 @@ const productSchema = z
     unit_label: z.string().trim().min(1).max(10),
     sort_order: numberText(0, 999, 'Orden de 0 a 999').transform(Math.trunc),
     is_active: z.boolean(),
+    web_enabled: z.boolean(),
     water: z.enum(['none', 'sale', 'production']),
     liters: z.string(),
     apply_loss: z.boolean(),
@@ -62,6 +63,7 @@ function toForm(p: Product | null): FormValues {
     unit_label: p?.unit_label ?? 'und',
     sort_order: String(p?.sort_order ?? 0),
     is_active: p?.is_active ?? true,
+    web_enabled: p?.web_enabled ?? false,
     water: p?.recipe?.consumed_at ?? 'none',
     liters: p?.recipe ? String(p.recipe.liters_per_unit).replace('.', ',') : '',
     apply_loss: p?.recipe?.apply_loss ?? false,
@@ -167,6 +169,7 @@ function ProductDialog({
         unit_label: v.unit_label,
         sort_order: v.sort_order,
         is_active: v.is_active,
+        web_enabled: v.web_enabled,
       }
       let id = product?.id
       if (id) {
@@ -317,6 +320,15 @@ function ProductDialog({
               Activo (se vende)
             </label>
           </div>
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={form.web_enabled}
+              onChange={(e) => set('web_enabled', e.target.checked)}
+              className="size-4 accent-primary"
+            />
+            Se puede pedir por la web
+          </label>
 
           <ErrorText>{save.isError ? toSpanishError(save.error) : null}</ErrorText>
           <div className="flex justify-end gap-2">

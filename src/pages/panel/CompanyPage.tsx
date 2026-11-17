@@ -11,6 +11,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { supabase } from '@/lib/supabase'
 import { toSpanishError } from '@/lib/errors'
 import { SettingsSection } from './SettingsSection'
+import { DeliverySettings } from './DeliverySettings'
 
 const optional = <T extends z.ZodType>(schema: T) =>
   z.preprocess((v) => (typeof v === 'string' && v.trim() === '' ? null : v), schema.nullable())
@@ -43,7 +44,7 @@ const FIELDS: { key: keyof CompanyForm; label: string; mono?: boolean; inputMode
 ]
 
 export function CompanyPage() {
-  const { membership } = useAuth()
+  const { membership, hasModule } = useAuth()
   const queryClient = useQueryClient()
   const tenantId = membership?.tenant_id
   const canEdit = membership?.role === 'owner'
@@ -145,6 +146,7 @@ export function CompanyPage() {
       )}
 
       <SettingsSection />
+      {(hasModule('delivery') || hasModule('web_orders')) && <DeliverySettings />}
     </>
   )
 }

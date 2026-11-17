@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { ArrowLeftRight, Lock, LogOut, Minus, Plus, Trash2, Vault } from 'lucide-react'
+import { ArrowLeftRight, Lock, LogOut, Minus, Plus, Trash2, Truck, Vault } from 'lucide-react'
+import { Link } from 'react-router'
 import { useAuth } from '@/auth/context'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -139,6 +140,10 @@ function SaleScreen({
   onSessionExpired: () => void
 }) {
   const queryClient = useQueryClient()
+  const { membership, hasModule } = useAuth()
+  // People who deliver (and are not using the shared plant laptop) get a link to their route.
+  const canDeliver = !posToken && hasModule('delivery') && membership?.role !== 'station' &&
+    (membership?.role === 'owner' || membership?.role === 'admin' || !!membership?.can_dispatch)
   const [cashDialog, setCashDialog] = useState<'close' | 'movement' | null>(null)
   const rate = useCurrentRate(tenantId)
   const products = useProducts(tenantId, false)
@@ -249,6 +254,11 @@ function SaleScreen({
       </div>
       <div className="flex items-center gap-2">
         <span className="hidden text-sm text-muted-foreground sm:inline">{sellerName}</span>
+        {canDeliver && (
+          <Button variant="ghost" size="sm" asChild>
+            <Link to="/reparto"><Truck aria-hidden /><span className="hidden sm:inline">Reparto</span></Link>
+          </Button>
+        )}
         {shift && step !== 'pay' && (
           <>
             <Button variant="ghost" size="sm" onClick={() => setCashDialog('movement')} title="Gasto, retiro o ingreso de caja">

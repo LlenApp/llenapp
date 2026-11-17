@@ -36,6 +36,7 @@ export type Product = {
   unit_label: string
   sort_order: number
   is_active: boolean
+  web_enabled: boolean
   recipe: { liters_per_unit: number; consumed_at: 'sale' | 'production'; apply_loss: boolean } | null
 }
 
@@ -46,7 +47,7 @@ export function useProducts(tenantId: string | undefined, withRecipes: boolean) 
     queryFn: async (): Promise<Product[]> => {
       const { data, error } = await supabase
         .from('products')
-        .select('id, name, price_usd, shortcut, stock_mode, stock_qty, unit_label, sort_order, is_active')
+        .select('id, name, price_usd, shortcut, stock_mode, stock_qty, unit_label, sort_order, is_active, web_enabled')
         .eq('tenant_id', tenantId!)
         .order('sort_order')
         .order('name')
