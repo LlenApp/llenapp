@@ -49,6 +49,12 @@ npx supabase db push
 `db push` aplica los archivos de `supabase/migrations`. **No** carga `seed.sql`
 (los usuarios de prueba son solo para tu PC).
 
+Luego publica la función que crea personal:
+
+```bash
+npx supabase functions deploy create-staff
+```
+
 6. Crea el primer usuario (tú, el superadmin): **Authentication → Users → Add user**.
    Luego, en **SQL Editor**, ejecuta esto (cambia el correo):
 
@@ -75,13 +81,33 @@ Este es el único cambio manual permitido, porque son datos y no esquema.
 Los archivos `public/_redirects` (para que funcionen las rutas de la SPA) y
 `public/_headers` (cabeceras de seguridad) ya están listos.
 
-## 4. Respaldo diario a Google Drive del cliente
+## 4. Tasa BCV automática
+
+El flujo `.github/workflows/bcv-rate.yml` lee la tasa oficial del BCV a las 7:00 a. m. y 6:00 p. m.
+y la carga para todas las empresas. Necesita dos secretos en GitHub (Settings → Secrets → Actions):
+
+| Secret | Valor |
+|---|---|
+| `SUPABASE_URL` | Supabase → Project Settings → API → Project URL |
+| `SUPABASE_SERVICE_ROLE_KEY` | Supabase → Project Settings → API Keys → **secret** (solo aquí, nunca en el frontend) |
+
+Pruébalo en Actions → **BCV exchange rate** → **Run workflow**. Si la página del BCV falla o cambia,
+el flujo avisa con error y el dueño fija la tasa a mano en **Panel → Tasa**: el sistema nunca inventa una tasa.
+
+## 5. Primer uso en la planta
+
+1. Entra como superadmin, crea la empresa con el dueño (por ahora con `create_tenant` en el SQL Editor;
+   el asistente de alta llega en la Fase 4).
+2. El dueño entra al panel: carga **tanques**, **productos** con sus litros, la **tasa** y el **personal**.
+3. Crea una cuenta **Estación** (Personal → Agregar → Estación) y úsala para entrar en la laptop de planta.
+
+## 6. Respaldo diario a Google Drive del cliente
 
 El flujo `.github/workflows/backup.yml` corre todos los días a las 3:00 a. m. (hora de Venezuela):
 exporta la base, la **cifra** con una frase secreta y la sube a Drive. Guarda 30 días.
 Mientras falten los secretos, solo muestra un aviso y no falla.
 
-### 4.1 Conectar Google Drive con rclone (en tu PC, una sola vez)
+### 6.1 Conectar Google Drive con rclone (en tu PC, una sola vez)
 
 1. Instala rclone: <https://rclone.org/downloads/> (ejecutable de Windows).
 2. Ejecuta `rclone config` y responde:
@@ -91,7 +117,7 @@ Mientras falten los secretos, solo muestra un aviso y no falla.
    - Para el resto, Enter. Cuando abra el navegador, entra con la **cuenta de Google del cliente**.
 3. Ejecuta `rclone config file` para ver dónde quedó `rclone.conf`. Ábrelo y copia la sección `[gdrive]` completa.
 
-### 4.2 Secrets en GitHub
+### 6.2 Secrets en GitHub
 
 Ve a Repo → **Settings → Secrets and variables → Actions → New repository secret**:
 
@@ -99,15 +125,15 @@ Ve a Repo → **Settings → Secrets and variables → Actions → New repositor
 |---|---|
 | `SUPABASE_DB_URL` | Supabase → **Connect** → *Session pooler* (URI), con tu contraseña puesta |
 | `BACKUP_PASSPHRASE` | Una frase larga inventada. **Guárdala en tu gestor de contraseñas: sin ella no se puede abrir ningún respaldo.** |
-| `RCLONE_CONFIG` | El texto copiado en 4.1 |
+| `RCLONE_CONFIG` | El texto copiado en 6.1 |
 
 Opcional en la pestaña **Variables**: `BACKUP_DRIVE_FOLDER` (por defecto `respaldos-erp`) y `BACKUP_KEEP_DAYS` (por defecto `30`).
 
-### 4.3 Probarlo
+### 6.3 Probarlo
 
 Actions → **Daily database backup** → **Run workflow**. Al terminar, revisa la carpeta en Drive.
 
-### 4.4 Restaurar un respaldo (en caso de desastre)
+### 6.4 Restaurar un respaldo (en caso de desastre)
 
 ```bash
 gpg --decrypt backup-AAAA-MM-DD_HHMM.tar.gz.gpg | tar -xzf -

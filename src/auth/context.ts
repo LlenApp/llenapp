@@ -2,7 +2,7 @@ import { createContext, useContext } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { z } from 'zod'
 
-export const roleSchema = z.enum(['owner', 'admin', 'seller'])
+export const roleSchema = z.enum(['owner', 'admin', 'seller', 'station'])
 export type Role = z.infer<typeof roleSchema>
 
 const membershipSchema = z.object({
@@ -48,4 +48,5 @@ export const ROLE_LABELS: Record<Role, string> = {
   owner: 'Dueño',
   admin: 'Administrador',
   seller: 'Vendedor',
+  station: 'Estación',
 }

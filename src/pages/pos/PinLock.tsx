@@ -1,0 +1,160 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Delete, Loader2, LogOut } from 'lucide-react'
+import { z } from 'zod'
+import { Button } from '@/components/ui/button'
+import { Logo } from '@/components/Logo'
+import { supabase } from '@/lib/supabase'
+import { toSpanishError } from '@/lib/errors'
+import { cn } from '@/lib/utils'
+
+export type PosSession = { token: string; sellerId: string; sellerName: string; expiresAt: string }
+
+const unlockSchema = z.discriminatedUnion('ok', [
+  z.object({
+    ok: z.literal(true),
+    token: z.string(),
+    seller_id: z.string(),
+    seller_name: z.string(),
+    expires_at: z.string(),
+  }),
+  z.object({
+    ok: z.literal(false),
+    error: z.string(),
+    message: z.string(),
+    remaining: z.number().optional(),
+  }),
+])
+
+/** Shared-device lock screen: each seller types their 4-digit PIN. */
+export function PinLock({
+  tenantId,
+  companyName,
+  onUnlock,
+  onSignOut,
+}: {
+  tenantId: string
+  companyName: string
+  onUnlock: (s: PosSession) => void
+  onSignOut: () => void
+}) {
+  const [pin, setPin] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState<string | null>(null)
+
+  const submit = useCallback(
+    async (value: string) => {
+      setBusy(true)
+      setMessage(null)
+      const { data, error } = await supabase.rpc('pos_unlock', { p_tenant_id: tenantId, p_pin: value })
+      setBusy(false)
+      pinRef.current = ''
+      setPin('')
+      if (error) {
+        setMessage(toSpanishError(error))
+        return
+      }
+      const result = unlockSchema.parse(data)
+      if (result.ok) {
+        onUnlock({
+          token: result.token,
+          sellerId: result.seller_id,
+          sellerName: result.seller_name,
+          expiresAt: result.expires_at,
+        })
+      } else if (result.error === 'invalid_pin') {
+        setMessage(
+          result.remaining && result.remaining > 0
+            ? `PIN incorrecto. Te quedan ${result.remaining} ${result.remaining === 1 ? 'intento' : 'intentos'}.`
+            : 'PIN incorrecto.',
+        )
+      } else {
+        setMessage(result.message)
+      }
+    },
+    [tenantId, onUnlock],
+  )
+
+  // The side effect (submit) stays outside the state updater: React may run
+  // updaters twice in development, which would send the PIN twice.
+  // A ref keeps fast typing correct even before React re-renders.
+  const pinRef = useRef('')
+  const setBoth = useCallback((value: string) => {
+    pinRef.current = value
+    setPin(value)
+  }, [])
+
+  const press = useCallback(
+    (digit: string) => {
+      if (busy || pinRef.current.length >= 4) return
+      const next = pinRef.current + digit
+      setBoth(next)
+      if (next.length === 4) void submit(next)
+    },
+    [busy, submit, setBoth],
+  )
+
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (/^[0-9]$/.test(e.key)) press(e.key)
+      else if (e.key === 'Backspace') setBoth(pinRef.current.slice(0, -1))
+      else if (e.key === 'Escape') setBoth('')
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [press, setBoth])
+
+  return (
+    <div className="flex min-h-svh flex-col">
+      <header className="flex h-14 items-center justify-between border-b bg-card px-4">
+        <Logo name={companyName} />
+        <Button variant="ghost" size="sm" onClick={onSignOut}>
+          <LogOut aria-hidden />
+          Cerrar estación
+        </Button>
+      </header>
+      <main className="flex flex-1 items-center justify-center p-6">
+        <div className="w-full max-w-xs text-center">
+          <h1 className="text-lg font-semibold">Ingresa tu PIN</h1>
+          <p className="mt-1 text-sm text-muted-foreground">Cada venta queda a tu nombre.</p>
+
+          <div className="mt-6 flex justify-center gap-3" aria-live="polite" aria-label={`${pin.length} de 4 dígitos`}>
+            {[0, 1, 2, 3].map((i) => (
+              <span
+                key={i}
+                className={cn(
+                  'size-3.5 rounded-full border border-foreground/40',
+                  i < pin.length && 'border-primary bg-primary',
+                )}
+              />
+            ))}
+          </div>
+
+          <p className="mt-4 h-5 text-sm text-destructive" role="alert">
+            {busy ? <Loader2 className="mx-auto size-4 animate-spin text-muted-foreground" aria-label="Verificando" /> : message}
+          </p>
+
+          <div className="mt-4 grid grid-cols-3 gap-2">
+            {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((d) => (
+              <Button key={d} variant="outline" size="pos" className="h-16 text-xl" onClick={() => press(d)}>
+                {d}
+              </Button>
+            ))}
+            <span />
+            <Button variant="outline" size="pos" className="h-16 text-xl" onClick={() => press('0')}>
+              0
+            </Button>
+            <Button
+              variant="ghost"
+              size="pos"
+              className="h-16"
+              onClick={() => setBoth(pinRef.current.slice(0, -1))}
+              aria-label="Borrar"
+            >
+              <Delete />
+            </Button>
+          </div>
+        </div>
+      </main>
+    </div>
+  )
+}

@@ -1,0 +1,396 @@
+import { useState, type FormEvent } from 'react'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { Loader2, Plus } from 'lucide-react'
+import { z } from 'zod'
+import { useAuth } from '@/auth/context'
+import { PageHeader } from '@/components/AppShell'
+import { ErrorText, Field, Select } from '@/components/Field'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Skeleton } from '@/components/ui/skeleton'
+import { formatLiters, formatQty, formatUsd, parseAmount } from '@/lib/format'
+import { useProducts, type Product } from '@/lib/queries'
+import { supabase } from '@/lib/supabase'
+import { toSpanishError } from '@/lib/errors'
+
+const numberText = (min: number, max: number, message: string) =>
+  z.string().transform((v, ctx) => {
+    const n = parseAmount(v)
+    if (!Number.isFinite(n) || n < min || n > max) {
+      ctx.addIssue({ code: 'custom', message })
+      return z.NEVER
+    }
+    return n
+  })
+
+const productSchema = z
+  .object({
+    name: z.string().trim().min(2, 'Mínimo 2 letras.').max(60, 'Máximo 60 caracteres.'),
+    price_usd: numberText(0, 99999, 'Precio en dólares, por ejemplo 1,50'),
+    shortcut: z.string().transform((v) => (v ? Number(v) : null)),
+    stock_mode: z.enum(['none', 'units']),
+    unit_label: z.string().trim().min(1).max(10),
+    sort_order: numberText(0, 999, 'Orden de 0 a 999').transform(Math.trunc),
+    is_active: z.boolean(),
+    water: z.enum(['none', 'sale', 'production']),
+    liters: z.string(),
+    apply_loss: z.boolean(),
+  })
+  .superRefine((v, ctx) => {
+    if (v.water !== 'none') {
+      const n = parseAmount(v.liters)
+      if (!Number.isFinite(n) || n <= 0 || n > 10000) {
+        ctx.addIssue({ code: 'custom', path: ['liters'], message: 'Litros por unidad, por ejemplo 19 o 3,5' })
+      }
+    }
+    if (v.water === 'production' && v.stock_mode !== 'units') {
+      ctx.addIssue({ code: 'custom', path: ['stock_mode'], message: 'Lo que se produce por lotes lleva existencia.' })
+    }
+  })
+
+type FormValues = z.input<typeof productSchema>
+type Errors = Partial<Record<keyof FormValues, string>>
+
+function toForm(p: Product | null): FormValues {
+  return {
+    name: p?.name ?? '',
+    price_usd: p ? String(p.price_usd).replace('.', ',') : '',
+    shortcut: p?.shortcut ? String(p.shortcut) : '',
+    stock_mode: p?.stock_mode ?? 'none',
+    unit_label: p?.unit_label ?? 'und',
+    sort_order: String(p?.sort_order ?? 0),
+    is_active: p?.is_active ?? true,
+    water: p?.recipe?.consumed_at ?? 'none',
+    liters: p?.recipe ? String(p.recipe.liters_per_unit).replace('.', ',') : '',
+    apply_loss: p?.recipe?.apply_loss ?? false,
+  }
+}
+
+export function ProductsPage() {
+  const { membership, hasModule } = useAuth()
+  const tenantId = membership!.tenant_id
+  const water = hasModule('water_inventory')
+  const products = useProducts(tenantId, water)
+  const [editing, setEditing] = useState<Product | 'new' | null>(null)
+  const [adjusting, setAdjusting] = useState<Product | null>(null)
+
+  return (
+    <>
+      <div className="mb-6 flex items-start justify-between gap-4">
+        <PageHeader title="Productos" description="Precios en dólares. F1–F9 son los atajos del punto de venta." />
+        <Button onClick={() => setEditing('new')}>
+          <Plus aria-hidden />
+          Nuevo
+        </Button>
+      </div>
+
+      <section className="rounded-lg border bg-card">
+        <ul className="divide-y">
+          {products.isPending &&
+            Array.from({ length: 5 }, (_, i) => (
+              <li key={i} className="px-4 py-3">
+                <Skeleton className="h-5 w-2/3" />
+              </li>
+            ))}
+          {products.data?.map((p) => (
+            <li key={p.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3">
+              <button type="button" className="min-w-0 flex-1 text-left" onClick={() => setEditing(p)}>
+                <span className="flex items-center gap-2">
+                  {p.shortcut && <kbd className="rounded border px-1 font-mono text-[11px] text-muted-foreground">F{p.shortcut}</kbd>}
+                  <span className={p.is_active ? 'font-medium' : 'text-muted-foreground line-through'}>{p.name}</span>
+                </span>
+                <span className="mt-0.5 block text-xs text-muted-foreground">
+                  {p.recipe
+                    ? `${formatLiters(p.recipe.liters_per_unit)} por unidad · ${p.recipe.consumed_at === 'sale' ? 'se descuenta al vender' : 'se produce por lotes'}`
+                    : 'Sin agua'}
+                </span>
+              </button>
+              {p.stock_mode === 'units' && (
+                <button type="button" onClick={() => setAdjusting(p)} title="Ajustar existencia">
+                  <Badge variant={p.stock_qty <= 0 ? 'warning' : 'outline'}>
+                    {formatQty(p.stock_qty)} {p.unit_label}
+                  </Badge>
+                </button>
+              )}
+              <span className="w-20 text-right font-mono">{formatUsd(p.price_usd)}</span>
+            </li>
+          ))}
+          {products.data?.length === 0 && (
+            <li className="px-4 py-6 text-center text-sm text-muted-foreground">Aún no hay productos.</li>
+          )}
+        </ul>
+      </section>
+
+      {editing && (
+        <ProductDialog
+          tenantId={tenantId}
+          product={editing === 'new' ? null : editing}
+          water={water}
+          usedShortcuts={(products.data ?? [])
+            .filter((p) => p.is_active && p.shortcut && (editing === 'new' || p.id !== editing.id))
+            .map((p) => p.shortcut!)}
+          onClose={() => setEditing(null)}
+        />
+      )}
+      {adjusting && <StockDialog tenantId={tenantId} product={adjusting} onClose={() => setAdjusting(null)} />}
+    </>
+  )
+}
+
+function ProductDialog({
+  tenantId,
+  product,
+  water,
+  usedShortcuts,
+  onClose,
+}: {
+  tenantId: string
+  product: Product | null
+  water: boolean
+  usedShortcuts: number[]
+  onClose: () => void
+}) {
+  const queryClient = useQueryClient()
+  const [form, setForm] = useState<FormValues>(() => toForm(product))
+  const [errors, setErrors] = useState<Errors>({})
+  const set = <K extends keyof FormValues>(k: K, v: FormValues[K]) => setForm((f) => ({ ...f, [k]: v }))
+
+  const save = useMutation({
+    mutationFn: async (v: z.output<typeof productSchema>) => {
+      const row = {
+        name: v.name,
+        price_usd: v.price_usd,
+        shortcut: v.shortcut,
+        stock_mode: v.stock_mode,
+        unit_label: v.unit_label,
+        sort_order: v.sort_order,
+        is_active: v.is_active,
+      }
+      let id = product?.id
+      if (id) {
+        const { error } = await supabase.from('products').update(row).eq('id', id)
+        if (error) throw error
+      } else {
+        const { data, error } = await supabase.from('products').insert({ ...row, tenant_id: tenantId }).select('id').single()
+        if (error) throw error
+        id = data.id
+      }
+
+      if (water) {
+        if (v.water === 'none') {
+          if (product?.recipe) {
+            const { error } = await supabase.from('product_recipes').delete().eq('product_id', id)
+            if (error) throw error
+          }
+        } else {
+          const { error } = await supabase.from('product_recipes').upsert({
+            product_id: id,
+            tenant_id: tenantId,
+            liters_per_unit: parseAmount(v.liters),
+            consumed_at: v.water,
+            apply_loss: v.water === 'sale' && v.apply_loss,
+          })
+          if (error) throw error
+        }
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['products', tenantId] })
+      onClose()
+    },
+  })
+
+  function onSubmit(e: FormEvent) {
+    e.preventDefault()
+    const parsed = productSchema.safeParse(form)
+    if (!parsed.success) {
+      const next: Errors = {}
+      for (const issue of parsed.error.issues) next[issue.path[0] as keyof FormValues] ??= issue.message
+      setErrors(next)
+      return
+    }
+    setErrors({})
+    save.mutate(parsed.data)
+  }
+
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-h-[90svh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>{product ? 'Editar producto' : 'Nuevo producto'}</DialogTitle>
+          <DialogDescription>Los cambios de precio no afectan las ventas ya hechas.</DialogDescription>
+        </DialogHeader>
+        <form onSubmit={onSubmit} noValidate className="space-y-4">
+          <Field id="p-name" label="Nombre" error={errors.name}>
+            <Input id="p-name" value={form.name} onChange={(e) => set('name', e.target.value)} aria-invalid={!!errors.name} />
+          </Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field id="p-price" label="Precio ($)" error={errors.price_usd}>
+              <Input
+                id="p-price"
+                inputMode="decimal"
+                className="font-mono"
+                value={form.price_usd}
+                onChange={(e) => set('price_usd', e.target.value)}
+                aria-invalid={!!errors.price_usd}
+              />
+            </Field>
+            <Field id="p-shortcut" label="Atajo">
+              <Select id="p-shortcut" value={form.shortcut} onChange={(e) => set('shortcut', e.target.value)}>
+                <option value="">Ninguno</option>
+                {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => (
+                  <option key={n} value={n} disabled={usedShortcuts.includes(n)}>
+                    F{n}
+                    {usedShortcuts.includes(n) ? ' (en uso)' : ''}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <Field id="p-stock" label="Existencia" error={errors.stock_mode}>
+              <Select
+                id="p-stock"
+                value={form.stock_mode}
+                onChange={(e) => set('stock_mode', e.target.value as FormValues['stock_mode'])}
+              >
+                <option value="none">No lleva (recargas)</option>
+                <option value="units">Por unidad</option>
+              </Select>
+            </Field>
+            <Field id="p-unit" label="Unidad">
+              <Input id="p-unit" value={form.unit_label} onChange={(e) => set('unit_label', e.target.value)} />
+            </Field>
+          </div>
+
+          {water && (
+            <fieldset className="space-y-3 rounded-md border p-3">
+              <legend className="px-1 text-sm font-medium">Agua (receta)</legend>
+              <Field id="p-water" label="¿Usa agua filtrada?">
+                <Select id="p-water" value={form.water} onChange={(e) => set('water', e.target.value as FormValues['water'])}>
+                  <option value="none">No</option>
+                  <option value="sale">Sí, se descuenta al vender (recargas)</option>
+                  <option value="production">Sí, se produce por lotes (hielo)</option>
+                </Select>
+              </Field>
+              {form.water !== 'none' && (
+                <>
+                  <Field id="p-liters" label="Litros por unidad" error={errors.liters} hint="1 kg de hielo = 1 L">
+                    <Input
+                      id="p-liters"
+                      inputMode="decimal"
+                      className="font-mono"
+                      value={form.liters}
+                      onChange={(e) => set('liters', e.target.value)}
+                      aria-invalid={!!errors.liters}
+                    />
+                  </Field>
+                  {form.water === 'sale' && (
+                    <label className="flex items-center gap-2 text-sm">
+                      <input
+                        type="checkbox"
+                        checked={form.apply_loss}
+                        onChange={(e) => set('apply_loss', e.target.checked)}
+                        className="size-4 accent-primary"
+                      />
+                      Aplicar merma por recarga
+                    </label>
+                  )}
+                </>
+              )}
+            </fieldset>
+          )}
+
+          <div className="grid grid-cols-2 gap-3">
+            <Field id="p-order" label="Orden">
+              <Input id="p-order" inputMode="numeric" value={form.sort_order} onChange={(e) => set('sort_order', e.target.value)} />
+            </Field>
+            <label className="flex items-end gap-2 pb-2 text-sm">
+              <input
+                type="checkbox"
+                checked={form.is_active}
+                onChange={(e) => set('is_active', e.target.checked)}
+                className="size-4 accent-primary"
+              />
+              Activo (se vende)
+            </label>
+          </div>
+
+          <ErrorText>{save.isError ? toSpanishError(save.error) : null}</ErrorText>
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="outline" onClick={onClose}>
+              Cancelar
+            </Button>
+            <Button type="submit" disabled={save.isPending}>
+              {save.isPending && <Loader2 className="animate-spin" aria-hidden />}
+              Guardar
+            </Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function StockDialog({ tenantId, product, onClose }: { tenantId: string; product: Product; onClose: () => void }) {
+  const queryClient = useQueryClient()
+  const [qty, setQty] = useState(String(Math.max(product.stock_qty, 0)))
+  const [reason, setReason] = useState('')
+  const [error, setError] = useState<string | null>(null)
+
+  const save = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.rpc('adjust_stock', {
+        p_product_id: product.id,
+        p_qty: parseAmount(qty),
+        p_reason: reason,
+      })
+      if (error) throw error
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['products', tenantId] })
+      onClose()
+    },
+  })
+
+  function onSubmit(e: FormEvent) {
+    e.preventDefault()
+    const n = parseAmount(qty)
+    if (!Number.isFinite(n) || n < 0) return setError('Escribe la cantidad contada.')
+    if (reason.trim().length < 3) return setError('Escribe el motivo, por ejemplo "Conteo" o "Compra de tapas".')
+    setError(null)
+    save.mutate()
+  }
+
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Ajustar existencia</DialogTitle>
+          <DialogDescription>
+            {product.name}: hoy figuran {formatQty(product.stock_qty)} {product.unit_label}. Escribe lo que hay en realidad.
+          </DialogDescription>
+        </DialogHeader>
+        <form onSubmit={onSubmit} noValidate className="space-y-4">
+          <Field id="s-qty" label="Cantidad real">
+            <Input id="s-qty" inputMode="decimal" className="font-mono" value={qty} onChange={(e) => setQty(e.target.value)} />
+          </Field>
+          <Field id="s-reason" label="Motivo">
+            <Input id="s-reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={200} />
+          </Field>
+          <ErrorText>{error ?? (save.isError ? toSpanishError(save.error) : null)}</ErrorText>
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="outline" onClick={onClose}>
+              Cancelar
+            </Button>
+            <Button type="submit" disabled={save.isPending}>
+              Guardar
+            </Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  )
+}

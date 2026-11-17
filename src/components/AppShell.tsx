@@ -1,6 +1,6 @@
 import { NavLink, Outlet } from 'react-router'
 import type { LucideIcon } from 'lucide-react'
-import { LogOut } from 'lucide-react'
+import { LogOut, Menu } from 'lucide-react'
 import { useAuth, ROLE_LABELS } from '@/auth/context'
 import { Button } from '@/components/ui/button'
 import { Logo } from '@/components/Logo'
@@ -11,6 +11,8 @@ export type NavItem = {
   label: string
   icon: LucideIcon
   end?: boolean
+  /** Shown in the phone bottom bar; the rest go under "Más". */
+  mobile?: boolean
 }
 
 /**
@@ -21,6 +23,9 @@ export function AppShell({ nav, title }: { nav: NavItem[]; title?: string }) {
   const { user, membership, signOut } = useAuth()
   const companyName = title ?? membership?.tenant_name
   const roleLabel = membership ? ROLE_LABELS[membership.role] : 'Plataforma'
+  const mobileNav = nav.filter((i) => i.mobile !== false)
+  const overflow = nav.length > mobileNav.length
+  const bottomNav: NavItem[] = overflow ? [...mobileNav, { to: moreHref(nav), label: 'Más', icon: Menu }] : mobileNav
 
   return (
     <div className="min-h-svh md:flex">
@@ -76,10 +81,10 @@ export function AppShell({ nav, title }: { nav: NavItem[]; title?: string }) {
       {/* Bottom tabs (phone) */}
       <nav
         className="fixed inset-x-0 bottom-0 z-10 grid border-t bg-card pb-[env(safe-area-inset-bottom)] md:hidden"
-        style={{ gridTemplateColumns: `repeat(${nav.length}, minmax(0, 1fr))` }}
+        style={{ gridTemplateColumns: `repeat(${bottomNav.length}, minmax(0, 1fr))` }}
         aria-label="Principal"
       >
-        {nav.map((item) => (
+        {bottomNav.map((item) => (
           <NavLink
             key={item.to}
             to={item.to}
@@ -97,6 +102,31 @@ export function AppShell({ nav, title }: { nav: NavItem[]; title?: string }) {
         ))}
       </nav>
     </div>
+  )
+}
+
+function moreHref(nav: NavItem[]) {
+  // "/panel/..." -> "/panel/mas"
+  const base = nav[0]?.to.split('/').slice(0, 2).join('/') || ''
+  return `${base}/mas`
+}
+
+/** Phone-only list of every section (for the items that do not fit the bottom bar). */
+export function MorePage({ nav }: { nav: NavItem[] }) {
+  return (
+    <>
+      <PageHeader title="Más" />
+      <ul className="divide-y rounded-lg border bg-card">
+        {nav.map((item) => (
+          <li key={item.to}>
+            <NavLink to={item.to} end={item.end} className="flex items-center gap-3 px-4 py-3 text-sm">
+              <item.icon className="size-4 text-muted-foreground" aria-hidden />
+              {item.label}
+            </NavLink>
+          </li>
+        ))}
+      </ul>
+    </>
   )
 }
 

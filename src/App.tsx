@@ -1,14 +1,20 @@
 import { createBrowserRouter, RouterProvider } from 'react-router'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { Building2, Home, Users } from 'lucide-react'
+import { Building2, DollarSign, Droplets, Home, Package, Receipt, Users } from 'lucide-react'
 import { AuthProvider } from '@/auth/AuthProvider'
+import { useAuth } from '@/auth/context'
 import { HomeRedirect, RequireAuth, RequirePlatformAdmin, RequireRole } from '@/auth/guards'
-import { AppShell, type NavItem } from '@/components/AppShell'
+import { AppShell, MorePage, type NavItem } from '@/components/AppShell'
 import { LoginPage } from '@/pages/LoginPage'
+import { PublicNotePage } from '@/pages/PublicNotePage'
 import { NoAccessPage, NotFoundPage } from '@/pages/StatusPages'
 import { CompanyPage } from '@/pages/panel/CompanyPage'
 import { HomePage } from '@/pages/panel/HomePage'
+import { ProductsPage } from '@/pages/panel/ProductsPage'
+import { RatePage } from '@/pages/panel/RatePage'
+import { SaleDetailPage, SalesPage } from '@/pages/panel/SalesPage'
 import { TeamPage } from '@/pages/panel/TeamPage'
+import { WaterPage } from '@/pages/panel/WaterPage'
 import { PosPage } from '@/pages/pos/PosPage'
 import { TenantsPage } from '@/pages/platform/TenantsPage'
 
@@ -18,19 +24,40 @@ const queryClient = new QueryClient({
   },
 })
 
-const panelNav: NavItem[] = [
-  { to: '/panel', label: 'Inicio', icon: Home, end: true },
-  { to: '/panel/personal', label: 'Personal', icon: Users },
-  { to: '/panel/empresa', label: 'Empresa', icon: Building2 },
-]
+/** Owner/admin sections, filtered by the modules the company has. */
+function usePanelNav(): NavItem[] {
+  const { hasModule } = useAuth()
+  const items: (NavItem & { module?: string })[] = [
+    { to: '/panel', label: 'Inicio', icon: Home, end: true },
+    { to: '/panel/ventas', label: 'Ventas', icon: Receipt, module: 'pos' },
+    { to: '/panel/agua', label: 'Agua', icon: Droplets, module: 'water_inventory' },
+    { to: '/panel/productos', label: 'Productos', icon: Package, module: 'pos' },
+    { to: '/panel/tasa', label: 'Tasa', icon: DollarSign, module: 'pos', mobile: false },
+    { to: '/panel/personal', label: 'Personal', icon: Users, mobile: false },
+    { to: '/panel/empresa', label: 'Empresa', icon: Building2, mobile: false },
+  ]
+  return items.filter((i) => !i.module || hasModule(i.module))
+}
+
+function PanelLayout() {
+  return <AppShell nav={usePanelNav()} />
+}
+
+function PanelMore() {
+  return <MorePage nav={usePanelNav()} />
+}
+
+/** Module guard for routes (RLS enforces it again on the server). */
+function RequireModule({ module, children }: { module: string; children: React.ReactNode }) {
+  const { hasModule } = useAuth()
+  return hasModule(module) ? children : <NotFoundPage />
+}
 
 const platformNav: NavItem[] = [{ to: '/plataforma', label: 'Empresas', icon: Building2, end: true }]
 
 const router = createBrowserRouter([
-  {
-    path: '/login',
-    element: <LoginPage />,
-  },
+  { path: '/login', element: <LoginPage /> },
+  { path: '/v/:saleId', element: <PublicNotePage /> },
   {
     path: '/',
     element: <RequireAuth />,
@@ -42,18 +69,24 @@ const router = createBrowserRouter([
         children: [
           {
             path: 'panel',
-            element: <AppShell nav={panelNav} />,
+            element: <PanelLayout />,
             children: [
               { index: true, element: <HomePage /> },
+              { path: 'ventas', element: <RequireModule module="pos"><SalesPage /></RequireModule> },
+              { path: 'ventas/:saleId', element: <RequireModule module="pos"><SaleDetailPage /></RequireModule> },
+              { path: 'agua', element: <RequireModule module="water_inventory"><WaterPage /></RequireModule> },
+              { path: 'productos', element: <RequireModule module="pos"><ProductsPage /></RequireModule> },
+              { path: 'tasa', element: <RequireModule module="pos"><RatePage /></RequireModule> },
               { path: 'personal', element: <TeamPage /> },
               { path: 'empresa', element: <CompanyPage /> },
+              { path: 'mas', element: <PanelMore /> },
             ],
           },
         ],
       },
       {
-        element: <RequireRole roles={['owner', 'admin', 'seller']} />,
-        children: [{ path: 'pos', element: <PosPage /> }],
+        element: <RequireRole roles={['owner', 'admin', 'seller', 'station']} />,
+        children: [{ path: 'pos', element: <RequireModule module="pos"><PosPage /></RequireModule> }],
       },
       {
         element: <RequirePlatformAdmin />,

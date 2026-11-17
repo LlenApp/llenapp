@@ -1,0 +1,126 @@
+import { useQuery } from '@tanstack/react-query'
+import { z } from 'zod'
+import { supabase } from './supabase'
+
+const rateSchema = z
+  .object({
+    rate_ves: z.coerce.number(),
+    rate_date: z.string(),
+    source: z.enum(['bcv', 'manual']),
+  })
+  .nullable()
+
+export type CurrentRate = NonNullable<z.infer<typeof rateSchema>>
+
+/** Rate in force today for the company (manual beats BCV for the same date). */
+export function useCurrentRate(tenantId: string | undefined) {
+  return useQuery({
+    queryKey: ['rate', tenantId],
+    enabled: !!tenantId,
+    refetchInterval: 10 * 60_000,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('get_current_rate', { p_tenant_id: tenantId! })
+      if (error) throw error
+      return rateSchema.parse(data)
+    },
+  })
+}
+
+export type Product = {
+  id: string
+  name: string
+  price_usd: number
+  shortcut: number | null
+  stock_mode: 'none' | 'units'
+  stock_qty: number
+  unit_label: string
+  sort_order: number
+  is_active: boolean
+  recipe: { liters_per_unit: number; consumed_at: 'sale' | 'production'; apply_loss: boolean } | null
+}
+
+export function useProducts(tenantId: string | undefined, withRecipes: boolean) {
+  return useQuery({
+    queryKey: ['products', tenantId, withRecipes],
+    enabled: !!tenantId,
+    queryFn: async (): Promise<Product[]> => {
+      const { data, error } = await supabase
+        .from('products')
+        .select('id, name, price_usd, shortcut, stock_mode, stock_qty, unit_label, sort_order, is_active')
+        .eq('tenant_id', tenantId!)
+        .order('sort_order')
+        .order('name')
+      if (error) throw error
+
+      const recipes = new Map<string, Product['recipe']>()
+      if (withRecipes) {
+        const { data: rows, error: rErr } = await supabase
+          .from('product_recipes')
+          .select('product_id, liters_per_unit, consumed_at, apply_loss')
+          .eq('tenant_id', tenantId!)
+        if (rErr) throw rErr
+        for (const r of rows) {
+          recipes.set(r.product_id, {
+            liters_per_unit: Number(r.liters_per_unit),
+            consumed_at: r.consumed_at as 'sale' | 'production',
+            apply_loss: r.apply_loss,
+          })
+        }
+      }
+
+      return data.map((p) => ({
+        ...p,
+        price_usd: Number(p.price_usd),
+        stock_qty: Number(p.stock_qty),
+        stock_mode: p.stock_mode as Product['stock_mode'],
+        recipe: recipes.get(p.id) ?? null,
+      }))
+    },
+  })
+}
+
+export type Tank = {
+  id: string
+  name: string
+  capacity_l: number
+  water_type: 'raw' | 'filtered'
+  level_l: number
+  sort_order: number
+  is_active: boolean
+}
+
+export function useTanks(tenantId: string | undefined) {
+  return useQuery({
+    queryKey: ['tanks', tenantId],
+    enabled: !!tenantId,
+    queryFn: async (): Promise<Tank[]> => {
+      const { data, error } = await supabase
+        .from('tanks')
+        .select('id, name, capacity_l, water_type, level_l, sort_order, is_active')
+        .eq('tenant_id', tenantId!)
+        .order('sort_order')
+        .order('name')
+      if (error) throw error
+      return data.map((t) => ({
+        ...t,
+        capacity_l: Number(t.capacity_l),
+        level_l: Number(t.level_l),
+        water_type: t.water_type as Tank['water_type'],
+      }))
+    },
+  })
+}
+
+/** Tenant settings with defaults. */
+export type TenantSettings = {
+  inventory: { on_insufficient: 'warn' | 'block' }
+  water: { refill_loss_pct: number }
+}
+
+export function readSettings(raw: unknown): TenantSettings {
+  const s = (raw ?? {}) as { inventory?: { on_insufficient?: string }; water?: { refill_loss_pct?: number } }
+  return {
+    inventory: { on_insufficient: s.inventory?.on_insufficient === 'block' ? 'block' : 'warn' },
+    water: { refill_loss_pct: Number(s.water?.refill_loss_pct ?? 0) },
+  }
+}

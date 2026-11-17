@@ -135,3 +135,34 @@
     }
   }
 }
+
+/*
+ * Printing the delivery note: only the note is printed. Thermal printers
+ * use 58 or 80 mm roll paper; "Guardar como PDF" uses the same layout.
+ */
+@media print {
+  @page {
+    margin: 4mm;
+  }
+  body * {
+    visibility: hidden;
+  }
+  .delivery-note,
+  .delivery-note * {
+    visibility: visible;
+  }
+  .delivery-note {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 72mm;
+    max-width: none;
+    border: 0;
+    padding: 0;
+    color: #000;
+    background: #fff;
+  }
+  html[data-paper='58'] .delivery-note {
+    width: 48mm;
+    font-size: 11px;
+  }
+}

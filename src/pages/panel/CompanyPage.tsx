@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import { supabase } from '@/lib/supabase'
 import { toSpanishError } from '@/lib/errors'
+import { SettingsSection } from './SettingsSection'
 
 const optional = <T extends z.ZodType>(schema: T) =>
   z.preprocess((v) => (typeof v === 'string' && v.trim() === '' ? null : v), schema.nullable())
@@ -142,6 +143,8 @@ export function CompanyPage() {
           )}
         </form>
       )}
+
+      <SettingsSection />
     </>
   )
 }
