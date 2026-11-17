@@ -1,1 +1,11 @@
-/*  /index.html  200
+# SPA routes only. Anything else (for example a missing /assets/*.js during a
+# deploy) gets a real 404 instead of index.html.
+/                /index.html  200
+/login           /index.html  200
+/sin-acceso      /index.html  200
+/pos             /index.html  200
+/panel           /index.html  200
+/panel/*         /index.html  200
+/plataforma      /index.html  200
+/plataforma/*    /index.html  200
+/v/*             /index.html  200
