@@ -37,6 +37,26 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"exchange_rates": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"id": number,"rate_date": string,"rate_ves": number,"source": string,"tenant_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"id"?: never,"rate_date": string,"rate_ves": number,"source": string,"tenant_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"id"?: never,"rate_date"?: string,"rate_ves"?: number,"source"?: string,"tenant_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "exchange_rates_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"modules": {
                   Row: {
                     "code": string,"description": string | null,"name": string,"sort_order": number,"tier": Database["public"]['Enums']["module_tier"]
@@ -65,6 +85,72 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"product_recipes": {
+                  Row: {
+                    "apply_loss": boolean,"consumed_at": string,"liters_per_unit": number,"product_id": string,"tenant_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "apply_loss"?: boolean,"consumed_at"?: string,"liters_per_unit": number,"product_id": string,"tenant_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "apply_loss"?: boolean,"consumed_at"?: string,"liters_per_unit"?: number,"product_id"?: string,"tenant_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "product_recipes_tenant_id_product_id_fkey"
+      columns: ["tenant_id","product_id"]
+isOneToOne: false
+      referencedRelation: "products"
+      referencedColumns: ["tenant_id","id"]
+    }
+                  ]
+                },"production_batches": {
+                  Row: {
+                    "created_at": string,"created_by": string,"id": string,"liters_used": number,"note": string | null,"product_id": string,"qty": number,"tenant_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by": string,"id"?: string,"liters_used": number,"note"?: string | null,"product_id": string,"qty": number,"tenant_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string,"id"?: string,"liters_used"?: number,"note"?: string | null,"product_id"?: string,"qty"?: number,"tenant_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "production_batches_product_id_fkey"
+      columns: ["product_id"]
+isOneToOne: false
+      referencedRelation: "products"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "production_batches_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"products": {
+                  Row: {
+                    "created_at": string,"id": string,"is_active": boolean,"name": string,"price_usd": number,"shortcut": number | null,"sort_order": number,"stock_mode": string,"stock_qty": number,"tenant_id": string,"unit_label": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"is_active"?: boolean,"name": string,"price_usd": number,"shortcut"?: number | null,"sort_order"?: number,"stock_mode"?: string,"stock_qty"?: number,"tenant_id": string,"unit_label"?: string,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"is_active"?: boolean,"name"?: string,"price_usd"?: number,"shortcut"?: number | null,"sort_order"?: number,"stock_mode"?: string,"stock_qty"?: number,"tenant_id"?: string,"unit_label"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "products_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"profiles": {
                   Row: {
                     "created_at": string,"full_name": string,"id": string,"phone": string | null,"updated_at": string
@@ -78,6 +164,142 @@ export type Database = {
                   }
                   Relationships: [
                     
+                  ]
+                },"sale_items": {
+                  Row: {
+                    "id": number,"line_total_usd": number,"liters": number,"product_id": string,"product_name": string,"qty": number,"sale_id": string,"tenant_id": string,"unit_price_usd": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: never,"line_total_usd": number,"liters"?: number,"product_id": string,"product_name": string,"qty": number,"sale_id": string,"tenant_id": string,"unit_price_usd": number
+                  }
+                  Update: {
+                    "id"?: never,"line_total_usd"?: number,"liters"?: number,"product_id"?: string,"product_name"?: string,"qty"?: number,"sale_id"?: string,"tenant_id"?: string,"unit_price_usd"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sale_items_product_id_fkey"
+      columns: ["product_id"]
+isOneToOne: false
+      referencedRelation: "products"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sale_items_sale_id_fkey"
+      columns: ["sale_id"]
+isOneToOne: false
+      referencedRelation: "sales"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sale_items_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"sale_payments": {
+                  Row: {
+                    "amount": number,"amount_usd": number,"currency": string,"id": number,"method": string,"reference": string | null,"sale_id": string,"tenant_id": string,"verification": string,"verified_at": string | null,"verified_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount": number,"amount_usd": number,"currency": string,"id"?: never,"method": string,"reference"?: string | null,"sale_id": string,"tenant_id": string,"verification"?: string,"verified_at"?: string | null,"verified_by"?: string | null
+                  }
+                  Update: {
+                    "amount"?: number,"amount_usd"?: number,"currency"?: string,"id"?: never,"method"?: string,"reference"?: string | null,"sale_id"?: string,"tenant_id"?: string,"verification"?: string,"verified_at"?: string | null,"verified_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sale_payments_sale_id_fkey"
+      columns: ["sale_id"]
+isOneToOne: false
+      referencedRelation: "sales"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sale_payments_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"sales": {
+                  Row: {
+                    "change_usd": number,"change_ves": number,"channel": string,"created_at": string,"customer_name": string | null,"customer_phone": string | null,"id": string,"number": number,"paid_usd": number,"rate_date": string,"rate_ves": number,"recorded_by": string,"seller_id": string,"status": string,"stock_warning": boolean,"tenant_id": string,"total_usd": number,"total_ves": number,"void_reason": string | null,"voided_at": string | null,"voided_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "change_usd"?: number,"change_ves"?: number,"channel"?: string,"created_at"?: string,"customer_name"?: string | null,"customer_phone"?: string | null,"id": string,"number": number,"paid_usd": number,"rate_date": string,"rate_ves": number,"recorded_by": string,"seller_id": string,"status"?: string,"stock_warning"?: boolean,"tenant_id": string,"total_usd": number,"total_ves": number,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
+                  }
+                  Update: {
+                    "change_usd"?: number,"change_ves"?: number,"channel"?: string,"created_at"?: string,"customer_name"?: string | null,"customer_phone"?: string | null,"id"?: string,"number"?: number,"paid_usd"?: number,"rate_date"?: string,"rate_ves"?: number,"recorded_by"?: string,"seller_id"?: string,"status"?: string,"stock_warning"?: boolean,"tenant_id"?: string,"total_usd"?: number,"total_ves"?: number,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sales_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"stock_movements": {
+                  Row: {
+                    "batch_id": string | null,"created_at": string,"created_by": string | null,"id": number,"kind": string,"note": string | null,"product_id": string,"qty": number,"qty_after": number,"sale_id": string | null,"tenant_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "batch_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"id"?: never,"kind": string,"note"?: string | null,"product_id": string,"qty": number,"qty_after": number,"sale_id"?: string | null,"tenant_id": string
+                  }
+                  Update: {
+                    "batch_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"id"?: never,"kind"?: string,"note"?: string | null,"product_id"?: string,"qty"?: number,"qty_after"?: number,"sale_id"?: string | null,"tenant_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "stock_movements_batch_id_fkey"
+      columns: ["batch_id"]
+isOneToOne: false
+      referencedRelation: "production_batches"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "stock_movements_product_id_fkey"
+      columns: ["product_id"]
+isOneToOne: false
+      referencedRelation: "products"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "stock_movements_sale_id_fkey"
+      columns: ["sale_id"]
+isOneToOne: false
+      referencedRelation: "sales"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "stock_movements_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"tanks": {
+                  Row: {
+                    "capacity_l": number,"created_at": string,"id": string,"is_active": boolean,"level_l": number,"name": string,"sort_order": number,"tenant_id": string,"updated_at": string,"water_type": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "capacity_l": number,"created_at"?: string,"id"?: string,"is_active"?: boolean,"level_l"?: number,"name": string,"sort_order"?: number,"tenant_id": string,"updated_at"?: string,"water_type": string
+                  }
+                  Update: {
+                    "capacity_l"?: number,"created_at"?: string,"id"?: string,"is_active"?: boolean,"level_l"?: number,"name"?: string,"sort_order"?: number,"tenant_id"?: string,"updated_at"?: string,"water_type"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "tanks_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"tenant_members": {
                   Row: {
@@ -139,27 +361,113 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"water_movements": {
+                  Row: {
+                    "batch_id": string | null,"created_at": string,"created_by": string | null,"id": number,"kind": string,"level_after": number,"liters": number,"note": string | null,"sale_id": string | null,"tank_id": string,"tenant_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "batch_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"id"?: never,"kind": string,"level_after": number,"liters": number,"note"?: string | null,"sale_id"?: string | null,"tank_id": string,"tenant_id": string
+                  }
+                  Update: {
+                    "batch_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"id"?: never,"kind"?: string,"level_after"?: number,"liters"?: number,"note"?: string | null,"sale_id"?: string | null,"tank_id"?: string,"tenant_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "water_movements_batch_id_fkey"
+      columns: ["batch_id"]
+isOneToOne: false
+      referencedRelation: "production_batches"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "water_movements_sale_id_fkey"
+      columns: ["sale_id"]
+isOneToOne: false
+      referencedRelation: "sales"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "water_movements_tank_id_fkey"
+      columns: ["tank_id"]
+isOneToOne: false
+      referencedRelation: "tanks"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "water_movements_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Views: {
             [_ in never]: never
           }
           Functions: {
-            "create_tenant":
+            "adjust_stock":
+{ Args: { "p_product_id": string,"p_qty": number,"p_reason": string }; Returns: undefined
+                           },
+"adjust_tank_level":
+{ Args: { "p_level_l": number,"p_reason": string,"p_tank_id": string }; Returns: undefined
+                           },
+"clear_manual_rate":
+{ Args: { "p_tenant_id": string }; Returns: undefined
+                           },
+"create_sale":
+{ Args: { "p_change_usd"?: number,"p_change_ves"?: number,"p_customer_name"?: string,"p_customer_phone"?: string,"p_items": Json,"p_payments": Json,"p_pos_token"?: string,"p_sale_id": string,"p_tenant_id": string }; Returns: Json
+                           },
+"create_tenant":
 { Args: { "p_name": string,"p_owner_user_id": string,"p_slug": string }; Returns: string
+                           },
+"get_current_rate":
+{ Args: { "p_tenant_id": string }; Returns: Json
                            },
 "get_my_context":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"get_public_note":
+{ Args: { "p_sale_id": string,"p_signature": string }; Returns: Json
+                           },
+"get_sale_note":
+{ Args: { "p_sale_id": string }; Returns: Json
+                           },
+"ingest_bcv_rate":
+{ Args: { "p_rate_date": string,"p_rate_ves": number }; Returns: number
+                           },
+"pos_lock":
+{ Args: { "p_pos_token": string }; Returns: undefined
+                           },
+"pos_unlock":
+{ Args: { "p_pin": string,"p_tenant_id": string }; Returns: Json
+                           },
+"record_cistern_fill":
+{ Args: { "p_liters": number,"p_note"?: string,"p_tank_id": string }; Returns: undefined
+                           },
+"record_filtration":
+{ Args: { "p_from_tank_id": string,"p_liters": number,"p_to_tank_id": string }; Returns: undefined
+                           },
+"record_production":
+{ Args: { "p_note"?: string,"p_product_id": string,"p_qty": number }; Returns: Json
+                           },
+"set_manual_rate":
+{ Args: { "p_rate_ves": number,"p_tenant_id": string }; Returns: undefined
+                           },
+"set_member_pin":
+{ Args: { "p_pin": string,"p_tenant_id": string,"p_user_id": string }; Returns: undefined
                            },
 "set_tenant_module":
 { Args: { "p_enabled": boolean,"p_module_code": string,"p_tenant_id": string }; Returns: undefined
                            },
 "upsert_tenant_member":
 { Args: { "p_can_dispatch"?: boolean,"p_is_active"?: boolean,"p_role": Database["public"]['Enums']["app_role"],"p_tenant_id": string,"p_user_id": string }; Returns: undefined
+                           },
+"void_sale":
+{ Args: { "p_reason": string,"p_sale_id": string }; Returns: undefined
                            }
           }
           Enums: {
-            "app_role": "owner"|"admin"|"seller","module_tier": "base"|"pro"|"addon"
+            "app_role": "owner"|"admin"|"seller"|"station","module_tier": "base"|"pro"|"addon"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -279,7 +587,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "app_role": ["owner", "admin", "seller"],"module_tier": ["base", "pro", "addon"]
+            "app_role": ["owner", "admin", "seller", "station"],"module_tier": ["base", "pro", "addon"]
           }
         }
 } as const
