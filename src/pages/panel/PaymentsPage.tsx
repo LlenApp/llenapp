@@ -1,0 +1,158 @@
+import { useState } from 'react'
+import { Link } from 'react-router'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Check, X } from 'lucide-react'
+import { useAuth } from '@/auth/context'
+import { PageHeader } from '@/components/AppShell'
+import { noteNumber } from '@/components/DeliveryNote'
+import { ErrorText } from '@/components/Field'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Skeleton } from '@/components/ui/skeleton'
+import { formatDateTime, formatUsd, formatVes } from '@/lib/format'
+import { supabase } from '@/lib/supabase'
+import { toSpanishError } from '@/lib/errors'
+import { cn } from '@/lib/utils'
+
+type Tab = 'pending' | 'done'
+
+/** Mobile payments: the owner checks each reference against the bank and marks it. */
+export function PaymentsPage() {
+  const { membership } = useAuth()
+  const tenantId = membership!.tenant_id
+  const queryClient = useQueryClient()
+  const [tab, setTab] = useState<Tab>('pending')
+  const [rejecting, setRejecting] = useState<number | null>(null)
+  const [note, setNote] = useState('')
+
+  const payments = useQuery({
+    queryKey: ['mobile-payments', tenantId, tab],
+    queryFn: async () => {
+      let q = supabase
+        .from('sale_payments')
+        .select('id, amount, amount_usd, reference, verification, verification_note, verified_at, sale:sales(id, number, created_at, status)')
+        .eq('tenant_id', tenantId)
+        .eq('method', 'mobile_payment')
+      q = tab === 'pending' ? q.eq('verification', 'pending') : q.in('verification', ['verified', 'rejected'])
+      const { data, error } = await q.order('id', { ascending: tab === 'pending' }).limit(100)
+      if (error) throw error
+      return data
+    },
+  })
+
+  const review = useMutation({
+    mutationFn: async (v: { id: number; approve: boolean; note?: string }) => {
+      const { error } = await supabase.rpc('verify_payment', { p_payment_id: v.id, p_approve: v.approve, p_note: v.note })
+      if (error) throw error
+    },
+    onSuccess: () => {
+      setRejecting(null)
+      setNote('')
+      queryClient.invalidateQueries({ queryKey: ['mobile-payments', tenantId] })
+      queryClient.invalidateQueries({ queryKey: ['pending-mobile', tenantId] })
+    },
+  })
+
+  return (
+    <>
+      <PageHeader title="Pago móvil" description="Compara cada referencia con tu banco y márcala." />
+
+      <div className="mb-4 inline-flex rounded-md border bg-card p-0.5" role="tablist">
+        {(['pending', 'done'] as Tab[]).map((t) => (
+          <button
+            key={t}
+            role="tab"
+            aria-selected={tab === t}
+            onClick={() => setTab(t)}
+            className={cn('h-8 rounded px-3 text-sm', tab === t ? 'bg-accent font-medium text-accent-foreground' : 'text-muted-foreground')}
+          >
+            {t === 'pending' ? 'Por verificar' : 'Revisados'}
+          </button>
+        ))}
+      </div>
+
+      <ErrorText>{review.isError ? toSpanishError(review.error) : payments.isError ? toSpanishError(payments.error) : null}</ErrorText>
+
+      <section className="rounded-lg border bg-card">
+        <ul className="divide-y">
+          {payments.isPending &&
+            Array.from({ length: 3 }, (_, i) => (
+              <li key={i} className="px-4 py-3">
+                <Skeleton className="h-10" />
+              </li>
+            ))}
+          {payments.data?.map((p) => (
+            <li key={p.id} className="px-4 py-3">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                <div className="min-w-0 flex-1">
+                  <p className="font-mono text-base font-semibold">{formatVes(Number(p.amount))}</p>
+                  <p className="text-xs text-muted-foreground">
+                    Ref. <span className="font-mono text-foreground">{p.reference}</span> · {formatUsd(Number(p.amount_usd))}
+                  </p>
+                  {p.sale && (
+                    <p className="text-xs text-muted-foreground">
+                      <Link to={`/panel/ventas/${p.sale.id}`} className="underline underline-offset-2">
+                        Nota {noteNumber(Number(p.sale.number))}
+                      </Link>{' '}
+                      · {formatDateTime(p.sale.created_at)}
+                      {p.sale.status === 'voided' ? ' · anulada' : ''}
+                    </p>
+                  )}
+                  {p.verification_note && <p className="text-xs text-muted-foreground">Nota: {p.verification_note}</p>}
+                </div>
+                {tab === 'pending' ? (
+                  <div className="flex gap-2">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={review.isPending}
+                      onClick={() => setRejecting(rejecting === p.id ? null : p.id)}
+                    >
+                      <X aria-hidden /> No llegó
+                    </Button>
+                    <Button size="sm" disabled={review.isPending} onClick={() => review.mutate({ id: p.id, approve: true })}>
+                      <Check aria-hidden /> Llegó
+                    </Button>
+                  </div>
+                ) : (
+                  <Badge variant={p.verification === 'verified' ? 'success' : 'warning'}>
+                    {p.verification === 'verified' ? 'Verificado' : 'No llegó'}
+                  </Badge>
+                )}
+              </div>
+              {rejecting === p.id && (
+                <div className="mt-3 flex gap-2">
+                  <Input
+                    placeholder="¿Qué pasó? (opcional)"
+                    value={note}
+                    onChange={(e) => setNote(e.target.value)}
+                    maxLength={200}
+                    autoFocus
+                  />
+                  <Button
+                    variant="warning"
+                    disabled={review.isPending}
+                    onClick={() => review.mutate({ id: p.id, approve: false, note })}
+                  >
+                    Confirmar
+                  </Button>
+                </div>
+              )}
+            </li>
+          ))}
+          {payments.data?.length === 0 && (
+            <li className="px-4 py-6 text-center text-sm text-muted-foreground">
+              {tab === 'pending' ? 'No hay pagos por verificar.' : 'Aún no hay pagos revisados.'}
+            </li>
+          )}
+        </ul>
+      </section>
+      {tab === 'pending' && (
+        <p className="mt-3 text-xs text-muted-foreground">
+          Si un pago no llegó, la venta sigue registrada: decide si la anulas desde Ventas o si el cliente paga de nuevo.
+        </p>
+      )}
+    </>
+  )
+}

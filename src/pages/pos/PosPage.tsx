@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { Lock, LogOut, Minus, Plus, Trash2 } from 'lucide-react'
+import { ArrowLeftRight, Lock, LogOut, Minus, Plus, Trash2, Vault } from 'lucide-react'
 import { useAuth } from '@/auth/context'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Logo } from '@/components/Logo'
 import { WarningBox } from '@/components/Field'
 import { noteSchema, type Note } from '@/components/DeliveryNote'
-import { formatQty, formatRate, formatUsd, formatVes, round2 } from '@/lib/format'
+import { formatQty, formatRate, formatTime, formatUsd, formatVes, round2 } from '@/lib/format'
 import { useCurrentRate, useProducts, type Product } from '@/lib/queries'
 import { supabase } from '@/lib/supabase'
 import { toSpanishError } from '@/lib/errors'
@@ -15,13 +15,14 @@ import { cn } from '@/lib/utils'
 import { PinLock, type PosSession } from './PinLock'
 import { PaymentPanel, type PaymentResult } from './PaymentPanel'
 import { NoteScreen } from './NoteScreen'
+import { CashMovementDialog, CloseShiftDialog, OpenShiftScreen, useRegister, useShift, type Shift } from './ShiftControls'
 
 type CartLine = { product: Product; qty: number }
 
 const IDLE_LOCK_MS = 3 * 60_000
 
 export function PosPage() {
-  const { membership, user, signOut } = useAuth()
+  const { membership, user, signOut, hasModule } = useAuth()
   const tenantId = membership!.tenant_id
   const isStation = membership!.role === 'station'
 
@@ -50,18 +51,63 @@ export function PosPage() {
     }
   }, [isStation, session, lock])
 
+  // Cash control: when the module is on, sales need an open shift on this device's register.
+  const cashOn = hasModule('cash')
+  const { registers, register, choose, loading: registersLoading } = useRegister(tenantId, cashOn)
+  const shift = useShift(tenantId, cashOn ? register?.id : undefined)
+
   if (isStation && !session) {
     return (
       <PinLock tenantId={tenantId} companyName={membership!.tenant_name} onUnlock={setSession} onSignOut={signOut} />
     )
   }
 
+  const sellerName = session?.sellerName ?? user?.full_name ?? ''
+  const posToken = session?.token ?? null
+
+  if (cashOn) {
+    if (registersLoading || (register && shift.isPending)) {
+      return (
+        <div className="flex min-h-svh items-center justify-center" aria-busy="true">
+          <Skeleton className="h-48 w-full max-w-sm" />
+        </div>
+      )
+    }
+    if (!register) {
+      return (
+        <div className="flex min-h-svh items-center justify-center p-6 text-center">
+          <p className="max-w-sm text-sm text-muted-foreground">
+            No hay ninguna caja activa. El dueño debe crear o activar una en Panel → Caja.
+          </p>
+        </div>
+      )
+    }
+    if (!shift.data) {
+      return (
+        <OpenShiftScreen
+          tenantId={tenantId}
+          companyName={membership!.tenant_name}
+          registers={registers}
+          registerId={register.id}
+          onChooseRegister={choose}
+          posToken={posToken}
+          sellerName={sellerName}
+          onLock={isStation ? lock : undefined}
+          onSignOut={signOut}
+        />
+      )
+    }
+  }
+
   return (
     <SaleScreen
       tenantId={tenantId}
       companyName={membership!.tenant_name}
-      sellerName={session?.sellerName ?? user?.full_name ?? ''}
-      posToken={session?.token ?? null}
+      sellerName={sellerName}
+      posToken={posToken}
+      registerId={cashOn ? register?.id ?? null : null}
+      registerName={cashOn && registers.length > 1 ? register?.name ?? null : null}
+      shift={cashOn ? shift.data ?? null : null}
       onLock={isStation ? lock : undefined}
       onSignOut={signOut}
       onSessionExpired={() => setSession(null)}
@@ -74,6 +120,9 @@ function SaleScreen({
   companyName,
   sellerName,
   posToken,
+  registerId,
+  registerName,
+  shift,
   onLock,
   onSignOut,
   onSessionExpired,
@@ -82,11 +131,15 @@ function SaleScreen({
   companyName: string
   sellerName: string
   posToken: string | null
+  registerId: string | null
+  registerName: string | null
+  shift: Shift | null
   onLock?: () => void
   onSignOut: () => void
   onSessionExpired: () => void
 }) {
   const queryClient = useQueryClient()
+  const [cashDialog, setCashDialog] = useState<'close' | 'movement' | null>(null)
   const rate = useCurrentRate(tenantId)
   const products = useProducts(tenantId, false)
 
@@ -159,12 +212,15 @@ function SaleScreen({
       p_change_usd: payment.changeUsd,
       p_change_ves: payment.changeVes,
       p_pos_token: posToken ?? undefined,
+      p_register_id: registerId ?? undefined,
     })
 
     if (rpcError) {
       setBusy(false)
       const message = toSpanishError(rpcError)
       if (/expiró|Ingresa tu PIN/.test(message)) onSessionExpired()
+      // Someone closed the shift from another device: go back to "open shift".
+      if (/turno de caja abierto/.test(message)) queryClient.invalidateQueries({ queryKey: ['shift', tenantId] })
       setError(message)
       return
     }
@@ -183,9 +239,28 @@ function SaleScreen({
 
   const header = (
     <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b bg-card px-4">
-      <Logo name={companyName} />
+      <div className="flex min-w-0 items-center gap-3">
+        <Logo name={companyName} />
+        {shift && (
+          <span className="hidden truncate text-xs text-muted-foreground md:inline">
+            {registerName ? `${registerName} · ` : ''}Turno de {shift.opened_by.split(' ')[0]} desde {formatTime(shift.opened_at)}
+          </span>
+        )}
+      </div>
       <div className="flex items-center gap-2">
         <span className="hidden text-sm text-muted-foreground sm:inline">{sellerName}</span>
+        {shift && step !== 'pay' && (
+          <>
+            <Button variant="ghost" size="sm" onClick={() => setCashDialog('movement')} title="Gasto, retiro o ingreso de caja">
+              <ArrowLeftRight aria-hidden />
+              <span className="hidden sm:inline">Movimiento</span>
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => setCashDialog('close')}>
+              <Vault aria-hidden />
+              <span className="hidden sm:inline">Cerrar turno</span>
+            </Button>
+          </>
+        )}
         {onLock ? (
           <Button variant="outline" size="sm" onClick={onLock}>
             <Lock aria-hidden />
@@ -201,9 +276,30 @@ function SaleScreen({
     </header>
   )
 
+  const cashDialogs = shift && (
+    <>
+      {cashDialog === 'close' && (
+        <CloseShiftDialog
+          shift={shift}
+          posToken={posToken}
+          onClose={() => setCashDialog(null)}
+          onClosed={() => {
+            setCashDialog(null)
+            newSale()
+            queryClient.invalidateQueries({ queryKey: ['shift', tenantId] })
+          }}
+        />
+      )}
+      {cashDialog === 'movement' && (
+        <CashMovementDialog shiftId={shift.id} posToken={posToken} onClose={() => setCashDialog(null)} />
+      )}
+    </>
+  )
+
   if (step === 'done' && done) {
     return (
       <div className="flex min-h-svh flex-col">
+        {cashDialogs}
         {header}
         <NoteScreen note={done.note} warning={done.warning} onNewSale={newSale} />
       </div>
@@ -214,6 +310,7 @@ function SaleScreen({
 
   return (
     <div className="flex h-svh flex-col">
+      {cashDialogs}
       {header}
 
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">

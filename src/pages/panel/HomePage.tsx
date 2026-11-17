@@ -98,7 +98,7 @@ export function HomePage() {
             label="Pago móvil por verificar"
             loading={pendingMobile.isPending}
             value={String(pendingMobile.data ?? 0)}
-            sub="Se verifica en la Fase 2"
+            to="/panel/pagos"
           />
         </div>
       )}

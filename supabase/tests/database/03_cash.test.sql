@@ -5,7 +5,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(35);
+select plan(37);
 
 -- ---------------------------------------------------------------------
 -- Helpers
@@ -80,9 +80,9 @@ where user_id = pg_temp.id('seller');
 
 insert into public.exchange_rates (tenant_id, rate_date, rate_ves, source)
 values (pg_temp.id('t'), private.tenant_today(pg_temp.id('t')), 100, 'bcv');
-insert into public.products (id, tenant_id, name, price_usd) values
-  (pg_temp.id('W'), pg_temp.id('t'), 'Recarga', 1.00),
-  (pg_temp.id('B'), pg_temp.id('t'), 'Botellón', 2.00);
+insert into public.products (id, tenant_id, name, price_usd, stock_mode, stock_qty) values
+  (pg_temp.id('W'), pg_temp.id('t'), 'Recarga', 1.00, 'none', 0),
+  (pg_temp.id('B'), pg_temp.id('t'), 'Botellón', 2.00, 'units', 10);
 
 -- ---------------------------------------------------------------------
 -- 1. Default register
@@ -223,6 +223,14 @@ select throws_ok(
   $$ select public.get_sales_report(pg_temp.id('t'), current_date, current_date) $$, '42501', null,
   'A seller cannot see reports');
 select pg_temp.logout();
+
+-- Stock/level-only updates are not audited (they live in movement logs).
+select is_empty(
+  $$ select 1 from public.audit_log where table_name = 'products' and action = 'UPDATE'
+       and tenant_id = pg_temp.id('t') $$,
+  'Sales do not flood the audit log with stock changes');
+select is((select stock_qty from public.products where id = pg_temp.id('B')), 8.000,
+  'Stock still moves (2 botellones sold)');
 
 select * from finish();
 rollback;

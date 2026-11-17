@@ -745,3 +745,45 @@ grant execute on function
   public.get_sales_report(uuid, date, date),
   public.create_sale(uuid, uuid, jsonb, jsonb, numeric, numeric, text, text, text, uuid)
 to authenticated;
+
+-- ---------------------------------------------------------------------
+-- Audit noise: every sale moves tanks.level_l and products.stock_qty.
+-- Those changes are already logged in water_movements / stock_movements,
+-- so the audit log skips updates that only touch them (saves space on the
+-- 500 MB free plan and keeps the audit screen readable).
+-- ---------------------------------------------------------------------
+create or replace function private.audit_row()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_old jsonb := case when tg_op in ('UPDATE', 'DELETE') then to_jsonb(old) - 'pin_hash' end;
+  v_new jsonb := case when tg_op in ('INSERT', 'UPDATE') then to_jsonb(new) - 'pin_hash' end;
+  v_row jsonb := coalesce(v_new, v_old);
+  v_tenant uuid;
+  v_record text;
+begin
+  if tg_op = 'UPDATE'
+     and (v_old - array['updated_at', 'level_l', 'stock_qty']) = (v_new - array['updated_at', 'level_l', 'stock_qty']) then
+    return null;
+  end if;
+
+  v_tenant := case
+    when tg_table_name = 'tenants' then (v_row ->> 'id')::uuid
+    else (v_row ->> 'tenant_id')::uuid
+  end;
+
+  v_record := coalesce(
+    v_row ->> 'id',
+    v_row ->> 'product_id',
+    concat_ws(':', v_row ->> 'tenant_id', coalesce(v_row ->> 'user_id', v_row ->> 'module_code'))
+  );
+
+  insert into public.audit_log (tenant_id, table_name, record_id, action, old_data, new_data, actor_id)
+  values (v_tenant, tg_table_name, v_record, tg_op, v_old, v_new, auth.uid());
+
+  return null;
+end;
+$$;

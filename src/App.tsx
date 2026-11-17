@@ -1,6 +1,6 @@
 import { createBrowserRouter, RouterProvider } from 'react-router'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { Building2, DollarSign, Droplets, Home, Package, Receipt, Users } from 'lucide-react'
+import { BarChart3, Building2, DollarSign, Droplets, History, Home, Package, Receipt, Smartphone, Users, Vault } from 'lucide-react'
 import { AuthProvider } from '@/auth/AuthProvider'
 import { useAuth } from '@/auth/context'
 import { HomeRedirect, RequireAuth, RequirePlatformAdmin, RequireRole } from '@/auth/guards'
@@ -8,7 +8,11 @@ import { AppShell, MorePage, type NavItem } from '@/components/AppShell'
 import { LoginPage } from '@/pages/LoginPage'
 import { PublicNotePage } from '@/pages/PublicNotePage'
 import { NoAccessPage, NotFoundPage } from '@/pages/StatusPages'
+import { AuditPage } from '@/pages/panel/AuditPage'
+import { CashPage } from '@/pages/panel/CashPage'
 import { CompanyPage } from '@/pages/panel/CompanyPage'
+import { PaymentsPage } from '@/pages/panel/PaymentsPage'
+import { ReportsPage } from '@/pages/panel/ReportsPage'
 import { HomePage } from '@/pages/panel/HomePage'
 import { ProductsPage } from '@/pages/panel/ProductsPage'
 import { RatePage } from '@/pages/panel/RatePage'
@@ -30,10 +34,14 @@ function usePanelNav(): NavItem[] {
   const items: (NavItem & { module?: string })[] = [
     { to: '/panel', label: 'Inicio', icon: Home, end: true },
     { to: '/panel/ventas', label: 'Ventas', icon: Receipt, module: 'pos' },
+    { to: '/panel/caja', label: 'Caja', icon: Vault, module: 'cash' },
     { to: '/panel/agua', label: 'Agua', icon: Droplets, module: 'water_inventory' },
-    { to: '/panel/productos', label: 'Productos', icon: Package, module: 'pos' },
+    { to: '/panel/pagos', label: 'Pago móvil', icon: Smartphone, module: 'pos', mobile: false },
+    { to: '/panel/reportes', label: 'Reportes', icon: BarChart3, module: 'reports', mobile: false },
+    { to: '/panel/productos', label: 'Productos', icon: Package, module: 'pos', mobile: false },
     { to: '/panel/tasa', label: 'Tasa', icon: DollarSign, module: 'pos', mobile: false },
     { to: '/panel/personal', label: 'Personal', icon: Users, mobile: false },
+    { to: '/panel/auditoria', label: 'Auditoría', icon: History, mobile: false },
     { to: '/panel/empresa', label: 'Empresa', icon: Building2, mobile: false },
   ]
   return items.filter((i) => !i.module || hasModule(i.module))
@@ -76,6 +84,10 @@ const router = createBrowserRouter([
               { path: 'ventas/:saleId', element: <RequireModule module="pos"><SaleDetailPage /></RequireModule> },
               { path: 'agua', element: <RequireModule module="water_inventory"><WaterPage /></RequireModule> },
               { path: 'productos', element: <RequireModule module="pos"><ProductsPage /></RequireModule> },
+              { path: 'caja', element: <RequireModule module="cash"><CashPage /></RequireModule> },
+              { path: 'pagos', element: <RequireModule module="pos"><PaymentsPage /></RequireModule> },
+              { path: 'reportes', element: <RequireModule module="reports"><ReportsPage /></RequireModule> },
+              { path: 'auditoria', element: <AuditPage /> },
               { path: 'tasa', element: <RequireModule module="pos"><RatePage /></RequireModule> },
               { path: 'personal', element: <TeamPage /> },
               { path: 'empresa', element: <CompanyPage /> },
