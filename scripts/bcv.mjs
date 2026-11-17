@@ -8,7 +8,8 @@
  * @returns {{ rateDate: string, rate: number }}
  */
 export function parseBcv(html) {
-  const dolar = html.match(/id=["']dolar["'][\s\S]*?<strong>\s*([0-9.,]+)\s*<\/strong>/i)
+  // <strong> may carry attributes (the real page uses class="strong-tb").
+  const dolar = html.match(/id=["']dolar["'][\s\S]*?<strong[^>]*>\s*([0-9.,]+)\s*<\/strong>/i)
   if (!dolar) throw new Error('USD rate not found in BCV page')
 
   const rate = parseVenezuelanNumber(dolar[1])

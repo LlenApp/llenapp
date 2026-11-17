@@ -21,6 +21,16 @@ describe('parseBcv', () => {
     expect(parseBcv(sample)).toEqual({ rateDate: '2026-11-18', rate: 236.4587 })
   })
 
+  it('accepts attributes on <strong> (real BCV markup, Nov 2026)', () => {
+    const real = `<div id="dolar" class="col-sm-12 col-xs-12 "><div class="field-content"><div class="row recuadrotsmc">
+      <span style="display: inline; margin-left: 15px;"> USD</span></div>
+      <div class="col-sm-6 col-xs-6 centrado textp" style="padding-top:2px; font-weight: bold;" > <strong class="strong-tb">915,74760000</strong>  </div>
+      </div></div></div>
+      <div class="pull-right dinpro center">
+      Fecha Valor: <span  property="dc:date" datatype="xsd:dateTime" content="2026-11-17T00:00:00-04:00" class="date-display-single">Martes, 17 Noviembre  2026</span>`
+    expect(parseBcv(real)).toEqual({ rateDate: '2026-11-17', rate: 915.7476 })
+  })
+
   it('fails loudly when the page changes', () => {
     expect(() => parseBcv('<html>mantenimiento</html>')).toThrow(/not found/)
   })
