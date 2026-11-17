@@ -32,7 +32,8 @@ Al subirlo, la pestaña **Actions** corre la CI: lint, compilación y las prueba
 3. En **Authentication → Sign In / Providers**: desactiva **Allow new users to sign up**.
    Los usuarios los crea el dueño o el superadmin, no cualquiera.
 4. En **Authentication → URL Configuration**: pon como Site URL la dirección de Cloudflare (paso 3).
-5. Sube las migraciones desde tu PC:
+5. Sube las migraciones desde tu PC. Si tu internet no tiene IPv6 (común en Venezuela),
+   `db push` no conecta; usa en su lugar `npm run db:push`, que va por la API de Supabase:
 
 ```bash
 npx supabase login
@@ -72,10 +73,9 @@ Este es el único cambio manual permitido, porque son datos y no esquema.
    - Framework preset: **React (Vite)**
    - Build command: `npm run build`
    - Build output directory: `dist`
-3. **Environment variables** (Production):
-   - `VITE_SUPABASE_URL` = la URL del proyecto (Supabase → Project Settings → API)
-   - `VITE_SUPABASE_ANON_KEY` = la clave **publishable / anon** (nunca la secret)
-   - `NODE_VERSION` = `22`
+3. **Environment variables:** no hace falta ninguna. La URL y la clave pública están en
+   `.env.production`. Si agregas `VITE_SUPABASE_URL` en Cloudflare, debe ser solo el dominio
+   (`https://<ref>.supabase.co`), **sin** `/rest/v1/`: las variables de Cloudflare pesan más que el archivo.
 4. Deploy. Cada `git push` a `main` publica solo.
 
 Los archivos `public/_redirects` (para que funcionen las rutas de la SPA) y
