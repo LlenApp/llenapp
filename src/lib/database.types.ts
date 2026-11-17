@@ -654,6 +654,9 @@ isOneToOne: false
 "adjust_tank_level":
 { Args: { "p_level_l": number,"p_reason": string,"p_tank_id": string }; Returns: undefined
                            },
+"apply_product_template":
+{ Args: { "p_template": string,"p_tenant_id": string }; Returns: number
+                           },
 "cancel_order":
 { Args: { "p_order_id": string,"p_reason": string }; Returns: undefined
                            },
@@ -662,6 +665,9 @@ isOneToOne: false
                            },
 "close_shift":
 { Args: { "p_counted_card_ves": number,"p_counted_cash_usd": number,"p_counted_cash_ves": number,"p_counted_mobile_ves": number,"p_counted_usdt": number,"p_notes"?: string,"p_pos_token"?: string,"p_shift_id": string }; Returns: undefined
+                           },
+"create_demo_tenant":
+{ Args: Record<PropertyKey, never>; Returns: string
                            },
 "create_sale":
 { Args: { "p_change_usd"?: number,"p_change_ves"?: number,"p_customer_name"?: string,"p_customer_phone"?: string,"p_items": Json,"p_payments": Json,"p_pos_token"?: string,"p_register_id"?: string,"p_sale_id": string,"p_tenant_id": string }; Returns: Json
@@ -708,11 +714,17 @@ isOneToOne: false
 "mark_reminded":
 { Args: { "p_customer_id": string }; Returns: undefined
                            },
+"onboard_tenant":
+{ Args: { "p_address"?: string,"p_legal_name"?: string,"p_name": string,"p_owner_user_id": string,"p_phone"?: string,"p_plan": string,"p_slug": string,"p_tax_id"?: string,"p_template"?: string }; Returns: string
+                           },
 "open_shift":
 { Args: { "p_opening_usd": number,"p_opening_ves": number,"p_pos_token"?: string,"p_register_id": string,"p_tenant_id": string }; Returns: string
                            },
 "place_web_order":
 { Args: { "p_address": string,"p_delivery_date": string,"p_items": Json,"p_name": string,"p_notes"?: string,"p_payment_hint"?: string,"p_phone": string,"p_slot_id": string,"p_slug": string,"p_zone_id": string }; Returns: Json
+                           },
+"platform_overview":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "pos_current_shift":
 { Args: { "p_register_id": string,"p_tenant_id": string }; Returns: Json
@@ -737,6 +749,9 @@ isOneToOne: false
                            },
 "set_member_pin":
 { Args: { "p_pin": string,"p_tenant_id": string,"p_user_id": string }; Returns: undefined
+                           },
+"set_tenant_active":
+{ Args: { "p_active": boolean,"p_tenant_id": string }; Returns: undefined
                            },
 "set_tenant_module":
 { Args: { "p_enabled": boolean,"p_module_code": string,"p_tenant_id": string }; Returns: undefined
