@@ -108,3 +108,11 @@ insert into public.product_recipes (product_id, tenant_id, liters_per_unit, cons
   ('20000000-0000-4000-a000-000000000006', '10000000-0000-4000-a000-000000000001', 7, 'production', false),
   ('20000000-0000-4000-a000-000000000007', '10000000-0000-4000-a000-000000000001', 1, 'production', false),
   ('20000000-0000-4000-a000-000000000008', '10000000-0000-4000-a000-000000000001', 19, 'sale', false);
+
+-- Phase 3 sample data: products offered on the web portal and a delivery register.
+update public.products set web_enabled = true
+where tenant_id = '10000000-0000-4000-a000-000000000001'
+  and (name like 'Recarga%' or name like 'Hielo%' or name like 'Botellón%');
+
+insert into public.cash_registers (tenant_id, name, sort_order)
+values ('10000000-0000-4000-a000-000000000001', 'Moto 1', 2);
