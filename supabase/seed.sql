@@ -4,9 +4,9 @@
 --
 -- Test users (password for all: local-dev-2026):
 --   superadmin@local.test          platform admin
---   dueno@aguadeliveri.test        owner of AguaDeliveri
---   vendedor@aguadeliveri.test     seller (can_dispatch)
---   estacion@aguadeliveri.test     station (plant laptop: POS only)
+--   dueno@agualivery.test        owner of Agualivery
+--   vendedor@agualivery.test     seller (can_dispatch)
+--   estacion@agualivery.test     station (plant laptop: POS only)
 --
 -- POS PINs (local only): owner 1357, seller 2580
 -- Prices and the exchange rate below are FICTITIOUS sample values.
@@ -35,16 +35,16 @@ as $$
 $$;
 
 select pg_temp.seed_user('00000000-0000-4000-a000-000000000001', 'superadmin@local.test', 'Administrador Plataforma');
-select pg_temp.seed_user('00000000-0000-4000-a000-000000000002', 'dueno@aguadeliveri.test', 'Dueño AguaDeliveri');
-select pg_temp.seed_user('00000000-0000-4000-a000-000000000003', 'vendedor@aguadeliveri.test', 'Vendedor Planta');
-select pg_temp.seed_user('00000000-0000-4000-a000-000000000004', 'estacion@aguadeliveri.test', 'Laptop Planta');
+select pg_temp.seed_user('00000000-0000-4000-a000-000000000002', 'dueno@agualivery.test', 'Dueño Agualivery');
+select pg_temp.seed_user('00000000-0000-4000-a000-000000000003', 'vendedor@agualivery.test', 'Vendedor Planta');
+select pg_temp.seed_user('00000000-0000-4000-a000-000000000004', 'estacion@agualivery.test', 'Laptop Planta');
 
 insert into public.platform_admins (user_id) values ('00000000-0000-4000-a000-000000000001');
 
 insert into public.tenants (id, name, slug, legal_name, phone, address)
 values (
-  '10000000-0000-4000-a000-000000000001', 'AguaDeliveri', 'aguadeliveri',
-  'AguaDeliveri (datos de prueba)', '+584120000000', 'Naguanagua, Carabobo'
+  '10000000-0000-4000-a000-000000000001', 'Agualivery', 'agualivery',
+  'Agualivery (datos de prueba)', '+584120000000', 'Naguanagua, Carabobo'
 );
 
 insert into public.tenant_members (tenant_id, user_id, role, can_dispatch) values

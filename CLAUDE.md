@@ -1,7 +1,7 @@
-# Proyecto: ERP para plantas de agua (piloto: AguaDeliveri)
+# Proyecto: ERP para plantas de agua (piloto: Agualivery)
 
 Sistema web multiempresa y modular para plantas purificadoras de agua en Venezuela.
-Primer cliente: AguaDeliveri (Valencia / Naguanagua, Carabobo). Luego se reutiliza el núcleo
+Primer cliente: Agualivery (Valencia / Naguanagua, Carabobo). Luego se reutiliza el núcleo
 para gimnasios, minimarkets y restaurantes, así que el núcleo debe quedar desacoplado del rubro.
 
 El dueño del proyecto programa desde una PC con Windows 11. La interfaz va en español;
@@ -43,14 +43,14 @@ La RLS también verifica que el módulo esté activo, no solo la interfaz.
 - Pagos: Punto, Pago móvil (con referencia, verificado luego por el dueño), Efectivo Bs, Efectivo USD, USDT. Pagos mixtos y vuelto en ambas monedas.
 - Sin créditos ni fiados.
 - Tanques marcados como crudo o filtrado. La cisterna llena los crudos; el filtrado es un traspaso de crudo a filtrado. Las ventas descuentan de los tanques filtrados como un grupo.
-- AguaDeliveri: 11 tanques (5 × 1.000 L, 5 × 1.200 L, 1 × 500 L). Dos de 1.000 L son de agua filtrada; el resto, cruda. Todo esto lo configura el dueño, nada va fijo en el código.
+- Agualivery: 11 tanques (5 × 1.000 L, 5 × 1.200 L, 1 × 500 L). Dos de 1.000 L son de agua filtrada; el resto, cruda. Todo esto lo configura el dueño, nada va fijo en el código.
 - Recetas (BOM): litros por unidad. Recargas de 19, 12 y 5 L (el cliente trae su botellón). Hielo en bolsas de 1 kg, 3,5 kg y 7 kg (cubitos, hecho en máquina) y tubo de 1 kg (llenado a mano); 1 kg = 1 L. La producción de hielo es un lote que descuenta agua filtrada y suma bolsas al stock. Botellón nuevo de 19 L con tapa y tapas sueltas con stock por unidad.
 - Merma por recarga configurable (por defecto 0 %). Ante tanque insuficiente: advertir (configurable a bloquear).
 - Control de envases solo en delivery.
 - Turnos de caja con fondo inicial, cierre, contado vs esperado y diferencia.
 - Nota de entrega numerada con QR que apunta a `/v/[id]` firmado con HMAC. Leyenda "Documento no fiscal". Sin impresora: se envía por WhatsApp o PDF; impresión térmica de 58/80 mm opcional.
 - WhatsApp: solo enlaces `wa.me` con mensajes prellenados desde plantillas editables. Nada de bots no oficiales.
-- Personal de AguaDeliveri: 3 (2 choferes y 1 en el llenadero). Delivery en turnos de mañana y tarde, en Valencia, Naguanagua y zonas cercanas (editable).
+- Personal de Agualivery: 3 (2 choferes y 1 en el llenadero). Delivery en turnos de mañana y tarde, en Valencia, Naguanagua y zonas cercanas (editable).
 
 ## Diseño (no debe parecer hecho con IA)
 
