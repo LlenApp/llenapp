@@ -44,6 +44,7 @@ planta: entra con su correo y luego cada vendedor pone su PIN).
 | `npm run db:reset` | Borra la base local y la recrea desde las migraciones y el seed |
 | `npm run test:db` | Corre las pruebas de la base: seguridad (RLS), ventas, agua, anulaciones |
 | `npm test` | Corre las pruebas rápidas del frontend (cálculo de pagos, lectura de la tasa BCV) |
+| `npm run db:push` | Sube las migraciones nuevas a Supabase (producción), por la API |
 | `npm run db:types` | Regenera los tipos de TypeScript después de cambiar la base |
 | `npm run lint` / `build` | Revisa el código / compila para producción |
 
