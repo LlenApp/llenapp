@@ -39,9 +39,11 @@ console.log(`BCV rate ${rate} for ${rateDate}`)
 
 const res = await fetch(`${url}/rest/v1/rpc/ingest_bcv_rate`, {
   method: 'POST',
+  // New Supabase secret keys (sb_secret_...) go only in the apikey header;
+  // legacy service_role JWTs also need the Authorization header.
   headers: {
     apikey: key,
-    Authorization: `Bearer ${key}`,
+    ...(key.startsWith('sb_') ? {} : { Authorization: `Bearer ${key}` }),
     'Content-Type': 'application/json',
   },
   body: JSON.stringify({ p_rate_date: rateDate, p_rate_ves: rate }),
