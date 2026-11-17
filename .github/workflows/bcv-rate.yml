@@ -1,0 +1,36 @@
+name: BCV exchange rate
+
+# BCV publishes the next business day's rate in the afternoon. We check at
+# 07:00 and 18:00 Venezuela time (UTC-4). If it fails, the owner can always
+# set the rate by hand in the panel.
+on:
+  schedule:
+    - cron: '0 11 * * *'
+    - cron: '0 22 * * *'
+  workflow_dispatch:
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+    steps:
+      - name: Check configuration
+        id: check
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
+            echo "::warning::BCV job skipped. Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY (see docs/despliegue.md)"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.ready == 'true'
+      - uses: actions/setup-node@v4
+        if: steps.check.outputs.ready == 'true'
+        with:
+          node-version: 22
+      - run: node scripts/fetch-bcv-rate.mjs
+        if: steps.check.outputs.ready == 'true'
