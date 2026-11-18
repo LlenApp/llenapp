@@ -1,6 +1,6 @@
 import { createBrowserRouter, RouterProvider } from 'react-router'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { BarChart3, Building2, Contact, DollarSign, Droplets, History, Home, Package, Receipt, Smartphone, Truck, Users, Vault } from 'lucide-react'
+import { BarChart3, Building2, Contact, FlaskConical, DollarSign, Droplets, History, Home, Package, Receipt, Smartphone, Truck, Users, Vault } from 'lucide-react'
 import { AuthProvider } from '@/auth/AuthProvider'
 import { useAuth } from '@/auth/context'
 import { HomeRedirect, RequireAuth, RequirePlatformAdmin, RequireRole } from '@/auth/guards'
@@ -13,6 +13,9 @@ import { DriverPage } from '@/pages/delivery/DriverPage'
 import { CustomersPage } from '@/pages/panel/CustomersPage'
 import { DispatchPage } from '@/pages/panel/DispatchPage'
 import { ManifestPage } from '@/pages/panel/ManifestPage'
+import { QualityPage } from '@/pages/panel/QualityPage'
+import { Link } from 'react-router'
+import { ArrowLeft } from 'lucide-react'
 import { NoAccessPage, NotFoundPage } from '@/pages/StatusPages'
 import { AuditPage } from '@/pages/panel/AuditPage'
 import { CashPage } from '@/pages/panel/CashPage'
@@ -44,6 +47,7 @@ function usePanelNav(): NavItem[] {
     { to: '/panel/caja', label: 'Caja', icon: Vault, module: 'cash' },
     { to: '/panel/agua', label: 'Agua', icon: Droplets, module: 'water_inventory', mobile: false },
     { to: '/panel/clientes', label: 'Clientes', icon: Contact, module: 'customers', mobile: false },
+    { to: '/panel/calidad', label: 'Calidad', icon: FlaskConical, module: 'quality', mobile: false },
     { to: '/panel/pagos', label: 'Pago móvil', icon: Smartphone, module: 'pos', mobile: false },
     { to: '/panel/reportes', label: 'Reportes', icon: BarChart3, module: 'reports', mobile: false },
     { to: '/panel/productos', label: 'Productos', icon: Package, module: 'pos', mobile: false },
@@ -67,6 +71,18 @@ function PanelMore() {
 function RequireModule({ module, children }: { module: string; children: React.ReactNode }) {
   const { hasModule } = useAuth()
   return hasModule(module) ? children : <NotFoundPage />
+}
+
+/** Quality screen for plant staff (outside the owner panel). */
+function StaffQuality() {
+  return (
+    <main className="mx-auto max-w-5xl px-4 py-5">
+      <Link to="/" className="mb-4 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+        <ArrowLeft className="size-4" aria-hidden /> Volver
+      </Link>
+      <QualityPage />
+    </main>
+  )
 }
 
 const platformNav: NavItem[] = [{ to: '/plataforma', label: 'Empresas', icon: Building2, end: true }]
@@ -101,6 +117,7 @@ const router = createBrowserRouter([
               { path: 'despacho', element: <RequireModule module="delivery"><DispatchPage /></RequireModule> },
               { path: 'despacho/manifiesto', element: <RequireModule module="delivery"><ManifestPage /></RequireModule> },
               { path: 'clientes', element: <RequireModule module="customers"><CustomersPage /></RequireModule> },
+              { path: 'calidad', element: <RequireModule module="quality"><QualityPage /></RequireModule> },
               { path: 'tasa', element: <RequireModule module="pos"><RatePage /></RequireModule> },
               { path: 'personal', element: <TeamPage /> },
               { path: 'empresa', element: <CompanyPage /> },
@@ -114,6 +131,7 @@ const router = createBrowserRouter([
         children: [
           { path: 'pos', element: <RequireModule module="pos"><PosPage /></RequireModule> },
           { path: 'reparto', element: <DriverPage /> },
+          { path: 'calidad', element: <RequireModule module="quality"><StaffQuality /></RequireModule> },
         ],
       },
       {

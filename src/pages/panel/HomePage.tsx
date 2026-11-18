@@ -7,6 +7,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { formatDate, formatLiters, formatQty, formatRate, formatUsd, formatVes, todayInCaracas } from '@/lib/format'
 import { useCurrentRate, useProducts, useTanks } from '@/lib/queries'
 import { supabase } from '@/lib/supabase'
+import { dueInfo } from './QualityPage'
 
 /** Owner dashboard, phone first: today's sales, rate, water and what needs attention. */
 export function HomePage() {
@@ -80,6 +81,21 @@ export function HomePage() {
     },
   })
 
+  const maintenance = useQuery({
+    queryKey: ['maintenance', tenantId],
+    enabled: hasModule('quality'),
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('maintenance_tasks')
+        .select('id, equipment, task, every_days, last_done_at, is_active')
+        .eq('tenant_id', tenantId)
+        .order('sort_order')
+      if (error) throw error
+      return data
+    },
+  })
+  const overdue = (maintenance.data ?? []).filter((t) => t.is_active && dueInfo(t.last_done_at, t.every_days).overdue).length
+
   const filtered = (tanks.data ?? []).filter((t) => t.is_active && t.water_type === 'filtered')
   const raw = (tanks.data ?? []).filter((t) => t.is_active && t.water_type === 'raw')
   const sum = (list: typeof filtered) => list.reduce((s, t) => s + t.level_l, 0)
@@ -99,6 +115,7 @@ export function HomePage() {
   }
   if (ordersToday.data?.fresh) alerts.push({ text: `${ordersToday.data.fresh} pedido(s) nuevos por confirmar.`, to: '/panel/despacho' })
   if (reminders.data) alerts.push({ text: `${reminders.data} cliente(s) para recordarles la recompra.`, to: '/panel/clientes' })
+  if (overdue) alerts.push({ text: `${overdue} tarea(s) de mantenimiento vencidas o sin registrar.`, to: '/panel/calidad' })
   if (today.data?.warnings) alerts.push({ text: `${today.data.warnings} venta(s) de hoy sin inventario suficiente.`, to: '/panel/ventas' })
 
   const firstName = user?.full_name?.split(' ')[0]

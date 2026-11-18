@@ -1,7 +1,22 @@
 # ERP para plantas de agua
 
 Sistema web multiempresa para plantas purificadoras de agua (piloto: Agualivery).
-Las reglas del proyecto están en [CLAUDE.md](CLAUDE.md) y el despliegue en [docs/despliegue.md](docs/despliegue.md).
+Las reglas del proyecto están en [CLAUDE.md](CLAUDE.md), el despliegue en [docs/despliegue.md](docs/despliegue.md)
+y cómo dar de alta un cliente nuevo en [docs/alta-cliente.md](docs/alta-cliente.md).
+
+## Qué incluye
+
+| Fase | Contenido | Dónde |
+|---|---|---|
+| 0 | Empresas, módulos, roles, RLS, auditoría, despliegue y respaldo | Panel → Empresa, Personal, Auditoría |
+| 1 | Productos, tasa BCV, tanques, recetas, POS con PIN, nota con QR | `/pos`, Panel → Productos, Agua, Tasa, Ventas |
+| 2 | Turnos de caja con cierre a ciegas, pago móvil, reportes, auditoría | Panel → Caja, Pago móvil, Reportes |
+| 3 | Portal del cliente (PWA), despacho, manifiesto, repartidor, clientes, WhatsApp | `/pedir/<empresa>`, `/reparto`, Panel → Despacho, Clientes |
+| 4 | Panel superadmin, asistente de alta, empresa demo | `/plataforma` |
+| Pro | Calidad del agua y mantenimiento | Panel → Calidad, `/calidad` |
+
+Las pruebas automáticas (`npm run test:db`) cubren seguridad, ventas, agua, caja, pedidos,
+plataforma y calidad.
 
 ## Requisitos
 

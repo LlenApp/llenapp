@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { ArrowLeftRight, Lock, LogOut, Minus, Plus, Trash2, Truck, Vault } from 'lucide-react'
+import { ArrowLeftRight, FlaskConical, Lock, LogOut, Minus, Plus, Trash2, Truck, Vault } from 'lucide-react'
 import { Link } from 'react-router'
 import { useAuth } from '@/auth/context'
 import { Button } from '@/components/ui/button'
@@ -254,6 +254,11 @@ function SaleScreen({
       </div>
       <div className="flex items-center gap-2">
         <span className="hidden text-sm text-muted-foreground sm:inline">{sellerName}</span>
+        {!posToken && membership?.role === 'seller' && hasModule('quality') && (
+          <Button variant="ghost" size="sm" asChild>
+            <Link to="/calidad"><FlaskConical aria-hidden /><span className="hidden sm:inline">Calidad</span></Link>
+          </Button>
+        )}
         {canDeliver && (
           <Button variant="ghost" size="sm" asChild>
             <Link to="/reparto"><Truck aria-hidden /><span className="hidden sm:inline">Reparto</span></Link>

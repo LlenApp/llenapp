@@ -195,6 +195,52 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"maintenance_logs": {
+                  Row: {
+                    "done_at": string,"done_by": string,"id": number,"notes": string | null,"task_id": string,"tenant_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "done_at"?: string,"done_by": string,"id"?: never,"notes"?: string | null,"task_id": string,"tenant_id": string
+                  }
+                  Update: {
+                    "done_at"?: string,"done_by"?: string,"id"?: never,"notes"?: string | null,"task_id"?: string,"tenant_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "maintenance_logs_task_id_fkey"
+      columns: ["task_id"]
+isOneToOne: false
+      referencedRelation: "maintenance_tasks"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "maintenance_logs_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"maintenance_tasks": {
+                  Row: {
+                    "created_at": string,"equipment": string,"every_days": number,"id": string,"is_active": boolean,"last_done_at": string | null,"sort_order": number,"task": string,"tenant_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"equipment": string,"every_days": number,"id"?: string,"is_active"?: boolean,"last_done_at"?: string | null,"sort_order"?: number,"task": string,"tenant_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"equipment"?: string,"every_days"?: number,"id"?: string,"is_active"?: boolean,"last_done_at"?: string | null,"sort_order"?: number,"task"?: string,"tenant_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "maintenance_tasks_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"message_templates": {
                   Row: {
                     "body": string,"key": string,"tenant_id": string,"updated_at": string
@@ -398,6 +444,32 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"quality_checks": {
+                  Row: {
+                    "chlorine_ppm": number | null,"created_at": string,"created_by": string,"id": number,"notes": string | null,"ph": number | null,"point": string,"tank_id": string | null,"tds_ppm": number | null,"tenant_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "chlorine_ppm"?: number | null,"created_at"?: string,"created_by"?: string,"id"?: never,"notes"?: string | null,"ph"?: number | null,"point": string,"tank_id"?: string | null,"tds_ppm"?: number | null,"tenant_id": string
+                  }
+                  Update: {
+                    "chlorine_ppm"?: number | null,"created_at"?: string,"created_by"?: string,"id"?: never,"notes"?: string | null,"ph"?: number | null,"point"?: string,"tank_id"?: string | null,"tds_ppm"?: number | null,"tenant_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "quality_checks_tank_id_fkey"
+      columns: ["tank_id"]
+isOneToOne: false
+      referencedRelation: "tanks"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "quality_checks_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"sale_items": {
                   Row: {
@@ -665,6 +737,9 @@ isOneToOne: false
                            },
 "close_shift":
 { Args: { "p_counted_card_ves": number,"p_counted_cash_usd": number,"p_counted_cash_ves": number,"p_counted_mobile_ves": number,"p_counted_usdt": number,"p_notes"?: string,"p_pos_token"?: string,"p_shift_id": string }; Returns: undefined
+                           },
+"complete_maintenance":
+{ Args: { "p_notes"?: string,"p_task_id": string }; Returns: undefined
                            },
 "create_demo_tenant":
 { Args: Record<PropertyKey, never>; Returns: string
