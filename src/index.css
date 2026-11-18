@@ -160,6 +160,14 @@
   body:has(.manifest) main {
     padding: 0 !important;
   }
+  /* The route sheet prints on a landscape page (named page, Chrome/Edge). */
+  @page manifest {
+    size: landscape;
+    margin: 8mm;
+  }
+  .manifest {
+    page: manifest;
+  }
   .delivery-note {
     position: absolute;
     inset: 0 auto auto 0;

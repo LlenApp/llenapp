@@ -55,8 +55,8 @@ export function ManifestPage() {
             <h2 className="mb-2 text-sm font-semibold">
               {driverName(driver)} · {list.length} pedidos · {formatUsd(list.reduce((s, o) => s + o.total_usd, 0))}
             </h2>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[720px] border-collapse text-xs">
+            <div className="overflow-x-auto print:overflow-visible">
+              <table className="w-full min-w-[720px] border-collapse text-xs print:min-w-0 print:text-[10px]">
                 <thead>
                   <tr className="text-left">
                     {['#', 'Cliente', 'Dirección', 'Productos', 'Total', 'Pago', 'Dejó', 'Recogió', 'Firma'].map((h) => (

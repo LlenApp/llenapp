@@ -16,6 +16,7 @@ import { dueInfo } from '@/lib/quality'
 
 // Reference ranges for purified drinking water (alerts only, never blocks).
 const LIMITS = { tdsMax: 50, phMin: 6.5, phMax: 8.5, chlorineMax: 0.5 }
+const dec = (n: number) => new Intl.NumberFormat('es-VE', { maximumFractionDigits: 2 }).format(n)
 
 
 /** Water quality checks and periodic maintenance (Pro module "quality"). */
@@ -61,7 +62,8 @@ export function QualityPage() {
   })
 
   const active = (tasks.data ?? []).filter((t) => t.is_active)
-  const sorted = [...active].sort((a, b) => dueInfo(a.last_done_at, a.every_days).days - dueInfo(b.last_done_at, b.every_days).days)
+  // Fixed order on purpose: re-sorting after a tap could put another task under the finger.
+  const sorted = active
 
   return (
     <>
@@ -90,7 +92,7 @@ export function QualityPage() {
                       {alerts.length ? <Badge variant="warning">{alerts.join(' · ')}</Badge> : <Badge variant="success">Bien</Badge>}
                     </div>
                     <p className="font-mono text-xs text-muted-foreground">
-                      {[tds !== null && `TDS ${tds} ppm`, ph !== null && `pH ${ph}`, cl !== null && `Cloro ${cl} ppm`].filter(Boolean).join(' · ')}
+                      {[tds !== null && `TDS ${dec(tds)} ppm`, ph !== null && `pH ${dec(ph)}`, cl !== null && `Cloro ${dec(cl)} ppm`].filter(Boolean).join(' · ')}
                     </p>
                     <p className="text-xs text-muted-foreground">{formatDateTime(c.created_at)}{c.notes ? ` · ${c.notes}` : ''}</p>
                   </li>
@@ -100,7 +102,7 @@ export function QualityPage() {
             </ul>
           </div>
           <p className="text-xs text-muted-foreground">
-            Referencia: TDS ≤ {LIMITS.tdsMax} ppm, pH entre {LIMITS.phMin} y {LIMITS.phMax}, cloro residual ≤ {LIMITS.chlorineMax} ppm.
+            Referencia: TDS ≤ {dec(LIMITS.tdsMax)} ppm, pH entre {dec(LIMITS.phMin)} y {dec(LIMITS.phMax)}, cloro residual ≤ {dec(LIMITS.chlorineMax)} ppm.
           </p>
         </section>
 
