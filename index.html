@@ -8,6 +8,27 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#0E5E4E" />
     <title>Planta de agua</title>
+    <script>
+      // Right after a deploy, Cloudflare may still be spreading the new files:
+      // if one of the app files fails to load, reload (at most twice) instead
+      // of leaving a blank page.
+      (function () {
+        var key = 'asset-retry'
+        function retry() {
+          var n = Number(sessionStorage.getItem(key) || 0)
+          if (n >= 2) return
+          sessionStorage.setItem(key, String(n + 1))
+          setTimeout(function () { location.reload() }, 1500)
+        }
+        addEventListener('error', function (e) {
+          var t = e.target
+          var url = t && (t.src || t.href)
+          if (url && /\/assets\//.test(url)) retry()
+        }, true)
+        addEventListener('vite:preloadError', function (e) { e.preventDefault(); retry() })
+        addEventListener('load', function () { setTimeout(function () { sessionStorage.removeItem(key) }, 10000) })
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>
