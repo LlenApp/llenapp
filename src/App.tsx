@@ -1,35 +1,49 @@
-import { createBrowserRouter, RouterProvider } from 'react-router'
+import { lazy, Suspense, type ComponentType } from 'react'
+import { createBrowserRouter, Link, RouterProvider } from 'react-router'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { BarChart3, Building2, Contact, FlaskConical, DollarSign, Droplets, History, Home, Package, Receipt, Smartphone, Truck, Users, Vault } from 'lucide-react'
+import {
+  ArrowLeft, BarChart3, Building2, Contact, DollarSign, Droplets, FlaskConical, History, Home, Package, Receipt,
+  Smartphone, Truck, Users, Vault,
+} from 'lucide-react'
 import { AuthProvider } from '@/auth/AuthProvider'
 import { useAuth } from '@/auth/context'
 import { HomeRedirect, RequireAuth, RequirePlatformAdmin, RequireRole } from '@/auth/guards'
 import { AppShell, MorePage, type NavItem } from '@/components/AppShell'
+import { FullPageLoading } from '@/components/FullPageLoading'
+import { OfflineBanner } from '@/components/OfflineBanner'
 import { LoginPage } from '@/pages/LoginPage'
-import { PublicNotePage } from '@/pages/PublicNotePage'
-import { OrderPortalPage } from '@/pages/public/OrderPortalPage'
-import { OrderTrackPage } from '@/pages/public/OrderTrackPage'
-import { DriverPage } from '@/pages/delivery/DriverPage'
-import { CustomersPage } from '@/pages/panel/CustomersPage'
-import { DispatchPage } from '@/pages/panel/DispatchPage'
-import { ManifestPage } from '@/pages/panel/ManifestPage'
-import { QualityPage } from '@/pages/panel/QualityPage'
-import { Link } from 'react-router'
-import { ArrowLeft } from 'lucide-react'
 import { NoAccessPage, NotFoundPage } from '@/pages/StatusPages'
-import { AuditPage } from '@/pages/panel/AuditPage'
-import { CashPage } from '@/pages/panel/CashPage'
-import { CompanyPage } from '@/pages/panel/CompanyPage'
-import { PaymentsPage } from '@/pages/panel/PaymentsPage'
-import { ReportsPage } from '@/pages/panel/ReportsPage'
-import { HomePage } from '@/pages/panel/HomePage'
-import { ProductsPage } from '@/pages/panel/ProductsPage'
-import { RatePage } from '@/pages/panel/RatePage'
-import { SaleDetailPage, SalesPage } from '@/pages/panel/SalesPage'
-import { TeamPage } from '@/pages/panel/TeamPage'
-import { WaterPage } from '@/pages/panel/WaterPage'
-import { PosPage } from '@/pages/pos/PosPage'
-import { TenantsPage } from '@/pages/platform/TenantsPage'
+
+/**
+ * Each screen is its own download: a customer opening the order portal on a
+ * slow phone connection does not download the POS or the owner panel.
+ */
+function page<T extends Record<string, unknown>>(load: () => Promise<T>, name: keyof T) {
+  return lazy(() => load().then((m) => ({ default: m[name] as ComponentType })))
+}
+
+const PublicNotePage = page(() => import('@/pages/PublicNotePage'), 'PublicNotePage')
+const OrderPortalPage = page(() => import('@/pages/public/OrderPortalPage'), 'OrderPortalPage')
+const OrderTrackPage = page(() => import('@/pages/public/OrderTrackPage'), 'OrderTrackPage')
+const DriverPage = page(() => import('@/pages/delivery/DriverPage'), 'DriverPage')
+const CustomersPage = page(() => import('@/pages/panel/CustomersPage'), 'CustomersPage')
+const DispatchPage = page(() => import('@/pages/panel/DispatchPage'), 'DispatchPage')
+const ManifestPage = page(() => import('@/pages/panel/ManifestPage'), 'ManifestPage')
+const QualityPage = page(() => import('@/pages/panel/QualityPage'), 'QualityPage')
+const AuditPage = page(() => import('@/pages/panel/AuditPage'), 'AuditPage')
+const CashPage = page(() => import('@/pages/panel/CashPage'), 'CashPage')
+const CompanyPage = page(() => import('@/pages/panel/CompanyPage'), 'CompanyPage')
+const PaymentsPage = page(() => import('@/pages/panel/PaymentsPage'), 'PaymentsPage')
+const ReportsPage = page(() => import('@/pages/panel/ReportsPage'), 'ReportsPage')
+const HomePage = page(() => import('@/pages/panel/HomePage'), 'HomePage')
+const ProductsPage = page(() => import('@/pages/panel/ProductsPage'), 'ProductsPage')
+const RatePage = page(() => import('@/pages/panel/RatePage'), 'RatePage')
+const SalesPage = page(() => import('@/pages/panel/SalesPage'), 'SalesPage')
+const SaleDetailPage = page(() => import('@/pages/panel/SalesPage'), 'SaleDetailPage')
+const TeamPage = page(() => import('@/pages/panel/TeamPage'), 'TeamPage')
+const WaterPage = page(() => import('@/pages/panel/WaterPage'), 'WaterPage')
+const PosPage = page(() => import('@/pages/pos/PosPage'), 'PosPage')
+const TenantsPage = page(() => import('@/pages/platform/TenantsPage'), 'TenantsPage')
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -153,7 +167,10 @@ export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        <RouterProvider router={router} />
+        <OfflineBanner />
+        <Suspense fallback={<FullPageLoading />}>
+          <RouterProvider router={router} />
+        </Suspense>
       </AuthProvider>
     </QueryClientProvider>
   )

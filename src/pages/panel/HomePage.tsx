@@ -7,7 +7,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { formatDate, formatLiters, formatQty, formatRate, formatUsd, formatVes, todayInCaracas } from '@/lib/format'
 import { useCurrentRate, useProducts, useTanks } from '@/lib/queries'
 import { supabase } from '@/lib/supabase'
-import { dueInfo } from './QualityPage'
+import { dueInfo } from '@/lib/quality'
 
 /** Owner dashboard, phone first: today's sales, rate, water and what needs attention. */
 export function HomePage() {

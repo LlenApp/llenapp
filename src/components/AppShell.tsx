@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { Suspense, useState } from 'react'
 import { NavLink, Outlet } from 'react-router'
 import type { LucideIcon } from 'lucide-react'
 import { KeyRound, LogOut, Menu } from 'lucide-react'
 import { useAuth, ROLE_LABELS } from '@/auth/context'
 import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Logo } from '@/components/Logo'
 import { TenantSwitcher } from '@/components/TenantSwitcher'
 import { ChangePasswordDialog } from '@/components/ChangePasswordDialog'
@@ -88,7 +89,9 @@ export function AppShell({ nav, title }: { nav: NavItem[]; title?: string }) {
 
       <main className="min-w-0 flex-1 px-4 pt-5 pb-24 md:px-8 md:pt-8 md:pb-10">
         <div className="mx-auto max-w-5xl">
-          <Outlet />
+          <Suspense fallback={<Skeleton className="h-64" />}>
+            <Outlet />
+          </Suspense>
         </div>
       </main>
 

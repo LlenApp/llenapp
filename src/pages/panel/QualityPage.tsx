@@ -12,20 +12,11 @@ import { formatDate, formatDateTime, parseAmount } from '@/lib/format'
 import { supabase } from '@/lib/supabase'
 import { toSpanishError } from '@/lib/errors'
 import { cn } from '@/lib/utils'
+import { dueInfo } from '@/lib/quality'
 
 // Reference ranges for purified drinking water (alerts only, never blocks).
 const LIMITS = { tdsMax: 50, phMin: 6.5, phMax: 8.5, chlorineMax: 0.5 }
 
-const DAY = 86_400_000
-
-export function dueInfo(lastDoneAt: string | null, everyDays: number) {
-  if (!lastDoneAt) return { days: -1, label: 'Nunca registrada', overdue: true }
-  const next = new Date(lastDoneAt).getTime() + everyDays * DAY
-  const days = Math.ceil((next - Date.now()) / DAY)
-  if (days < 0) return { days, label: `Vencida hace ${-days} día(s)`, overdue: true }
-  if (days === 0) return { days, label: 'Toca hoy', overdue: true }
-  return { days, label: `En ${days} día(s)`, overdue: false }
-}
 
 /** Water quality checks and periodic maintenance (Pro module "quality"). */
 export function QualityPage() {

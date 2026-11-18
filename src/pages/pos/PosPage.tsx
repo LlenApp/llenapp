@@ -11,7 +11,7 @@ import { noteSchema, type Note } from '@/components/DeliveryNote'
 import { formatQty, formatRate, formatTime, formatUsd, formatVes, round2 } from '@/lib/format'
 import { useCurrentRate, useProducts, type Product } from '@/lib/queries'
 import { supabase } from '@/lib/supabase'
-import { toSpanishError } from '@/lib/errors'
+import { isNetworkError, toSpanishError } from '@/lib/errors'
 import { cn } from '@/lib/utils'
 import { PinLock, type PosSession } from './PinLock'
 import { PaymentPanel, type PaymentResult } from './PaymentPanel'
@@ -222,7 +222,10 @@ function SaleScreen({
 
     if (rpcError) {
       setBusy(false)
-      const message = toSpanishError(rpcError)
+      const offline = isNetworkError(rpcError)
+      const message = offline
+        ? 'Sin conexión: la venta NO se registró. Cuando vuelva el internet pulsa Confirmar otra vez; no se va a duplicar.'
+        : toSpanishError(rpcError)
       if (/expiró|Ingresa tu PIN/.test(message)) onSessionExpired()
       // Someone closed the shift from another device: go back to "open shift".
       if (/turno de caja abierto/.test(message)) queryClient.invalidateQueries({ queryKey: ['shift', tenantId] })

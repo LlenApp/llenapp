@@ -21,13 +21,26 @@ const PG_MESSAGES: Record<string, string> = {
   PGRST301: 'Tu sesión expiró. Vuelve a entrar.',
 }
 
+const NETWORK_MESSAGE = 'No hay conexión con el servidor. Revisa tu internet.'
+
+/** True when the request never reached the server (no internet, DNS, timeout). */
+export function isNetworkError(error: unknown) {
+  if (!error) return false
+  const e = error as MaybeError
+  // Chrome: "Failed to fetch"; Firefox: "NetworkError…"; Safari: "Load failed".
+  return (
+    /failed to fetch|networkerror|load failed|network request failed/i.test(e.message ?? '') ||
+    e.name === 'TypeError' ||
+    e.name === 'AuthRetryableFetchError' ||
+    e.status === 0
+  )
+}
+
 export function toSpanishError(error: unknown): string {
   if (!error) return 'Ocurrió un error inesperado.'
   const e = error as MaybeError
 
-  if (e.name === 'TypeError' || e.message === 'Failed to fetch' || e.status === 0) {
-    return 'No hay conexión con el servidor. Revisa tu internet.'
-  }
+  if (isNetworkError(e)) return NETWORK_MESSAGE
 
   if (e.code && AUTH_MESSAGES[e.code]) return AUTH_MESSAGES[e.code]
 
