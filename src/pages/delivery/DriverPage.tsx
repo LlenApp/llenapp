@@ -4,20 +4,17 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { LogOut, MapPin, MessageCircle, Phone, ShoppingCart, Truck } from 'lucide-react'
 import { useAuth } from '@/auth/context'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
-import { ErrorText, Field } from '@/components/Field'
+import { ErrorText } from '@/components/Field'
 import { Logo } from '@/components/Logo'
-import { noteSchema, noteUrl, noteWhatsAppText, whatsAppHref } from '@/components/DeliveryNote'
+import { whatsAppHref } from '@/components/DeliveryNote'
 import { formatQty, formatRate, formatUsd, formatVes, PAYMENT_LABELS, round2, todayInCaracas } from '@/lib/format'
-import { fillTemplate, formatPhone, orderTemplateValues, orderTrackUrl, useTemplates } from '@/lib/orders'
+import { acceptedPayments, fillTemplate, formatPhone, orderTemplateValues, orderTrackUrl, paymentStatusOf, useTemplates } from '@/lib/orders'
 import { useCurrentRate } from '@/lib/queries'
 import { supabase } from '@/lib/supabase'
 import { toSpanishError } from '@/lib/errors'
-import { PaymentPanel, type PaymentResult } from '@/pages/pos/PaymentPanel'
 import { CloseShiftDialog, OpenShiftScreen, useRegister, useShift } from '@/pages/pos/ShiftControls'
-import type { OrderRow } from '@/pages/panel/DispatchPage'
+import { DeliverOrderDialog } from '@/components/DeliverOrderDialog'
 
 /** Driver's phone view: today's assigned orders, call/WhatsApp, deliver and charge. */
 export function DriverPage() {
@@ -56,7 +53,7 @@ function DriverOrders({ tenantId, registerId, shift }: { tenantId: string; regis
   const queryClient = useQueryClient()
   const rate = useCurrentRate(tenantId)
   const templates = useTemplates(tenantId)
-  const [delivering, setDelivering] = useState<OrderRow | null>(null)
+  const [delivering, setDelivering] = useState<DriverOrder | null>(null)
   const [closing, setClosing] = useState(false)
   const today = todayInCaracas()
 
@@ -66,7 +63,7 @@ function DriverOrders({ tenantId, registerId, shift }: { tenantId: string; regis
     queryFn: async () => {
       const { data, error } = await supabase
         .from('orders')
-        .select('id, number, status, channel, contact_name, phone, address, zone_id, slot_id, delivery_date, payment_hint, notes, total_usd, driver_id, created_at, bottles_delivered, bottles_collected, order_items(product_name, qty), zone:delivery_zones(name), slot:delivery_slots(name)')
+        .select('id, number, status, channel, contact_name, phone, address, zone_id, slot_id, delivery_date, payment_hint, notes, total_usd, driver_id, created_at, bottles_delivered, bottles_collected, order_items(product_name, qty), zone:delivery_zones(name), slot:delivery_slots(name), order_payment_reports(method, amount, currency, reference, status)')
         .eq('tenant_id', tenantId)
         .eq('driver_id', user!.user_id)
         .lte('delivery_date', today)
@@ -79,6 +76,7 @@ function DriverOrders({ tenantId, registerId, shift }: { tenantId: string; regis
         .map((o) => ({ ...o, total_usd: Number(o.total_usd), number: Number(o.number) }))
     },
   })
+  type DriverOrder = NonNullable<typeof orders.data>[number]
 
   const dispatch = useMutation({
     mutationFn: async (id: string) => {
@@ -142,7 +140,13 @@ function DriverOrders({ tenantId, registerId, shift }: { tenantId: string; regis
             </div>
             <p className="mt-2 flex gap-1.5 text-sm"><MapPin className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />{o.address}{o.zone ? ` · ${o.zone.name}` : ''}</p>
             <p className="mt-1 text-sm">{o.order_items.map((i) => `${formatQty(i.qty)} ${i.product_name}`).join(', ')}</p>
-            {o.payment_hint && <p className="mt-1 text-xs text-muted-foreground">Dijo que paga con {PAYMENT_LABELS[o.payment_hint]}</p>}
+            {paymentStatusOf(o.status, o.order_payment_reports) === 'paid' ? (
+              <p className="mt-1 text-xs font-medium text-primary">Ya pagó: solo entregar</p>
+            ) : paymentStatusOf(o.status, o.order_payment_reports) === 'reported' ? (
+              <p className="mt-1 text-xs text-warning">Envió comprobante; el dueño lo está revisando</p>
+            ) : o.payment_hint ? (
+              <p className="mt-1 text-xs text-muted-foreground">Dijo que paga con {PAYMENT_LABELS[o.payment_hint]}</p>
+            ) : null}
             {o.notes && <p className="mt-1 text-xs">Nota: {o.notes}</p>}
             <div className="mt-3 grid grid-cols-3 gap-2">
               <Button variant="outline" asChild><a href={`tel:+${o.phone}`} aria-label={`Llamar a ${formatPhone(o.phone)}`}><Phone aria-hidden /></a></Button>
@@ -150,7 +154,7 @@ function DriverOrders({ tenantId, registerId, shift }: { tenantId: string; regis
               {o.status === 'confirmed' ? (
                 <Button onClick={() => dispatch.mutate(o.id)} disabled={dispatch.isPending}><Truck aria-hidden /> Salir</Button>
               ) : (
-                <Button onClick={() => setDelivering(o as unknown as OrderRow)}>Entregar</Button>
+                <Button onClick={() => setDelivering(o)}>Entregar</Button>
               )}
             </div>
           </article>
@@ -172,8 +176,8 @@ function DriverOrders({ tenantId, registerId, shift }: { tenantId: string; regis
       </main>
 
       {delivering && rate.data && (
-        <DeliverDialog order={delivering} rate={rate.data.rate_ves} registerId={registerId} tenantId={tenantId}
-          onClose={() => setDelivering(null)} />
+        <DeliverOrderDialog order={delivering} rate={rate.data.rate_ves} registerId={registerId} tenantId={tenantId}
+          accepted={acceptedPayments(delivering.order_payment_reports)} onClose={() => setDelivering(null)} />
       )}
       {closing && shift && (
         <CloseShiftDialog shift={shift} posToken={null} onClose={() => setClosing(false)}
@@ -183,86 +187,5 @@ function DriverOrders({ tenantId, registerId, shift }: { tenantId: string; regis
           }} />
       )}
     </div>
-  )
-}
-
-function DeliverDialog({ order, rate, registerId, tenantId, onClose }: { order: OrderRow; rate: number; registerId: string | null; tenantId: string; onClose: () => void }) {
-  const queryClient = useQueryClient()
-  const [step, setStep] = useState<'bottles' | 'pay' | 'done'>('bottles')
-  const [left, setLeft] = useState('0')
-  const [collected, setCollected] = useState('0')
-  const [error, setError] = useState<string | null>(null)
-  const [busy, setBusy] = useState(false)
-  const [noteLink, setNoteLink] = useState<string | null>(null)
-  const [noteText, setNoteText] = useState('')
-
-  async function charge(p: PaymentResult) {
-    setBusy(true)
-    setError(null)
-    const { error: rpcError } = await supabase.rpc('deliver_order', {
-      p_order_id: order.id,
-      p_payments: p.payments,
-      p_change_usd: p.changeUsd,
-      p_change_ves: p.changeVes,
-      p_register_id: (registerId ?? null) as string,
-      p_bottles_delivered: Number(left || 0),
-      p_bottles_collected: Number(collected || 0),
-    })
-    if (rpcError) {
-      setBusy(false)
-      setError(toSpanishError(rpcError))
-      return
-    }
-    const { data } = await supabase.rpc('get_sale_note', { p_sale_id: order.id })
-    setBusy(false)
-    const parsed = noteSchema.safeParse(data)
-    if (parsed.success && parsed.data.signature) {
-      const link = noteUrl(parsed.data.id, parsed.data.signature)
-      setNoteLink(link)
-      setNoteText(noteWhatsAppText(parsed.data, link))
-    }
-    setStep('done')
-    queryClient.invalidateQueries({ queryKey: ['my-orders', tenantId] })
-    queryClient.invalidateQueries({ queryKey: ['orders', tenantId] })
-  }
-
-  return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[92svh] overflow-y-auto p-0">
-        <DialogHeader className="px-6 pt-6">
-          <DialogTitle>Entregar #{String(order.number).padStart(4, '0')} · {order.contact_name}</DialogTitle>
-          <DialogDescription>Se cobra con los precios y la tasa de hoy.</DialogDescription>
-        </DialogHeader>
-        {step === 'bottles' && (
-          <div className="space-y-4 px-6 pb-6">
-            <div className="grid grid-cols-2 gap-3">
-              <Field id="b-left" label="Botellones que dejó" hint="Nuestros, llenos">
-                <Input id="b-left" inputMode="numeric" className="font-mono" value={left} onChange={(e) => setLeft(e.target.value.replace(/\D/g, '').slice(0, 3))} />
-              </Field>
-              <Field id="b-col" label="Vacíos que recogió">
-                <Input id="b-col" inputMode="numeric" className="font-mono" value={collected} onChange={(e) => setCollected(e.target.value.replace(/\D/g, '').slice(0, 3))} />
-              </Field>
-            </div>
-            <Button className="w-full" size="pos" onClick={() => setStep('pay')}>Cobrar {formatUsd(order.total_usd)}</Button>
-          </div>
-        )}
-        {step === 'pay' && (
-          <div className="h-[70svh]">
-            <PaymentPanel totalUsd={order.total_usd} rate={rate} busy={busy} error={error} onConfirm={charge} onCancel={() => setStep('bottles')} />
-          </div>
-        )}
-        {step === 'done' && (
-          <div className="space-y-3 px-6 pb-6">
-            <p className="text-sm">Entrega registrada. El pedido pasó a "Entregado".</p>
-            {noteLink && (
-              <Button asChild className="w-full" variant="outline">
-                <a href={whatsAppHref(noteText, order.phone)} target="_blank" rel="noreferrer"><MessageCircle aria-hidden /> Enviar nota por WhatsApp</a>
-              </Button>
-            )}
-            <Button className="w-full" onClick={onClose}>Listo</Button>
-          </div>
-        )}
-      </DialogContent>
-    </Dialog>
   )
 }

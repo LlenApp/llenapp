@@ -71,6 +71,21 @@ export function HomePage() {
     },
   })
 
+  const toReview = useQuery({
+    queryKey: ['payments-to-review', tenantId],
+    enabled: hasModule('delivery'),
+    refetchInterval: 60_000,
+    queryFn: async () => {
+      const { count, error } = await supabase
+        .from('order_payment_reports')
+        .select('id', { count: 'exact', head: true })
+        .eq('tenant_id', tenantId)
+        .eq('status', 'pending')
+      if (error) throw error
+      return count ?? 0
+    },
+  })
+
   const reminders = useDueReminders(tenantId, hasModule('customers'))
   const maintenance = useMaintenanceTasks(tenantId, hasModule('quality'))
   const overdue = (maintenance.data ?? []).filter((t) => t.is_active && dueInfo(t.last_done_at, t.every_days).overdue).length
@@ -92,8 +107,9 @@ export function HomePage() {
       alerts.push({ text: `Sin existencia: ${p.name} (${formatQty(p.stock_qty)}).`, to: '/panel/productos' })
     }
   }
-  if (ordersToday.data?.fresh) alerts.push({ text: `${ordersToday.data.fresh} pedido(s) nuevos por confirmar.`, to: '/panel/despacho' })
-  if (reminders.data?.length) alerts.push({ text: `${reminders.data.length} cliente(s) para recordarles la recompra.`, to: '/panel/clientes' })
+  if (toReview.data) alerts.push({ text: `${toReview.data} pago(s) de clientes por revisar.`, to: '/panel/pedidos' })
+  if (ordersToday.data?.fresh) alerts.push({ text: `${ordersToday.data.fresh} pedido(s) nuevos por confirmar.`, to: '/panel/pedidos' })
+  if (reminders.data?.length) alerts.push({ text: `${reminders.data.length} cliente(s) para recordarles la recompra.`, to: '/panel/clientes?ver=hoy' })
   if (overdue) alerts.push({ text: `${overdue} tarea(s) de mantenimiento vencidas o sin registrar.`, to: '/panel/calidad' })
   if (today.data?.warnings) alerts.push({ text: `${today.data.warnings} venta(s) de hoy sin inventario suficiente.`, to: '/panel/ventas' })
 

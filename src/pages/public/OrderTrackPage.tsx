@@ -6,6 +6,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Logo } from '@/components/Logo'
 import { formatDate, formatDateTime, formatQty, formatUsd } from '@/lib/format'
 import { ORDER_STATUS_LABELS, publicOrderSchema } from '@/lib/orders'
+import { PayOrderCard } from './PayOrderCard'
 import { supabase } from '@/lib/supabase'
 import { cn } from '@/lib/utils'
 
@@ -107,6 +108,29 @@ export function OrderTrackPage() {
           Pedido hecho el {formatDateTime(o.created_at)}. Esta página se actualiza sola.
         </p>
       </div>
+
+      {!cancelled && o.status !== 'delivered' && (
+        <div className="mt-4">
+          {o.payment_status === 'paid' ? (
+            <p role="status" className="flex items-center gap-2 rounded-lg border bg-card p-4 text-sm text-primary">
+              <Check className="size-4" aria-hidden /> Pago confirmado. ¡Gracias!
+            </p>
+          ) : o.payment_status === 'reported' ? (
+            <p role="status" className="rounded-lg border bg-card p-4 text-sm">
+              Recibimos tu comprobante. Lo estamos revisando; te avisamos si hay algún problema.
+            </p>
+          ) : (
+            <PayOrderCard
+              orderId={o.id}
+              signature={signature}
+              totalUsd={o.total_usd}
+              rate={o.rate_ves}
+              payments={o.company.payments ?? {}}
+              onReported={() => order.refetch()}
+            />
+          )}
+        </div>
+      )}
     </main>
   )
 }

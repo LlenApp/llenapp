@@ -1,16 +1,19 @@
 import { useState, type FormEvent } from 'react'
+import { Link, useParams, useSearchParams } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { MessageCircle } from 'lucide-react'
+import { z } from 'zod'
+import { ArrowLeft, Download, MessageCircle, Pencil, Phone, Plus } from 'lucide-react'
 import { useAuth } from '@/auth/context'
 import { PageHeader } from '@/components/AppShell'
 import { whatsAppHref } from '@/components/DeliveryNote'
+import { PaymentBadge, StatusBadge } from '@/components/OrderBadges'
 import { ErrorText, Field, Select } from '@/components/Field'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
-import { formatDate } from '@/lib/format'
+import { formatDate, formatDateTime, formatUsd } from '@/lib/format'
 import { fillTemplate, formatPhone, portalUrl, useTemplates } from '@/lib/orders'
 import { useDueReminders } from '@/lib/queries'
 import { supabase } from '@/lib/supabase'
@@ -18,56 +21,60 @@ import { toSpanishError } from '@/lib/errors'
 import { cn } from '@/lib/utils'
 import { useZonesSlots } from './StaffOrderDialog'
 
-type Customer = {
-  id: string
-  phone: string
-  name: string
-  address: string | null
-  zone_id: string | null
-  notes: string | null
-  bottles_held: number
-  reminder_days: number | null
-  orders_count: number
-  last_order_at: string | null
+const num = z.coerce.number()
+const customerSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  phone: z.string(),
+  address: z.string().nullable(),
+  zone_id: z.string().nullable(),
+  notes: z.string().nullable(),
+  bottles_held: num,
+  reminder_days: num.nullable(),
+  reminded_at: z.string().nullable(),
+  created_at: z.string(),
+  orders_count: num,
+  open_orders: num,
+  total_usd: num,
+  last_activity: z.string().nullable(),
+})
+type Customer = z.infer<typeof customerSchema>
+
+const DAY = 86_400_000
+/** Whole days since an ISO date (null = never). */
+function daysSince(iso: string | null, now = Date.now()) {
+  return iso ? Math.max(0, Math.floor((now - new Date(iso).getTime()) / DAY)) : null
 }
+const agoText = (days: number | null) =>
+  days === null ? 'nunca' : days === 0 ? 'hoy' : days === 1 ? 'ayer' : `hace ${days} días`
 
-
-export function CustomersPage() {
-  const { membership } = useAuth()
-  const tenantId = membership!.tenant_id
-  const queryClient = useQueryClient()
-  const [tab, setTab] = useState<'due' | 'all'>('due')
-  const [search, setSearch] = useState('')
-  const [editing, setEditing] = useState<Customer | null>(null)
-  const templates = useTemplates(tenantId)
-  const zs = useZonesSlots(tenantId)
-
-  const due = useDueReminders(tenantId)
-
-  const customers = useQuery({
-    queryKey: ['customers', tenantId],
-    enabled: tab === 'all',
+function useCustomersDb(tenantId: string) {
+  return useQuery({
+    queryKey: ['customers-db', tenantId],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('customers')
-        .select('id, phone, name, address, zone_id, notes, bottles_held, reminder_days, orders_count, last_order_at')
-        .eq('tenant_id', tenantId)
-        .order('last_order_at', { ascending: false, nullsFirst: false })
-        .limit(500)
+      const { data, error } = await supabase.rpc('list_customers', { p_tenant_id: tenantId })
       if (error) throw error
-      return data as Customer[]
+      return z.array(customerSchema).parse(data)
     },
   })
+}
 
-  const remind = useMutation({
+/** Opens WhatsApp with the repurchase template and records that we reminded. */
+function useReminder(tenantId: string) {
+  const { membership } = useAuth()
+  const queryClient = useQueryClient()
+  const templates = useTemplates(tenantId)
+  const mark = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase.rpc('mark_reminded', { p_customer_id: id })
       if (error) throw error
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['reminders', tenantId] }),
+    onSuccess: (_, id) => {
+      for (const key of ['reminders', 'customers-db']) queryClient.invalidateQueries({ queryKey: [key, tenantId] })
+      queryClient.invalidateQueries({ queryKey: ['customer-detail', id] })
+    },
   })
-
-  function sendReminder(c: { id: string; name: string; phone: string }) {
+  function send(c: { id: string; name: string; phone: string }) {
     const body = templates.data?.repurchase_reminder ?? 'Hola {nombre}, ¿te toca recargar el agua? Pide aquí: {enlace}'
     const text = fillTemplate(body, {
       nombre: c.name.split(' ')[0],
@@ -75,81 +82,480 @@ export function CustomersPage() {
       enlace: portalUrl(membership!.tenant_slug),
     })
     window.open(whatsAppHref(text, c.phone), '_blank', 'noopener')
-    remind.mutate(c.id)
+    mark.mutate(c.id)
   }
+  return { send, error: mark.error, pending: mark.isPending }
+}
 
-  const q = search.trim().toLowerCase()
-  const filtered = (customers.data ?? []).filter((c) => !q || c.name.toLowerCase().includes(q) || c.phone.includes(q.replace(/\D/g, '') || '~'))
-  const zone = (id: string | null) => zs.data?.zones.find((z) => z.id === id)?.name ?? ''
+function ContactButtons({ c, onRemind, busy }: { c: { phone: string }; onRemind: () => void; busy?: boolean }) {
+  return (
+    <div className="flex shrink-0 gap-1">
+      <Button asChild size="icon-sm" variant="outline"><a href={`tel:+${c.phone}`} aria-label="Llamar" title="Llamar"><Phone /></a></Button>
+      <Button size="sm" onClick={onRemind} disabled={busy}><MessageCircle aria-hidden /> Recordar</Button>
+    </div>
+  )
+}
+
+type Tab = 'base' | 'sin' | 'hoy'
+const TABS: { key: Tab; label: string }[] = [
+  { key: 'base', label: 'Base de datos' },
+  { key: 'sin', label: 'Sin comprar' },
+  { key: 'hoy', label: 'Recordar hoy' },
+]
+
+export function CustomersPage() {
+  const { membership } = useAuth()
+  const tenantId = membership!.tenant_id
+  const [params, setParams] = useSearchParams()
+  const tab = (TABS.some((t) => t.key === params.get('ver')) ? params.get('ver') : 'base') as Tab
+  const setTab = (t: Tab) => setParams(t === 'base' ? {} : { ver: t }, { replace: true })
+  const [adding, setAdding] = useState(false)
+  const due = useDueReminders(tenantId)
 
   return (
     <>
-      <PageHeader title="Clientes" description="Quién compra, cuántos botellones tiene en su casa y a quién recordarle." />
+      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+        <PageHeader title="Clientes" description="Tu base de clientes: cuánto compran, cuándo fue la última vez y a quién recordarle." />
+        <Button onClick={() => setAdding(true)}><Plus aria-hidden /> Cliente</Button>
+      </div>
 
-      <div className="mb-4 inline-flex rounded-md border bg-card p-0.5" role="tablist">
-        {(['due', 'all'] as const).map((t) => (
-          <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
-            className={cn('h-8 rounded px-3 text-sm', tab === t ? 'bg-accent font-medium text-accent-foreground' : 'text-muted-foreground')}>
-            {t === 'due' ? `Recordar hoy${due.data ? ` (${due.data.length})` : ''}` : 'Todos'}
+      <div className="mb-4 flex max-w-full gap-1 overflow-x-auto [scrollbar-width:none] rounded-md border bg-card p-0.5 sm:inline-flex" role="tablist">
+        {TABS.map((t) => (
+          <button key={t.key} role="tab" aria-selected={tab === t.key} onClick={() => setTab(t.key)}
+            className={cn('h-8 shrink-0 rounded px-3 text-sm', tab === t.key ? 'bg-accent font-medium text-accent-foreground' : 'text-muted-foreground')}>
+            {t.label}{t.key === 'hoy' && due.data ? <span className="font-mono text-xs"> {due.data.length}</span> : null}
           </button>
         ))}
       </div>
 
-      <ErrorText>{remind.isError ? toSpanishError(remind.error) : due.isError ? toSpanishError(due.error) : null}</ErrorText>
+      {tab === 'base' && <CustomerBase tenantId={tenantId} />}
+      {tab === 'sin' && <NotBuying tenantId={tenantId} />}
+      {tab === 'hoy' && <DueToday tenantId={tenantId} />}
 
-      {tab === 'due' ? (
-        <section className="rounded-lg border bg-card">
-          <ul className="divide-y">
-            {due.isPending && <li className="px-4 py-3"><Skeleton className="h-10" /></li>}
-            {due.data?.map((c) => (
-              <li key={c.id} className="flex items-center gap-3 px-4 py-3">
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium">{c.name}</p>
-                  <p className="text-xs text-muted-foreground">
-                    <span className="font-mono">{formatPhone(c.phone)}</span> · último pedido {formatDate(c.last_order_at.slice(0, 10))}
-                    {c.bottles_held > 0 ? ` · tiene ${c.bottles_held} botellón(es) nuestros` : ''}
+      {adding && <AddCustomerDialog tenantId={tenantId} onClose={() => setAdding(false)} />}
+    </>
+  )
+}
+
+// ---------------------------------------------------------------------
+// Base de datos
+// ---------------------------------------------------------------------
+type Sort = 'recent' | 'spent' | 'name'
+
+function CustomerBase({ tenantId }: { tenantId: string }) {
+  const customers = useCustomersDb(tenantId)
+  const zs = useZonesSlots(tenantId)
+  const [search, setSearch] = useState('')
+  const [zone, setZone] = useState('')
+  const [onlyBottles, setOnlyBottles] = useState(false)
+  const [sort, setSort] = useState<Sort>('recent')
+  const zoneName = (id: string | null) => zs.data?.zones.find((z) => z.id === id)?.name ?? ''
+
+  const q = search.trim().toLowerCase()
+  const digits = q.replace(/\D/g, '')
+  const list = (customers.data ?? [])
+    .filter((c) => !q || c.name.toLowerCase().includes(q) || (digits.length >= 3 && formatPhone(c.phone).replace(/\D/g, '').includes(digits))
+      || (c.address ?? '').toLowerCase().includes(q))
+    .filter((c) => !zone || c.zone_id === zone)
+    .filter((c) => !onlyBottles || c.bottles_held > 0)
+    .sort((a, b) =>
+      sort === 'spent' ? b.total_usd - a.total_usd
+        : sort === 'name' ? a.name.localeCompare(b.name, 'es')
+          : (b.last_activity ?? '').localeCompare(a.last_activity ?? ''))
+
+  const all = customers.data ?? []
+  const totalBottles = all.reduce((s, c) => s + c.bottles_held, 0)
+
+  function exportCsv() {
+    const cell = (v: string | number | null) => `"${String(v ?? '').replace(/"/g, '""')}"`
+    const rows = [
+      ['Nombre', 'Teléfono', 'Dirección', 'Zona', 'Pedidos', 'Total comprado (USD)', 'Botellones nuestros', 'Última compra', 'Nota'],
+      ...list.map((c) => [c.name, formatPhone(c.phone), c.address, zoneName(c.zone_id), c.orders_count, c.total_usd.toFixed(2),
+        c.bottles_held, c.last_activity ? c.last_activity.slice(0, 10) : '', c.notes]),
+    ]
+    const blob = new Blob(['﻿' + rows.map((r) => r.map(cell).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' })
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(blob)
+    a.download = `clientes-${new Date().toISOString().slice(0, 10)}.csv`
+    a.click()
+    URL.revokeObjectURL(a.href)
+  }
+
+  return (
+    <>
+      <div className="mb-3 grid grid-cols-3 gap-2 sm:max-w-lg">
+        <Stat label="Clientes" value={String(all.length)} />
+        <Stat label="Compraron este mes" value={String(all.filter((c) => (daysSince(c.last_activity) ?? 999) <= 30).length)} />
+        <Stat label="Botellones afuera" value={String(totalBottles)} />
+      </div>
+
+      <div className="mb-3 flex flex-wrap gap-2">
+        <Input className="h-9 w-full sm:w-64" placeholder="Buscar nombre, teléfono o dirección" value={search} onChange={(e) => setSearch(e.target.value)} />
+        <Select aria-label="Zona" className="w-auto" value={zone} onChange={(e) => setZone(e.target.value)}>
+          <option value="">Todas las zonas</option>
+          {zs.data?.zones.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}
+        </Select>
+        <Select aria-label="Ordenar" className="w-auto" value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
+          <option value="recent">Compra más reciente</option>
+          <option value="spent">Los que más compran</option>
+          <option value="name">Nombre (A–Z)</option>
+        </Select>
+        <label className="flex h-9 items-center gap-2 rounded-md border bg-card px-3 text-sm">
+          <input type="checkbox" checked={onlyBottles} onChange={(e) => setOnlyBottles(e.target.checked)} className="accent-primary" />
+          Con botellones nuestros
+        </label>
+        <Button variant="outline" className="ml-auto" disabled={!list.length} onClick={exportCsv}><Download aria-hidden /> Exportar</Button>
+      </div>
+
+      <ErrorText>{customers.isError ? toSpanishError(customers.error) : null}</ErrorText>
+
+      <section className="rounded-lg border bg-card">
+        <div className="hidden grid-cols-[1fr_90px_110px_120px] gap-3 border-b px-4 py-2 text-xs text-muted-foreground md:grid">
+          <span>Cliente</span><span className="text-right">Pedidos</span><span className="text-right">Total</span><span className="text-right">Última compra</span>
+        </div>
+        <ul className="divide-y">
+          {customers.isPending && <li className="space-y-2 p-4"><Skeleton className="h-10" /><Skeleton className="h-10" /></li>}
+          {list.map((c) => (
+            <li key={c.id}>
+              <Link to={`/panel/clientes/${c.id}`} className="grid grid-cols-[1fr_auto] items-center gap-3 px-4 py-3 hover:bg-secondary md:grid-cols-[1fr_90px_110px_120px]">
+                <div className="min-w-0">
+                  <p className="flex items-center gap-2 truncate text-sm font-medium">
+                    {c.name}
+                    {c.bottles_held > 0 && <Badge variant="warning">{c.bottles_held} bot.</Badge>}
+                    {c.open_orders > 0 && <Badge variant="secondary">pedido en curso</Badge>}
+                  </p>
+                  <p className="truncate text-xs text-muted-foreground">
+                    <span className="font-mono">{formatPhone(c.phone)}</span>
+                    {zoneName(c.zone_id) ? ` · ${zoneName(c.zone_id)}` : ''}
+                    <span className="md:hidden"> · {c.orders_count} ped. · {agoText(daysSince(c.last_activity))}</span>
                   </p>
                 </div>
-                <Button size="sm" onClick={() => sendReminder(c)} disabled={remind.isPending}>
-                  <MessageCircle aria-hidden /> Recordar
-                </Button>
-              </li>
-            ))}
-            {due.data?.length === 0 && <li className="px-4 py-6 text-center text-sm text-muted-foreground">Nadie para recordar hoy.</li>}
-          </ul>
-        </section>
-      ) : (
-        <>
-          <Input className="mb-3 max-w-sm" placeholder="Buscar por nombre o teléfono" value={search} onChange={(e) => setSearch(e.target.value)} />
+                <span className="hidden text-right font-mono text-sm md:block">{c.orders_count}</span>
+                <span className="text-right font-mono text-sm">{formatUsd(c.total_usd)}</span>
+                <span className="hidden text-right text-xs text-muted-foreground md:block">{agoText(daysSince(c.last_activity))}</span>
+              </Link>
+            </li>
+          ))}
+          {customers.data && list.length === 0 && (
+            <li className="px-4 py-8 text-center text-sm text-muted-foreground">
+              {all.length === 0 ? 'Aún no hay clientes. Se agregan solos con cada pedido, o agrégalos con el botón "Cliente".' : 'Sin resultados.'}
+            </li>
+          )}
+        </ul>
+      </section>
+    </>
+  )
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-lg border bg-card px-3 py-2">
+      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className="font-mono text-lg font-semibold">{value}</p>
+    </div>
+  )
+}
+
+// ---------------------------------------------------------------------
+// Sin comprar
+// ---------------------------------------------------------------------
+const RANGES = [7, 15, 30, 60]
+
+function NotBuying({ tenantId }: { tenantId: string }) {
+  const customers = useCustomersDb(tenantId)
+  const reminder = useReminder(tenantId)
+  const [days, setDays] = useState(15)
+  const [hideReminded, setHideReminded] = useState(true)
+
+  const list = (customers.data ?? [])
+    .map((c) => ({ ...c, idle: daysSince(c.last_activity), remindedDays: daysSince(c.reminded_at) }))
+    .filter((c) => c.open_orders === 0 && (c.idle === null || c.idle >= days))
+    .filter((c) => !hideReminded || c.remindedDays === null || c.remindedDays >= 3)
+    .sort((a, b) => (a.idle === null ? -1 : 0) - (b.idle === null ? -1 : 0) || (a.idle ?? 0) - (b.idle ?? 0))
+
+  return (
+    <>
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <span className="text-sm text-muted-foreground">No compran hace más de</span>
+        <div className="inline-flex rounded-md border bg-card p-0.5">
+          {RANGES.map((d) => (
+            <button key={d} onClick={() => setDays(d)} aria-pressed={days === d}
+              className={cn('h-8 rounded px-3 font-mono text-sm', days === d ? 'bg-accent font-medium text-accent-foreground' : 'text-muted-foreground')}>
+              {d}
+            </button>
+          ))}
+        </div>
+        <span className="text-sm text-muted-foreground">días</span>
+        <label className="flex items-center gap-2 text-sm sm:ml-auto">
+          <input type="checkbox" checked={hideReminded} onChange={(e) => setHideReminded(e.target.checked)} className="accent-primary" />
+          Ocultar los recordados hace poco
+        </label>
+      </div>
+
+      <ErrorText>{customers.isError ? toSpanishError(customers.error) : reminder.error ? toSpanishError(reminder.error) : null}</ErrorText>
+
+      <section className="rounded-lg border bg-card">
+        <ul className="divide-y">
+          {customers.isPending && <li className="p-4"><Skeleton className="h-10" /></li>}
+          {list.map((c) => (
+            <li key={c.id} className="flex items-center gap-3 px-4 py-3">
+              <Link to={`/panel/clientes/${c.id}`} className="min-w-0 flex-1">
+                <p className="truncate text-sm font-medium">{c.name}</p>
+                <p className="truncate text-xs text-muted-foreground">
+                  <span className="font-mono">{formatPhone(c.phone)}</span>
+                  {' · '}{c.idle === null ? 'nunca ha comprado' : `última compra ${agoText(c.idle)}`}
+                  {c.remindedDays !== null ? ` · recordado ${agoText(c.remindedDays)}` : ''}
+                </p>
+              </Link>
+              <ContactButtons c={c} busy={reminder.pending} onRemind={() => reminder.send(c)} />
+            </li>
+          ))}
+          {customers.data && list.length === 0 && (
+            <li className="px-4 py-8 text-center text-sm text-muted-foreground">Todos tus clientes compraron en los últimos {days} días.</li>
+          )}
+        </ul>
+      </section>
+      <p className="mt-2 text-xs text-muted-foreground">
+        "Recordar" abre WhatsApp con el mensaje de recompra (lo editas en Empresa → Mensajes de WhatsApp) y anota que ya le escribiste.
+      </p>
+    </>
+  )
+}
+
+// ---------------------------------------------------------------------
+// Recordar hoy (each customer's own cycle)
+// ---------------------------------------------------------------------
+function DueToday({ tenantId }: { tenantId: string }) {
+  const due = useDueReminders(tenantId)
+  const reminder = useReminder(tenantId)
+  return (
+    <>
+      <ErrorText>{due.isError ? toSpanishError(due.error) : reminder.error ? toSpanishError(reminder.error) : null}</ErrorText>
+      <section className="rounded-lg border bg-card">
+        <ul className="divide-y">
+          {due.isPending && <li className="p-4"><Skeleton className="h-10" /></li>}
+          {due.data?.map((c) => (
+            <li key={c.id} className="flex items-center gap-3 px-4 py-3">
+              <Link to={`/panel/clientes/${c.id}`} className="min-w-0 flex-1">
+                <p className="truncate text-sm font-medium">{c.name}</p>
+                <p className="truncate text-xs text-muted-foreground">
+                  <span className="font-mono">{formatPhone(c.phone)}</span> · último pedido {formatDate(c.last_order_at.slice(0, 10))} · recarga cada {c.days} días
+                  {c.bottles_held > 0 ? ` · tiene ${c.bottles_held} botellón(es) nuestros` : ''}
+                </p>
+              </Link>
+              <ContactButtons c={c} busy={reminder.pending} onRemind={() => reminder.send(c)} />
+            </li>
+          ))}
+          {due.data?.length === 0 && <li className="px-4 py-8 text-center text-sm text-muted-foreground">Nadie para recordar hoy.</li>}
+        </ul>
+      </section>
+      <p className="mt-2 text-xs text-muted-foreground">
+        Aquí salen los clientes a los que ya les toca según cada cuántos días suelen recargar (lo cambias en la ficha del cliente).
+      </p>
+    </>
+  )
+}
+
+// ---------------------------------------------------------------------
+// Customer detail
+// ---------------------------------------------------------------------
+const detailSchema = z.object({
+  customer: z.object({
+    id: z.string(),
+    name: z.string(),
+    phone: z.string(),
+    address: z.string().nullable(),
+    zone_id: z.string().nullable(),
+    notes: z.string().nullable(),
+    bottles_held: num,
+    reminder_days: num.nullable(),
+    reminded_at: z.string().nullable(),
+    created_at: z.string(),
+  }),
+  orders: z.array(z.object({
+    id: z.string(), number: num, status: z.string(), total_usd: num, delivery_date: z.string(), created_at: z.string(),
+    payment_status: z.enum(['unpaid', 'reported', 'paid']),
+  })),
+  sales: z.array(z.object({ id: z.string(), number: num, status: z.string(), total_usd: num, created_at: z.string() })),
+})
+
+export function CustomerDetailPage() {
+  const { customerId = '' } = useParams()
+  const { membership, hasModule } = useAuth()
+  const tenantId = membership!.tenant_id
+  const zs = useZonesSlots(tenantId)
+  const reminder = useReminder(tenantId)
+  const [editing, setEditing] = useState(false)
+
+  const detail = useQuery({
+    queryKey: ['customer-detail', customerId],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('get_customer_detail', { p_customer_id: customerId })
+      if (error) throw error
+      return detailSchema.parse(data)
+    },
+  })
+
+  if (detail.isPending) return <Skeleton className="h-96" />
+  if (detail.isError) {
+    return (
+      <div className="py-10 text-center">
+        <ErrorText>{toSpanishError(detail.error)}</ErrorText>
+        <Button asChild variant="link"><Link to="/panel/clientes">Volver a clientes</Link></Button>
+      </div>
+    )
+  }
+
+  const { customer: c, orders, sales } = detail.data
+  const completed = sales.filter((s) => s.status === 'completed')
+  const spent = completed.reduce((s, x) => s + x.total_usd, 0)
+  const lastBuy = [completed[0]?.created_at, orders.find((o) => o.status !== 'cancelled')?.created_at].filter(Boolean).sort().pop() ?? null
+  const zoneName = zs.data?.zones.find((z) => z.id === c.zone_id)?.name
+
+  return (
+    <>
+      <Link to="/panel/clientes" className="mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+        <ArrowLeft className="size-4" aria-hidden /> Clientes
+      </Link>
+
+      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-xl font-semibold tracking-tight">{c.name}</h1>
+          <p className="font-mono text-sm">{formatPhone(c.phone)}</p>
+          <p className="text-sm text-muted-foreground">{[c.address, zoneName].filter(Boolean).join(' · ') || 'Sin dirección'}</p>
+          {c.notes && <p className="mt-1 text-sm">Nota: {c.notes}</p>}
+        </div>
+        <div className="flex gap-1">
+          <Button variant="outline" size="icon" aria-label="Editar" title="Editar" onClick={() => setEditing(true)}><Pencil /></Button>
+          <ContactButtons c={c} busy={reminder.pending} onRemind={() => reminder.send(c)} />
+        </div>
+      </div>
+      <ErrorText>{reminder.error ? toSpanishError(reminder.error) : null}</ErrorText>
+
+      <div className="mb-4 grid grid-cols-2 gap-2 md:grid-cols-4">
+        <Stat label="Total comprado" value={formatUsd(spent)} />
+        <Stat label="Compras" value={String(completed.length)} />
+        <Stat label="Última compra" value={agoText(daysSince(lastBuy))} />
+        <Stat label="Botellones nuestros" value={String(c.bottles_held)} />
+      </div>
+      <p className="mb-4 text-xs text-muted-foreground">
+        Cliente desde {formatDate(c.created_at.slice(0, 10))}
+        {c.reminder_days ? ` · recordar cada ${c.reminder_days} días` : ''}
+        {c.reminded_at ? ` · último recordatorio ${agoText(daysSince(c.reminded_at))}` : ''}
+      </p>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        {hasModule('delivery') && (
           <section className="rounded-lg border bg-card">
+            <h2 className="border-b px-4 py-3 text-sm font-semibold">Pedidos</h2>
             <ul className="divide-y">
-              {customers.isPending && <li className="px-4 py-3"><Skeleton className="h-10" /></li>}
-              {filtered.map((c) => (
-                <li key={c.id}>
-                  <button type="button" onClick={() => setEditing(c)} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-secondary">
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium">{c.name}</p>
-                      <p className="truncate text-xs text-muted-foreground">
-                        <span className="font-mono">{formatPhone(c.phone)}</span>
-                        {zone(c.zone_id) ? ` · ${zone(c.zone_id)}` : ''}
-                        {c.last_order_at ? ` · último ${formatDate(c.last_order_at.slice(0, 10))}` : ' · sin entregas'}
-                      </p>
-                    </div>
-                    {c.bottles_held > 0 && <Badge variant="warning">{c.bottles_held} bot.</Badge>}
-                    <span className="font-mono text-xs text-muted-foreground">{c.orders_count} ped.</span>
-                  </button>
+              {orders.map((o) => (
+                <li key={o.id}>
+                  <Link to={`/panel/pedidos/${o.id}`} className="flex items-center gap-2 px-4 py-2.5 text-sm hover:bg-secondary">
+                    <span className="font-mono text-xs text-muted-foreground">#{String(o.number).padStart(4, '0')}</span>
+                    <span className="flex-1 text-xs text-muted-foreground">{formatDate(o.delivery_date)}</span>
+                    <StatusBadge status={o.status} />
+                    {o.status !== 'cancelled' && o.status !== 'delivered' && <PaymentBadge status={o.payment_status} />}
+                    <span className="w-16 text-right font-mono">{formatUsd(o.total_usd)}</span>
+                  </Link>
                 </li>
               ))}
-              {customers.data && filtered.length === 0 && <li className="px-4 py-6 text-center text-sm text-muted-foreground">Sin resultados.</li>}
+              {orders.length === 0 && <li className="px-4 py-6 text-center text-sm text-muted-foreground">Sin pedidos.</li>}
             </ul>
           </section>
-        </>
-      )}
+        )}
+        <section className="rounded-lg border bg-card">
+          <h2 className="border-b px-4 py-3 text-sm font-semibold">Compras (planta y delivery)</h2>
+          <ul className="divide-y">
+            {sales.map((s) => (
+              <li key={s.id}>
+                <Link to={`/panel/ventas/${s.id}`} className="flex items-center gap-2 px-4 py-2.5 text-sm hover:bg-secondary">
+                  <span className="font-mono text-xs text-muted-foreground">N° {String(s.number).padStart(6, '0')}</span>
+                  <span className="flex-1 text-xs text-muted-foreground">{formatDateTime(s.created_at)}</span>
+                  {s.status !== 'completed' && <Badge variant="outline">Anulada</Badge>}
+                  <span className={cn('w-16 text-right font-mono', s.status !== 'completed' && 'text-muted-foreground line-through')}>{formatUsd(s.total_usd)}</span>
+                </Link>
+              </li>
+            ))}
+            {sales.length === 0 && (
+              <li className="px-4 py-6 text-center text-sm text-muted-foreground">
+                Sin compras. En el punto de venta, escribe su teléfono al cobrar para que salgan aquí.
+              </li>
+            )}
+          </ul>
+        </section>
+      </div>
 
-      {editing && (
-        <EditCustomerDialog customer={editing} zones={zs.data?.zones ?? []} tenantId={tenantId} onClose={() => setEditing(null)} />
-      )}
+      {editing && <EditCustomerDialog customer={c} zones={zs.data?.zones ?? []} tenantId={tenantId} onClose={() => setEditing(false)} />}
     </>
+  )
+}
+
+// ---------------------------------------------------------------------
+// Dialogs
+// ---------------------------------------------------------------------
+function AddCustomerDialog({ tenantId, onClose }: { tenantId: string; onClose: () => void }) {
+  const queryClient = useQueryClient()
+  const zs = useZonesSlots(tenantId)
+  const [f, setF] = useState({ name: '', phone: '', address: '', zone: '', notes: '' })
+  const [error, setError] = useState<string | null>(null)
+  const save = useMutation({
+    mutationFn: async () => {
+      const { data, error } = await supabase.rpc('create_customer', {
+        p_tenant_id: tenantId,
+        p_phone: f.phone,
+        p_name: f.name.trim(),
+        p_address: f.address.trim() || undefined,
+        p_zone_id: f.zone || undefined,
+        p_notes: f.notes.trim() || undefined,
+      })
+      if (error) throw error
+      return data
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['customers-db', tenantId] })
+      onClose()
+    },
+  })
+
+  function onSubmit(e: FormEvent) {
+    e.preventDefault()
+    if (f.name.trim().length < 2) return setError('Escribe el nombre.')
+    if (!/^(0?4\d{9}|58\d{10})$/.test(f.phone.replace(/\D/g, ''))) return setError('Escribe un celular válido, por ejemplo 0412 123 4567.')
+    setError(null)
+    save.mutate()
+  }
+
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Nuevo cliente</DialogTitle>
+          <DialogDescription>Los clientes de la web y del teléfono se agregan solos. Usa esto para cargar los que ya tenías.</DialogDescription>
+        </DialogHeader>
+        <form onSubmit={onSubmit} noValidate className="space-y-3">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field id="nc-name" label="Nombre"><Input id="nc-name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} maxLength={80} autoFocus /></Field>
+            <Field id="nc-phone" label="Celular"><Input id="nc-phone" inputMode="tel" className="font-mono" placeholder="0412 123 4567" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} maxLength={20} /></Field>
+          </div>
+          <Field id="nc-address" label="Dirección"><Input id="nc-address" value={f.address} onChange={(e) => setF({ ...f, address: e.target.value })} maxLength={200} /></Field>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field id="nc-zone" label="Zona">
+              <Select id="nc-zone" value={f.zone} onChange={(e) => setF({ ...f, zone: e.target.value })}>
+                <option value="">—</option>
+                {zs.data?.zones.filter((z) => z.is_active).map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}
+              </Select>
+            </Field>
+            <Field id="nc-notes" label="Nota"><Input id="nc-notes" value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} maxLength={300} /></Field>
+          </div>
+          <ErrorText>{error ?? (save.isError ? toSpanishError(save.error) : null)}</ErrorText>
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="outline" onClick={onClose}>Cancelar</Button>
+            <Button type="submit" disabled={save.isPending}>Guardar</Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
   )
 }
 
@@ -159,7 +565,7 @@ function EditCustomerDialog({
   tenantId,
   onClose,
 }: {
-  customer: Customer
+  customer: Pick<Customer, 'id' | 'name' | 'phone' | 'address' | 'zone_id' | 'notes' | 'reminder_days' | 'bottles_held'>
   zones: { id: string; name: string }[]
   tenantId: string
   onClose: () => void
@@ -188,7 +594,9 @@ function EditCustomerDialog({
       if (error) throw error
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['customers', tenantId] })
+      queryClient.invalidateQueries({ queryKey: ['customers-db', tenantId] })
+      queryClient.invalidateQueries({ queryKey: ['customer-detail', customer.id] })
+      queryClient.invalidateQueries({ queryKey: ['reminders', tenantId] })
       onClose()
     },
   })
@@ -207,7 +615,7 @@ function EditCustomerDialog({
         <DialogHeader>
           <DialogTitle>{customer.name}</DialogTitle>
           <DialogDescription>
-            <span className="font-mono">{formatPhone(customer.phone)}</span> · {customer.orders_count} pedidos entregados · tiene {customer.bottles_held} botellón(es) nuestros
+            <span className="font-mono">{formatPhone(customer.phone)}</span> · tiene {customer.bottles_held} botellón(es) nuestros
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={onSubmit} noValidate className="space-y-3">

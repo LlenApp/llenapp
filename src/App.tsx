@@ -2,7 +2,7 @@ import { lazy, Suspense, type ComponentType } from 'react'
 import { createBrowserRouter, Link, RouterProvider } from 'react-router'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
-  ArrowLeft, BarChart3, Building2, Contact, DollarSign, Droplets, FlaskConical, History, Home, Package, Receipt,
+  ArrowLeft, BarChart3, Building2, ClipboardList, Contact, DollarSign, Droplets, FlaskConical, History, Home, Package, Receipt,
   Smartphone, Truck, Users, Vault,
 } from 'lucide-react'
 import { AuthProvider } from '@/auth/AuthProvider'
@@ -27,6 +27,9 @@ const OrderPortalPage = page(() => import('@/pages/public/OrderPortalPage'), 'Or
 const OrderTrackPage = page(() => import('@/pages/public/OrderTrackPage'), 'OrderTrackPage')
 const DriverPage = page(() => import('@/pages/delivery/DriverPage'), 'DriverPage')
 const CustomersPage = page(() => import('@/pages/panel/CustomersPage'), 'CustomersPage')
+const CustomerDetailPage = page(() => import('@/pages/panel/CustomersPage'), 'CustomerDetailPage')
+const OrdersPage = page(() => import('@/pages/panel/OrdersPage'), 'OrdersPage')
+const OrderDetailPage = page(() => import('@/pages/panel/OrdersPage'), 'OrderDetailPage')
 const DispatchPage = page(() => import('@/pages/panel/DispatchPage'), 'DispatchPage')
 const ManifestPage = page(() => import('@/pages/panel/ManifestPage'), 'ManifestPage')
 const QualityPage = page(() => import('@/pages/panel/QualityPage'), 'QualityPage')
@@ -57,8 +60,9 @@ function usePanelNav(): NavItem[] {
   const items: (NavItem & { module?: string })[] = [
     { to: '/panel', label: 'Inicio', icon: Home, end: true },
     { to: '/panel/ventas', label: 'Ventas', icon: Receipt, module: 'pos' },
+    { to: '/panel/pedidos', label: 'Pedidos', icon: ClipboardList, module: 'delivery' },
     { to: '/panel/despacho', label: 'Despacho', icon: Truck, module: 'delivery' },
-    { to: '/panel/caja', label: 'Caja', icon: Vault, module: 'cash' },
+    { to: '/panel/caja', label: 'Caja', icon: Vault, module: 'cash', mobile: false },
     { to: '/panel/agua', label: 'Agua', icon: Droplets, module: 'water_inventory', mobile: false },
     { to: '/panel/clientes', label: 'Clientes', icon: Contact, module: 'customers', mobile: false },
     { to: '/panel/calidad', label: 'Calidad', icon: FlaskConical, module: 'quality', mobile: false },
@@ -130,7 +134,10 @@ const router = createBrowserRouter([
               { path: 'auditoria', element: <AuditPage /> },
               { path: 'despacho', element: <RequireModule module="delivery"><DispatchPage /></RequireModule> },
               { path: 'despacho/manifiesto', element: <RequireModule module="delivery"><ManifestPage /></RequireModule> },
+              { path: 'pedidos', element: <RequireModule module="delivery"><OrdersPage /></RequireModule> },
+              { path: 'pedidos/:orderId', element: <RequireModule module="delivery"><OrderDetailPage /></RequireModule> },
               { path: 'clientes', element: <RequireModule module="customers"><CustomersPage /></RequireModule> },
+              { path: 'clientes/:customerId', element: <RequireModule module="customers"><CustomerDetailPage /></RequireModule> },
               { path: 'calidad', element: <RequireModule module="quality"><QualityPage /></RequireModule> },
               { path: 'tasa', element: <RequireModule module="pos"><RatePage /></RequireModule> },
               { path: 'personal', element: <TeamPage /> },

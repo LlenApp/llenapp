@@ -18,6 +18,7 @@ import {
   ORDER_STATUS_LABELS,
   orderTemplateValues,
   orderTrackUrl,
+  paymentStatusOf,
   useTemplates,
   type TemplateKey,
 } from '@/lib/orders'
@@ -25,6 +26,7 @@ import { supabase } from '@/lib/supabase'
 import { toSpanishError } from '@/lib/errors'
 import { cn } from '@/lib/utils'
 import { StaffOrderDialog, useZonesSlots } from './StaffOrderDialog'
+import { PaymentBadge } from '@/components/OrderBadges'
 
 export type OrderRow = {
   id: string
@@ -45,6 +47,7 @@ export type OrderRow = {
   bottles_delivered: number | null
   bottles_collected: number | null
   order_items: { product_name: string; qty: number }[]
+  order_payment_reports: { status: string }[]
 }
 
 const COLUMNS = ['new', 'confirmed', 'dispatched', 'delivered'] as const
@@ -81,7 +84,7 @@ export function useOrders(tenantId: string, date: string) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('orders')
-        .select('id, number, status, channel, contact_name, phone, address, zone_id, slot_id, delivery_date, payment_hint, notes, total_usd, driver_id, created_at, bottles_delivered, bottles_collected, order_items(product_name, qty)')
+        .select('id, number, status, channel, contact_name, phone, address, zone_id, slot_id, delivery_date, payment_hint, notes, total_usd, driver_id, created_at, bottles_delivered, bottles_collected, order_items(product_name, qty), order_payment_reports(status)')
         .eq('tenant_id', tenantId)
         .eq('delivery_date', date)
         .order('number')
@@ -143,13 +146,18 @@ export function DispatchPage() {
     <li key={o.id} className="rounded-md border bg-background p-3 text-sm">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="font-medium">
+          <Link to={`/panel/pedidos/${o.id}`} className="font-medium underline-offset-2 hover:underline">
             <span className="font-mono text-xs text-muted-foreground">#{String(o.number).padStart(4, '0')}</span> {o.contact_name}
-          </p>
+          </Link>
           <p className="text-xs text-muted-foreground">{[zoneName(o.zone_id), slotName(o.slot_id)].filter(Boolean).join(' · ')}</p>
           <p className="line-clamp-2 text-xs">{o.address}</p>
         </div>
-        <span className="font-mono text-sm">{formatUsd(o.total_usd)}</span>
+        <div className="flex shrink-0 flex-col items-end gap-1">
+          <span className="font-mono text-sm">{formatUsd(o.total_usd)}</span>
+          {o.status !== 'cancelled' && o.status !== 'delivered' && paymentStatusOf(o.status, o.order_payment_reports) !== 'unpaid' && (
+            <PaymentBadge status={paymentStatusOf(o.status, o.order_payment_reports)} />
+          )}
+        </div>
       </div>
       <p className="mt-1 text-xs">{o.order_items.map((i) => `${formatQty(i.qty)} ${i.product_name}`).join(', ')}</p>
       <p className="mt-1 text-xs text-muted-foreground">
@@ -262,7 +270,7 @@ export function DispatchPage() {
   )
 }
 
-function CancelDialog({ order, tenantId, onClose }: { order: OrderRow; tenantId: string; onClose: () => void }) {
+export function CancelDialog({ order, tenantId, onClose }: { order: Pick<OrderRow, 'id' | 'number' | 'contact_name' | 'total_usd'>; tenantId: string; onClose: () => void }) {
   const queryClient = useQueryClient()
   const [reason, setReason] = useState('')
   const cancel = useMutation({
@@ -271,7 +279,8 @@ function CancelDialog({ order, tenantId, onClose }: { order: OrderRow; tenantId:
       if (error) throw error
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['orders', tenantId] })
+      for (const key of ['orders', 'orders-list']) queryClient.invalidateQueries({ queryKey: [key, tenantId] })
+      queryClient.invalidateQueries({ queryKey: ['order-detail', order.id] })
       onClose()
     },
   })

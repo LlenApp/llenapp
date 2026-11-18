@@ -67,7 +67,13 @@ export const publicOrderSchema = z.object({
   zone: z.string().nullable(),
   contact_name: z.string(),
   total_usd: num,
-  company: z.object({ name: z.string(), phone: z.string().nullable() }),
+  rate_ves: num.nullable().optional(),
+  payment_status: z.enum(['unpaid', 'reported', 'paid']).optional(),
+  company: z.object({
+    name: z.string(),
+    phone: z.string().nullable(),
+    payments: z.record(z.string(), z.string()).optional(),
+  }),
   items: z.array(z.object({ name: z.string(), qty: num, unit_price_usd: num })),
   created_at: z.string(),
   dispatched_at: z.string().nullable(),
@@ -93,4 +99,77 @@ export function orderTemplateValues(o: {
     empresa: o.company,
     enlace: o.link ?? '',
   }
+}
+
+// ---------------------------------------------------------------------
+// Payments reported by customers
+// ---------------------------------------------------------------------
+export type PaymentStatus = 'unpaid' | 'reported' | 'paid'
+
+export const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
+  unpaid: 'Sin pagar',
+  reported: 'Pago por revisar',
+  paid: 'Pagado',
+}
+
+/** Company payment data shown to customers (settings.payments). */
+export type CompanyPayments = {
+  mobile_bank?: string
+  mobile_phone?: string
+  mobile_id?: string
+  binance?: string
+}
+
+export type PaymentReport = {
+  id: number
+  method: string
+  amount: number
+  currency: string
+  reference: string | null
+  proof_path: string | null
+  status: 'pending' | 'accepted' | 'rejected'
+  review_note: string | null
+  created_at: string
+}
+
+/** Paid status from the order's reports (delivered orders count as paid). */
+export function paymentStatusOf(status: string, reports: { status: string }[]): PaymentStatus {
+  if (status === 'delivered' || reports.some((r) => r.status === 'accepted')) return 'paid'
+  if (reports.some((r) => r.status === 'pending')) return 'reported'
+  return 'unpaid'
+}
+
+/** Accepted reports, as payments to close the sale with. */
+export function acceptedPayments(reports: { method: string; amount: number | string; currency: string; reference: string | null; status: string }[]) {
+  return reports
+    .filter((r) => r.status === 'accepted')
+    .map((r) => ({ method: r.method, amount: Number(r.amount), currency: r.currency, reference: r.reference }))
+}
+
+/** Sends "Ya pagué" (with optional proof file) to the report-payment Edge Function. */
+export async function reportPayment(input: {
+  orderId: string
+  signature: string
+  method: 'mobile_payment' | 'usdt'
+  amount: string
+  reference: string
+  file: File | null
+}) {
+  const form = new FormData()
+  form.set('order_id', input.orderId)
+  form.set('signature', input.signature)
+  form.set('method', input.method)
+  form.set('amount', input.amount)
+  form.set('reference', input.reference)
+  if (input.file) form.set('file', input.file)
+
+  const { supabase } = await import('./supabase')
+  const { data, error } = await supabase.functions.invoke<{ report_id?: number; error?: string }>('report-payment', { body: form })
+  if (error) {
+    const ctx = (error as { context?: Response }).context
+    const body = ctx && typeof ctx.json === 'function' ? ((await ctx.json().catch(() => null)) as { error?: string } | null) : null
+    throw new Error(body?.error ?? 'No se pudo enviar el pago. Revisa tu conexión e intenta de nuevo.')
+  }
+  if (!data?.report_id) throw new Error(data?.error ?? 'No se pudo enviar el pago')
+  return data.report_id
 }

@@ -12,6 +12,7 @@ import { formatDate, formatUsd, formatVes, PAYMENT_LABELS, round2 } from '@/lib/
 import { formatPhone, orderTrackUrl, publicOrderSchema, type PublicOrder } from '@/lib/orders'
 import { supabase } from '@/lib/supabase'
 import { toSpanishError } from '@/lib/errors'
+import { PayOrderCard } from './PayOrderCard'
 import { cn } from '@/lib/utils'
 
 const num = z.coerce.number()
@@ -21,6 +22,7 @@ const catalogSchema = z
     phone: z.string().nullable(),
     today: z.string(),
     rate_ves: num.nullable(),
+    payments: z.record(z.string(), z.string()).optional(),
     products: z.array(z.object({ id: z.string(), name: z.string(), price_usd: num })),
     zones: z.array(z.object({ id: z.string(), name: z.string() })),
     slots: z.array(z.object({ id: z.string(), name: z.string() })),
@@ -63,6 +65,7 @@ export function OrderPortalPage() {
   const [form, setForm] = useState({ phone: '', name: '', address: '', zone: '', slot: '', date: '', payment: '', notes: '' })
   const [errors, setErrors] = useState<Errors>({})
   const [placed, setPlaced] = useState<PublicOrder | null>(null)
+  const [reported, setReported] = useState(false)
   const set = (k: keyof typeof form, v: string) => setForm((f) => ({ ...f, [k]: v }))
 
   const c = catalog.data
@@ -146,6 +149,23 @@ export function OrderPortalPage() {
           )}
           <p className="mt-3 text-xs text-muted-foreground">Guarda esta página o el enlace para ver cuándo sale tu pedido.</p>
         </div>
+        {placed.signature && !reported && (
+          <div className="mt-4">
+            <PayOrderCard
+              orderId={placed.id}
+              signature={placed.signature}
+              totalUsd={placed.total_usd}
+              rate={c.rate_ves}
+              payments={c.payments ?? {}}
+              onReported={() => setReported(true)}
+            />
+          </div>
+        )}
+        {reported && (
+          <p role="status" className="mt-4 rounded-lg border bg-card p-4 text-sm">
+            Recibimos tu comprobante. Lo revisamos y te avisamos por WhatsApp.
+          </p>
+        )}
       </main>
     )
   }
@@ -153,7 +173,7 @@ export function OrderPortalPage() {
   return (
     <main className="mx-auto max-w-lg px-4 pt-6 pb-32">
       <Logo name={c.name} className="mb-1" />
-      <p className="mb-6 text-sm text-muted-foreground">Pide tu agua y te la llevamos. Pagas al recibir.</p>
+      <p className="mb-6 text-sm text-muted-foreground">Pide tu agua y te la llevamos. Pagas al recibir o antes por pago móvil.</p>
 
       <form id="order-form" onSubmit={onSubmit} noValidate className="space-y-6">
         <section className="rounded-lg border bg-card">

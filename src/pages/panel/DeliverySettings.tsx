@@ -22,6 +22,7 @@ export function DeliverySettings() {
   return (
     <div className="mt-6 space-y-6">
       {web && <PortalCard slug={membership!.tenant_slug} tenantId={tenantId} canEdit={membership!.role === 'owner'} />}
+      {web && <PaymentDataCard tenantId={tenantId} canEdit={membership!.role === 'owner'} />}
       <ListEditor title="Zonas de entrega" table="delivery_zones" tenantId={tenantId} canEdit={canEdit} placeholder="Nueva zona, por ejemplo San Diego" />
       <ListEditor title="Turnos de entrega" table="delivery_slots" tenantId={tenantId} canEdit={canEdit} placeholder="Nuevo turno, por ejemplo Noche" />
       <TemplatesEditor tenantId={tenantId} canEdit={canEdit} />
@@ -93,6 +94,55 @@ function PortalCard({ slug, tenantId, canEdit }: { slug: string; tenantId: strin
         <div className="mt-3 flex items-center gap-3">
           <Button size="sm" onClick={() => save.mutate()} disabled={save.isPending}>Guardar</Button>
           {save.isSuccess && <span role="status" className="text-sm text-muted-foreground">Guardado.</span>}
+        </div>
+      )}
+    </section>
+  )
+}
+
+/** Bank data the portal shows so customers can pay before delivery. */
+function PaymentDataCard({ tenantId, canEdit }: { tenantId: string; canEdit: boolean }) {
+  const queryClient = useQueryClient()
+  const settings = useTenantSettings(tenantId)
+  const current = (settings.data?.payments ?? {}) as Record<string, string>
+  const [f, setF] = useState<Record<string, string> | null>(null)
+  const values = f ?? {
+    mobile_bank: current.mobile_bank ?? '',
+    mobile_phone: current.mobile_phone ?? '',
+    mobile_id: current.mobile_id ?? '',
+    binance: current.binance ?? '',
+  }
+  const set = (k: string, v: string) => setF({ ...values, [k]: v.slice(0, 80) })
+
+  const save = useMutation({
+    mutationFn: async () => {
+      const payments = Object.fromEntries(Object.entries(values).map(([k, v]) => [k, v.trim()]).filter(([, v]) => v))
+      const { error } = await supabase.from('tenants').update({ settings: { ...settings.data, payments } }).eq('id', tenantId)
+      if (error) throw error
+    },
+    onSuccess: () => {
+      setF(null)
+      queryClient.invalidateQueries({ queryKey: ['tenant-settings', tenantId] })
+    },
+  })
+
+  return (
+    <section className="max-w-xl rounded-lg border bg-card p-4 md:p-6">
+      <h2 className="text-sm font-semibold">Datos para que el cliente pague</h2>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Se muestran en el portal y en el seguimiento del pedido, junto al botón "Ya pagué" para subir el comprobante.
+      </p>
+      <fieldset disabled={!canEdit || save.isPending} className="mt-3 grid gap-3 sm:grid-cols-2">
+        <Field id="pm-bank" label="Banco (pago móvil)"><Input id="pm-bank" placeholder="Banesco" value={values.mobile_bank} onChange={(e) => set('mobile_bank', e.target.value)} /></Field>
+        <Field id="pm-phone" label="Teléfono del pago móvil"><Input id="pm-phone" inputMode="tel" className="font-mono" placeholder="0412 123 4567" value={values.mobile_phone} onChange={(e) => set('mobile_phone', e.target.value)} /></Field>
+        <Field id="pm-id" label="Cédula o RIF"><Input id="pm-id" className="font-mono" placeholder="V-12345678" value={values.mobile_id} onChange={(e) => set('mobile_id', e.target.value)} /></Field>
+        <Field id="pm-binance" label="Binance Pay (correo o ID, opcional)"><Input id="pm-binance" value={values.binance} onChange={(e) => set('binance', e.target.value)} /></Field>
+      </fieldset>
+      <ErrorText>{save.isError ? toSpanishError(save.error) : null}</ErrorText>
+      {canEdit && (
+        <div className="mt-3 flex items-center gap-3">
+          <Button size="sm" onClick={() => save.mutate()} disabled={save.isPending || !f}>Guardar</Button>
+          {save.isSuccess && !f && <span role="status" className="text-sm text-muted-foreground">Guardado.</span>}
         </div>
       )}
     </section>
