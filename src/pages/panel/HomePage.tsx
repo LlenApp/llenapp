@@ -5,7 +5,7 @@ import { useAuth, ROLE_LABELS } from '@/auth/context'
 import { PageHeader } from '@/components/AppShell'
 import { Skeleton } from '@/components/ui/skeleton'
 import { formatDate, formatLiters, formatQty, formatRate, formatUsd, formatVes, todayInCaracas } from '@/lib/format'
-import { useCurrentRate, useProducts, useTanks } from '@/lib/queries'
+import { useCurrentRate, useDueReminders, useMaintenanceTasks, useProducts, useTanks } from '@/lib/queries'
 import { supabase } from '@/lib/supabase'
 import { dueInfo } from '@/lib/quality'
 
@@ -71,29 +71,8 @@ export function HomePage() {
     },
   })
 
-  const reminders = useQuery({
-    queryKey: ['reminders', tenantId],
-    enabled: hasModule('customers'),
-    queryFn: async () => {
-      const { data, error } = await supabase.rpc('get_due_reminders', { p_tenant_id: tenantId })
-      if (error) throw error
-      return (data as unknown[]).length
-    },
-  })
-
-  const maintenance = useQuery({
-    queryKey: ['maintenance', tenantId],
-    enabled: hasModule('quality'),
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('maintenance_tasks')
-        .select('id, equipment, task, every_days, last_done_at, is_active')
-        .eq('tenant_id', tenantId)
-        .order('sort_order')
-      if (error) throw error
-      return data
-    },
-  })
+  const reminders = useDueReminders(tenantId, hasModule('customers'))
+  const maintenance = useMaintenanceTasks(tenantId, hasModule('quality'))
   const overdue = (maintenance.data ?? []).filter((t) => t.is_active && dueInfo(t.last_done_at, t.every_days).overdue).length
 
   const filtered = (tanks.data ?? []).filter((t) => t.is_active && t.water_type === 'filtered')
@@ -114,7 +93,7 @@ export function HomePage() {
     }
   }
   if (ordersToday.data?.fresh) alerts.push({ text: `${ordersToday.data.fresh} pedido(s) nuevos por confirmar.`, to: '/panel/despacho' })
-  if (reminders.data) alerts.push({ text: `${reminders.data} cliente(s) para recordarles la recompra.`, to: '/panel/clientes' })
+  if (reminders.data?.length) alerts.push({ text: `${reminders.data.length} cliente(s) para recordarles la recompra.`, to: '/panel/clientes' })
   if (overdue) alerts.push({ text: `${overdue} tarea(s) de mantenimiento vencidas o sin registrar.`, to: '/panel/calidad' })
   if (today.data?.warnings) alerts.push({ text: `${today.data.warnings} venta(s) de hoy sin inventario suficiente.`, to: '/panel/ventas' })
 

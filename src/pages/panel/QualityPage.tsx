@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { formatDate, formatDateTime, parseAmount } from '@/lib/format'
+import { useMaintenanceTasks } from '@/lib/queries'
 import { supabase } from '@/lib/supabase'
 import { toSpanishError } from '@/lib/errors'
 import { cn } from '@/lib/utils'
@@ -40,18 +41,7 @@ export function QualityPage() {
     },
   })
 
-  const tasks = useQuery({
-    queryKey: ['maintenance', tenantId],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('maintenance_tasks')
-        .select('id, equipment, task, every_days, last_done_at, is_active')
-        .eq('tenant_id', tenantId)
-        .order('sort_order')
-      if (error) throw error
-      return data
-    },
-  })
+  const tasks = useMaintenanceTasks(tenantId)
 
   const done = useMutation({
     mutationFn: async (taskId: string) => {

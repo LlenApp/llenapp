@@ -6,7 +6,7 @@ import { ErrorText, Field, Select } from '@/components/Field'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { parseAmount } from '@/lib/format'
-import { readSettings } from '@/lib/queries'
+import { readSettings, useTenantSettings } from '@/lib/queries'
 import { supabase } from '@/lib/supabase'
 import { toSpanishError } from '@/lib/errors'
 
@@ -17,14 +17,8 @@ export function SettingsSection() {
   const isOwner = membership!.role === 'owner'
   const queryClient = useQueryClient()
 
-  const tenant = useQuery({
-    queryKey: ['tenant-settings', tenantId],
-    queryFn: async () => {
-      const { data, error } = await supabase.from('tenants').select('settings').eq('id', tenantId).single()
-      if (error) throw error
-      return { raw: data.settings as Record<string, unknown>, parsed: readSettings(data.settings) }
-    },
-  })
+  const settings = useTenantSettings(tenantId)
+  const raw = settings.data
 
   const modules = useQuery({
     queryKey: ['modules'],
@@ -38,14 +32,14 @@ export function SettingsSection() {
 
   return (
     <div className="mt-6 space-y-6">
-      {tenant.data && (
+      {raw && (
         <InventoryForm
-          key={JSON.stringify(tenant.data.parsed)}
+          key={JSON.stringify(readSettings(raw))}
           disabled={!isOwner}
-          initial={tenant.data.parsed}
+          initial={readSettings(raw)}
           onSave={async (next) => {
-            const settings = { ...tenant.data.raw, ...next }
-            const { error } = await supabase.from('tenants').update({ settings }).eq('id', tenantId)
+            const merged = { ...raw, ...next }
+            const { error } = await supabase.from('tenants').update({ settings: merged }).eq('id', tenantId)
             if (error) throw error
             queryClient.invalidateQueries({ queryKey: ['tenant-settings', tenantId] })
           }}

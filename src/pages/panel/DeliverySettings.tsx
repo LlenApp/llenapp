@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Copy, Plus } from 'lucide-react'
 import QRCode from 'qrcode'
 import { useAuth } from '@/auth/context'
@@ -7,6 +7,7 @@ import { ErrorText, Field } from '@/components/Field'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { portalUrl, TEMPLATE_LABELS, TEMPLATE_VARIABLES, useTemplates, type TemplateKey } from '@/lib/orders'
+import { useTenantSettings } from '@/lib/queries'
 import { supabase } from '@/lib/supabase'
 import { toSpanishError } from '@/lib/errors'
 import { useZonesSlots } from './StaffOrderDialog'
@@ -37,14 +38,7 @@ function PortalCard({ slug, tenantId, canEdit }: { slug: string; tenantId: strin
     QRCode.toString(url, { type: 'svg', margin: 0 }).then(setQr)
   }, [url])
 
-  const settings = useQuery({
-    queryKey: ['tenant-settings', tenantId],
-    queryFn: async () => {
-      const { data, error } = await supabase.from('tenants').select('settings').eq('id', tenantId).single()
-      if (error) throw error
-      return data.settings as Record<string, Record<string, unknown>>
-    },
-  })
+  const settings = useTenantSettings(tenantId)
   const [max, setMax] = useState('')
   const [days, setDays] = useState('')
   useEffect(() => {

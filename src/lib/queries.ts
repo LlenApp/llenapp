@@ -125,3 +125,73 @@ export function readSettings(raw: unknown): TenantSettings {
     water: { refill_loss_pct: Number(s.water?.refill_loss_pct ?? 0) },
   }
 }
+
+// ---------------------------------------------------------------------
+// Shared queries. Each cache key has exactly ONE shape: pages must use these
+// hooks instead of writing their own query with the same key.
+// ---------------------------------------------------------------------
+
+export type RawSettings = Record<string, Record<string, unknown> | undefined>
+
+/** Company settings exactly as stored (use readSettings() for typed defaults). */
+export function useTenantSettings(tenantId: string | undefined) {
+  return useQuery({
+    queryKey: ['tenant-settings', tenantId],
+    enabled: !!tenantId,
+    queryFn: async (): Promise<RawSettings> => {
+      const { data, error } = await supabase.from('tenants').select('settings').eq('id', tenantId!).single()
+      if (error) throw error
+      return (data.settings ?? {}) as RawSettings
+    },
+  })
+}
+
+const dueSchema = z.array(
+  z.object({
+    id: z.string(),
+    name: z.string(),
+    phone: z.string(),
+    last_order_at: z.string(),
+    days: z.coerce.number(),
+    bottles_held: z.coerce.number(),
+  }),
+)
+export type DueReminder = z.infer<typeof dueSchema>[number]
+
+/** Customers whose repurchase reminder is due (always an array). */
+export function useDueReminders(tenantId: string | undefined, enabled = true) {
+  return useQuery({
+    queryKey: ['reminders', tenantId],
+    enabled: !!tenantId && enabled,
+    queryFn: async (): Promise<DueReminder[]> => {
+      const { data, error } = await supabase.rpc('get_due_reminders', { p_tenant_id: tenantId! })
+      if (error) throw error
+      return dueSchema.parse(data)
+    },
+  })
+}
+
+export type MaintenanceTask = {
+  id: string
+  equipment: string
+  task: string
+  every_days: number
+  last_done_at: string | null
+  is_active: boolean
+}
+
+export function useMaintenanceTasks(tenantId: string | undefined, enabled = true) {
+  return useQuery({
+    queryKey: ['maintenance', tenantId],
+    enabled: !!tenantId && enabled,
+    queryFn: async (): Promise<MaintenanceTask[]> => {
+      const { data, error } = await supabase
+        .from('maintenance_tasks')
+        .select('id, equipment, task, every_days, last_done_at, is_active')
+        .eq('tenant_id', tenantId!)
+        .order('sort_order')
+      if (error) throw error
+      return data
+    },
+  })
+}

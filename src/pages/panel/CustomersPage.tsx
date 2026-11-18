@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { MessageCircle } from 'lucide-react'
-import { z } from 'zod'
 import { useAuth } from '@/auth/context'
 import { PageHeader } from '@/components/AppShell'
 import { whatsAppHref } from '@/components/DeliveryNote'
@@ -13,6 +12,7 @@ import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { formatDate } from '@/lib/format'
 import { fillTemplate, formatPhone, portalUrl, useTemplates } from '@/lib/orders'
+import { useDueReminders } from '@/lib/queries'
 import { supabase } from '@/lib/supabase'
 import { toSpanishError } from '@/lib/errors'
 import { cn } from '@/lib/utils'
@@ -31,7 +31,6 @@ type Customer = {
   last_order_at: string | null
 }
 
-const dueSchema = z.array(z.object({ id: z.string(), name: z.string(), phone: z.string(), last_order_at: z.string(), days: z.coerce.number(), bottles_held: z.coerce.number() }))
 
 export function CustomersPage() {
   const { membership } = useAuth()
@@ -43,14 +42,7 @@ export function CustomersPage() {
   const templates = useTemplates(tenantId)
   const zs = useZonesSlots(tenantId)
 
-  const due = useQuery({
-    queryKey: ['reminders', tenantId],
-    queryFn: async () => {
-      const { data, error } = await supabase.rpc('get_due_reminders', { p_tenant_id: tenantId })
-      if (error) throw error
-      return dueSchema.parse(data)
-    },
-  })
+  const due = useDueReminders(tenantId)
 
   const customers = useQuery({
     queryKey: ['customers', tenantId],
