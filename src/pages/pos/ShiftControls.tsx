@@ -166,10 +166,10 @@ export function OpenShiftScreen({
           )}
           <div className="grid grid-cols-2 gap-3">
             <Field id="open-usd" label="Efectivo $">
-              <Input id="open-usd" inputMode="decimal" className="font-mono" placeholder="0" value={usd} onChange={(e) => setUsd(e.target.value)} autoFocus />
+              <Input id="open-usd" inputMode="decimal" className="tabular-nums" placeholder="0" value={usd} onChange={(e) => setUsd(e.target.value)} autoFocus />
             </Field>
             <Field id="open-ves" label="Efectivo Bs">
-              <Input id="open-ves" inputMode="decimal" className="font-mono" placeholder="0" value={ves} onChange={(e) => setVes(e.target.value)} />
+              <Input id="open-ves" inputMode="decimal" className="tabular-nums" placeholder="0" value={ves} onChange={(e) => setVes(e.target.value)} />
             </Field>
           </div>
           <ErrorText>{error ?? (open.isError ? toSpanishError(open.error) : null)}</ErrorText>
@@ -259,7 +259,7 @@ export function CloseShiftDialog({
                   <Input
                     id={`c-${f.key}`}
                     inputMode="decimal"
-                    className="font-mono"
+                    className="tabular-nums"
                     placeholder="0"
                     value={values[f.key]}
                     onChange={(e) => setValues((v) => ({ ...v, [f.key]: e.target.value }))}
@@ -350,7 +350,7 @@ export function CashMovementDialog({
             </Field>
           </div>
           <Field id="m-amount" label="Monto">
-            <Input id="m-amount" inputMode="decimal" className="font-mono" value={value} onChange={(e) => setValue(e.target.value)} autoFocus />
+            <Input id="m-amount" inputMode="decimal" className="tabular-nums" value={value} onChange={(e) => setValue(e.target.value)} autoFocus />
           </Field>
           <Field id="m-reason" label="Motivo" hint='Por ejemplo "Pago cisterna" o "Retiro del dueño"'>
             <Input id="m-reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={200} />

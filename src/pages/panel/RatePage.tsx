@@ -84,7 +84,7 @@ export function RatePage() {
         ) : current.data ? (
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="font-mono text-3xl font-semibold">{formatRate(current.data.rate_ves)}</p>
+              <p className="text-3xl font-semibold">{formatRate(current.data.rate_ves)}</p>
               <p className="mt-1 text-sm text-muted-foreground">
                 {current.data.source === 'manual' ? 'Fijada a mano' : 'BCV'} · vigente desde {formatDate(current.data.rate_date)}
               </p>
@@ -107,14 +107,14 @@ export function RatePage() {
       </section>
 
       <form onSubmit={onSubmit} noValidate className="mb-6 max-w-md space-y-3 rounded-lg border bg-card p-4 md:p-6">
-        <h2 className="text-sm font-semibold">Fijar la tasa de hoy a mano</h2>
+        <h2 className="text-base font-bold">Fijar la tasa de hoy a mano</h2>
         <Field id="rate" label="Bs por dólar" error={fieldError ?? undefined} hint="Se usa solo hoy. Mañana vuelve la tasa BCV.">
           <Input
             id="rate"
             inputMode="decimal"
             value={value}
             onChange={(e) => setValue(e.target.value)}
-            className="font-mono"
+            className="tabular-nums"
             aria-invalid={!!fieldError}
           />
         </Field>
@@ -126,14 +126,14 @@ export function RatePage() {
       </form>
 
       <section className="rounded-lg border bg-card">
-        <h2 className="border-b px-4 py-3 text-sm font-semibold">Historial</h2>
+        <h2 className="border-b px-4 py-3 text-base font-bold">Historial</h2>
         <ul className="divide-y">
           {history.data?.map((r) => (
             <li key={r.id} className="flex items-center justify-between px-4 py-2.5 text-sm">
-              <span className="font-mono">{formatDate(r.rate_date)}</span>
+              <span className="tabular-nums">{formatDate(r.rate_date)}</span>
               <span className="flex items-center gap-3">
                 <Badge variant={r.source === 'manual' ? 'warning' : 'outline'}>{r.source === 'manual' ? 'Manual' : 'BCV'}</Badge>
-                <span className="w-28 text-right font-mono">{formatRate(Number(r.rate_ves))}</span>
+                <span className="w-28 text-right">{formatRate(Number(r.rate_ves))}</span>
               </span>
             </li>
           ))}

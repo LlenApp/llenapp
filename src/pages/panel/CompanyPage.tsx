@@ -118,7 +118,7 @@ export function CompanyPage() {
                   name={f.key}
                   defaultValue={company.data[f.key] ?? ''}
                   inputMode={f.inputMode}
-                  className={f.mono ? 'font-mono' : undefined}
+                  className={f.mono ? 'tabular-nums' : undefined}
                   aria-invalid={!!errors[f.key]}
                   aria-describedby={errors[f.key] ? `${f.key}-error` : undefined}
                 />

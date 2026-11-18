@@ -127,7 +127,7 @@ export function CashPage() {
       </div>
 
       <section className="rounded-lg border bg-card">
-        <h2 className="border-b px-4 py-3 text-sm font-semibold">Turnos</h2>
+        <h2 className="border-b px-4 py-3 text-base font-bold">Turnos</h2>
         <ul className="divide-y">
           {data.data?.shifts.map((s) => {
             const diffs = s.status === 'closed' ? differences(s).filter((d) => d.diff !== null && d.diff !== 0) : []
@@ -138,7 +138,7 @@ export function CashPage() {
                     <span className="block truncate text-sm">
                       {regName(s.register_id)} · {person(s.opened_by)}
                     </span>
-                    <span className="font-mono text-xs text-muted-foreground">
+                    <span className="text-xs text-muted-foreground">
                       {formatDateTime(s.opened_at)}
                       {s.closed_at ? ` → ${formatDateTime(s.closed_at)}` : ''}
                     </span>
@@ -223,9 +223,9 @@ function ShiftDetail({
               {differences(shift).map((d) => (
                 <tr key={d.key}>
                   <td className="py-1.5">{d.label}</td>
-                  <td className="py-1.5 text-right font-mono">{money(d.expected ?? 0, d.usd)}</td>
-                  <td className="py-1.5 text-right font-mono">{money(d.counted ?? 0, d.usd)}</td>
-                  <td className={cn('py-1.5 text-right font-mono', d.diff ? 'font-semibold text-warning' : 'text-muted-foreground')}>
+                  <td className="py-1.5 text-right">{money(d.expected ?? 0, d.usd)}</td>
+                  <td className="py-1.5 text-right">{money(d.counted ?? 0, d.usd)}</td>
+                  <td className={cn('py-1.5 text-right', d.diff ? 'font-semibold text-warning' : 'text-muted-foreground')}>
                     {d.diff ? `${d.diff > 0 ? '+' : ''}${money(d.diff, d.usd)}` : '—'}
                   </td>
                 </tr>
@@ -247,7 +247,7 @@ function ShiftDetail({
                 <span className="min-w-0 truncate">
                   {KIND[m.kind]}: {m.reason}
                 </span>
-                <span className="font-mono">
+                <span className="tabular-nums">
                   {m.kind === 'deposit' ? '+' : '−'}
                   {m.currency === 'USD' ? formatUsd(Number(m.amount)) : formatVes(Number(m.amount))}
                 </span>

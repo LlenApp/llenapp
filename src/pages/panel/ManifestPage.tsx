@@ -52,7 +52,7 @@ export function ManifestPage() {
 
         {[...groups.entries()].map(([driver, list]) => (
           <section key={driver} className="mb-6 break-inside-avoid">
-            <h2 className="mb-2 text-sm font-semibold">
+            <h2 className="mb-2 text-base font-bold">
               {driverName(driver)} · {list.length} pedidos · {formatUsd(list.reduce((s, o) => s + o.total_usd, 0))}
             </h2>
             <div className="overflow-x-auto print:overflow-visible">
@@ -67,11 +67,11 @@ export function ManifestPage() {
                 <tbody>
                   {list.map((o) => (
                     <tr key={o.id} className="align-top">
-                      <td className="border px-2 py-1.5 font-mono">{String(o.number).padStart(4, '0')}</td>
+                      <td className="border px-2 py-1.5">{String(o.number).padStart(4, '0')}</td>
                       <td className="border px-2 py-1.5">
                         {o.contact_name}
                         <br />
-                        <span className="font-mono">{formatPhone(o.phone)}</span>
+                        <span className="tabular-nums">{formatPhone(o.phone)}</span>
                       </td>
                       <td className="border px-2 py-1.5">
                         {o.address}
@@ -79,7 +79,7 @@ export function ManifestPage() {
                         {o.notes && <><br />Nota: {o.notes}</>}
                       </td>
                       <td className="border px-2 py-1.5">{o.order_items.map((i) => `${formatQty(i.qty)} ${i.product_name}`).join(', ')}</td>
-                      <td className="border px-2 py-1.5 text-right font-mono">{formatUsd(o.total_usd)}</td>
+                      <td className="border px-2 py-1.5 text-right">{formatUsd(o.total_usd)}</td>
                       <td className="border px-2 py-1.5">{o.payment_hint ? PAYMENT_LABELS[o.payment_hint] : ''}</td>
                       <td className="w-12 border px-2 py-1.5" />
                       <td className="w-12 border px-2 py-1.5" />

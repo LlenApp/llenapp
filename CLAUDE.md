@@ -55,9 +55,15 @@ La RLS también verifica que el módulo esté activo, no solo la interfaz.
 ## Diseño (no debe parecer hecho con IA)
 
 Referencias: Linear, Stripe Dashboard, Shopify Admin.
-- Prohibido: degradados, glassmorphism, emojis como iconos, sombras grandes difusas, fondos con manchas de color, frases tipo "100 % garantizado".
-- Fondo claro (blanco roto), texto casi negro, bordes de 1 px, UN color de acento: verde petróleo `#0E5E4E` (claro `#1FB58C` sobre fondos oscuros). Ámbar `#A9690F` para advertencias.
-- Tipografía Inter con números tabulares; monoespaciada para referencias, tickets y tasa.
+- Fuente de verdad: el lienzo "ERP Agualivery · Sistema de diseño" en Claude (https://claude.ai/artifact/EmV2QjcvpR6uZ83e35WY5M). Los tokens viven solo en `src/index.css`; el código usa nombres, nunca valores sueltos.
+- Prohibido: degradados, glassmorphism, emojis como iconos, fondos con manchas de color, frases tipo "100 % garantizado". Sombras solo e1 (tarjeta) y e2 (modal, barra inferior).
+- Tema claro por defecto (fondo `#F3F5F9`, tarjetas blancas, texto `#0E1525`, bordes `#E3E7EF`) y tema oscuro (fondo `#0B0D12`); el usuario elige Claro / Oscuro / Automático.
+- UN color de acción: azul `#2450E6` (`#5B82FF` en oscuro). Un solo botón primario por pantalla.
+- Colores de módulo solo para identificar (icono, chip, tarjeta destacada): ventas azul, pedidos `#0E7C86`, inventario/agua `#6B4FD8`, clientes `#BE2F6E`, caja `#3F4A5E`.
+- Estados siempre con texto: éxito `#1A7A44`, pendiente `#8A5200`, error `#B42328`, en proceso `#1D44C8` (sobre su fondo suave).
+- Tipografía Plus Jakarta Sans con números tabulares (montos también); monoespaciada solo para referencias, PIN y la nota de entrega.
+- Radios 8 / 12 / 16 / 24 px (chips, botones y campos, tarjetas, paneles). Controles de 44 px o más. Espaciado en base 4.
+- Jerarquía N1 Pulso (máx. 4 KPI, solo la primera destacada) → N2 Acción → N3 Análisis → N4 Detalle. Tablas pasan a tarjetas en móvil.
 - Iconos Lucide, un solo set de línea.
 - POS: botones grandes, atajos F1–F9, total siempre visible, cobrar con Enter. Venta típica en menos de 15 segundos.
 - Panel del dueño pensado para el teléfono primero.

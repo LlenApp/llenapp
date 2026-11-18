@@ -108,7 +108,7 @@ export function ProductsPage() {
             <li key={p.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3">
               <button type="button" className="min-w-0 flex-1 text-left" onClick={() => setEditing(p)}>
                 <span className="flex items-center gap-2">
-                  {p.shortcut && <kbd className="rounded border px-1 font-mono text-[11px] text-muted-foreground">F{p.shortcut}</kbd>}
+                  {p.shortcut && <kbd className="rounded border px-1 text-[11px] text-muted-foreground">F{p.shortcut}</kbd>}
                   <span className={p.is_active ? 'font-medium' : 'text-muted-foreground line-through'}>{p.name}</span>
                 </span>
                 <span className="mt-0.5 block text-xs text-muted-foreground">
@@ -124,7 +124,7 @@ export function ProductsPage() {
                   </Badge>
                 </button>
               )}
-              <span className="w-20 text-right font-mono">{formatUsd(p.price_usd)}</span>
+              <span className="w-20 text-right">{formatUsd(p.price_usd)}</span>
             </li>
           ))}
           {products.data?.length === 0 && (
@@ -250,7 +250,7 @@ function ProductDialog({
               <Input
                 id="p-price"
                 inputMode="decimal"
-                className="font-mono"
+                className="tabular-nums"
                 value={form.price_usd}
                 onChange={(e) => set('price_usd', e.target.value)}
                 aria-invalid={!!errors.price_usd}
@@ -300,7 +300,7 @@ function ProductDialog({
                     <Input
                       id="p-liters"
                       inputMode="decimal"
-                      className="font-mono"
+                      className="tabular-nums"
                       value={form.liters}
                       onChange={(e) => set('liters', e.target.value)}
                       aria-invalid={!!errors.liters}
@@ -403,7 +403,7 @@ function StockDialog({ tenantId, product, onClose }: { tenantId: string; product
         </DialogHeader>
         <form onSubmit={onSubmit} noValidate className="space-y-4">
           <Field id="s-qty" label="Cantidad real">
-            <Input id="s-qty" inputMode="decimal" className="font-mono" value={qty} onChange={(e) => setQty(e.target.value)} />
+            <Input id="s-qty" inputMode="decimal" className="tabular-nums" value={qty} onChange={(e) => setQty(e.target.value)} />
           </Field>
           <Field id="s-reason" label="Motivo">
             <Input id="s-reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={200} />

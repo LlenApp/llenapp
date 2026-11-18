@@ -129,13 +129,13 @@ function DriverOrders({ tenantId, registerId, shift }: { tenantId: string; regis
             <div className="flex items-start justify-between gap-2">
               <div>
                 <p className="font-medium">{o.contact_name}</p>
-                <p className="font-mono text-xs text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   #{String(o.number).padStart(4, '0')} · {o.slot?.name ?? ''}{o.delivery_date < today ? ' · atrasado' : ''}
                 </p>
               </div>
               <div className="text-right">
-                <p className="font-mono font-semibold">{formatUsd(o.total_usd)}</p>
-                {rate.data && <p className="font-mono text-xs text-muted-foreground">{formatVes(round2(o.total_usd * rate.data.rate_ves))}</p>}
+                <p className="font-semibold">{formatUsd(o.total_usd)}</p>
+                {rate.data && <p className="text-xs text-muted-foreground">{formatVes(round2(o.total_usd * rate.data.rate_ves))}</p>}
               </div>
             </div>
             <p className="mt-2 flex gap-1.5 text-sm"><MapPin className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />{o.address}{o.zone ? ` · ${o.zone.name}` : ''}</p>
@@ -162,12 +162,12 @@ function DriverOrders({ tenantId, registerId, shift }: { tenantId: string; regis
 
         {done.length > 0 && (
           <section className="pt-4">
-            <h2 className="mb-2 text-sm font-semibold">Entregados hoy</h2>
+            <h2 className="mb-2 text-base font-bold">Entregados hoy</h2>
             <ul className="divide-y rounded-lg border bg-card">
               {done.map((o) => (
                 <li key={o.id} className="flex justify-between px-4 py-2.5 text-sm">
                   <span>#{String(o.number).padStart(4, '0')} {o.contact_name}</span>
-                  <span className="font-mono">{formatUsd(o.total_usd)}</span>
+                  <span className="tabular-nums">{formatUsd(o.total_usd)}</span>
                 </li>
               ))}
             </ul>

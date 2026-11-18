@@ -96,13 +96,13 @@ export function OrderTrackPage() {
           {o.items.map((i, idx) => (
             <li key={idx} className="flex justify-between">
               <span>{formatQty(i.qty)} × {i.name}</span>
-              <span className="font-mono">{formatUsd(i.qty * i.unit_price_usd)}</span>
+              <span className="tabular-nums">{formatUsd(i.qty * i.unit_price_usd)}</span>
             </li>
           ))}
         </ul>
         <p className="mt-3 flex justify-between font-semibold">
           <span>Total aproximado</span>
-          <span className="font-mono">{formatUsd(o.total_usd)}</span>
+          <span className="tabular-nums">{formatUsd(o.total_usd)}</span>
         </p>
         <p className="mt-4 text-xs text-muted-foreground">
           Pedido hecho el {formatDateTime(o.created_at)}. Esta página se actualiza sola.

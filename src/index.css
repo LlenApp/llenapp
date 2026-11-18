@@ -1,66 +1,123 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/inter';
+@import '@fontsource-variable/plus-jakarta-sans';
 @import '@fontsource-variable/jetbrains-mono';
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * Design tokens. One accent color (petroleum green), amber only for warnings.
- * No gradients, no blurred shadows, 1px borders.
+ * Design tokens: "ERP Agualivery · Sistema de diseño v1.0".
+ * Code uses the token names, never raw values. Light is the default (PC,
+ * office); dark is for the plant and night use. One primary action color,
+ * module colors only identify (icon, chip, highlighted card), status
+ * colors always come with text or an icon. No gradients, no glass.
  */
 :root {
-  --background: #fafaf8; /* off-white */
-  --foreground: #16181a; /* near black */
-  --card: #ffffff;
-  --card-foreground: #16181a;
+  --background: #f3f5f9; /* --bg: app background */
+  --foreground: #0e1525; /* --text: titles */
+  --card: #ffffff; /* --surface: cards */
+  --card-foreground: #0e1525;
   --popover: #ffffff;
-  --popover-foreground: #16181a;
-  --primary: #0e5e4e; /* petroleum green */
+  --popover-foreground: #0e1525;
+  --secondary: #f7f8fb; /* --surface-2: rows, inputs */
+  --secondary-foreground: #0e1525;
+  --muted: #f7f8fb;
+  --muted-foreground: #4a5468; /* --text-2: secondary text */
+  --border: #e3e7ef;
+  --border-subtle: #eef1f6; /* row separators */
+  --input: #e3e7ef;
+  --skeleton: #e9edf3;
+
+  --primary: #2450e6; /* main action */
+  --primary-hover: #1a3bb0;
   --primary-foreground: #ffffff;
-  --secondary: #f1f1ee;
-  --secondary-foreground: #16181a;
-  --muted: #f1f1ee;
-  --muted-foreground: #62666b;
-  --accent: #eef4f2;
-  --accent-foreground: #0e5e4e;
-  --warning: #a9690f; /* amber */
+  --accent: #e8eeff; /* --primary-soft: selection */
+  --accent-foreground: #1d44c8;
+  --ring: #2450e6;
+  --focus: #a9bdff;
+
+  /* Status: success / pending / error / in progress */
+  --success: #1a7a44;
+  --success-muted: #e3f5ea;
+  --warning: #8a5200;
   --warning-foreground: #ffffff;
-  --warning-muted: #fbf3e6;
-  --destructive: #b42318;
+  --warning-muted: #fff1dc;
+  --destructive: #b42328;
   --destructive-foreground: #ffffff;
-  --border: #e3e3df;
-  --input: #d6d6d1;
-  --ring: #0e5e4e;
-  --radius: 0.375rem;
+  --destructive-muted: #fde7e7;
+  --info: #1d44c8;
+  --info-muted: #e8eeff;
+
+  /* Module colors (identify only) */
+  --mod-ventas: #2450e6;
+  --mod-ventas-soft: #e8eeff;
+  --mod-pedidos: #0e7c86;
+  --mod-pedidos-soft: #e0f4f1;
+  --mod-inventario: #6b4fd8;
+  --mod-inventario-soft: #efebff;
+  --mod-clientes: #be2f6e;
+  --mod-clientes-soft: #fce8f1;
+  --mod-caja: #3f4a5e;
+  --mod-caja-soft: #eceff4;
+
+  --shadow-e1: 0 1px 2px rgb(14 21 37 / 0.06), 0 1px 3px rgb(14 21 37 / 0.04);
+  --shadow-e2: 0 12px 32px rgb(14 21 37 / 0.12);
+  color-scheme: light;
 }
 
 .dark {
-  --background: #111314;
-  --foreground: #ececea;
-  --card: #17191b;
-  --card-foreground: #ececea;
-  --popover: #17191b;
-  --popover-foreground: #ececea;
-  --primary: #1fb58c; /* light green on dark backgrounds */
-  --primary-foreground: #0b1512;
-  --secondary: #1f2224;
-  --secondary-foreground: #ececea;
-  --muted: #1f2224;
-  --muted-foreground: #9a9ea3;
-  --accent: #16302a;
-  --accent-foreground: #1fb58c;
-  --warning: #e0a03f;
+  --background: #0b0d12;
+  --foreground: #f2f4f8;
+  --card: #14171f;
+  --card-foreground: #f2f4f8;
+  --popover: #14171f;
+  --popover-foreground: #f2f4f8;
+  --secondary: #1b1f29;
+  --secondary-foreground: #f2f4f8;
+  --muted: #1b1f29;
+  --muted-foreground: #a9b0bf;
+  --border: #262b36;
+  --border-subtle: #1f232d;
+  --input: #2c3240;
+  --skeleton: #1f2430;
+
+  --primary: #5b82ff;
+  --primary-hover: #7d9cff;
+  --primary-foreground: #0b0d12;
+  --accent: #1c2747;
+  --accent-foreground: #a9bdff;
+  --ring: #5b82ff;
+  --focus: #3a5bd0;
+
+  --success: #5fd08a;
+  --success-muted: #12291c;
+  --warning: #f2b45a;
   --warning-foreground: #1a1206;
-  --warning-muted: #2a2012;
-  --destructive: #f0645a;
+  --warning-muted: #2b2010;
+  --destructive: #ff7a7a;
   --destructive-foreground: #1a0806;
-  --border: #2a2d30;
-  --input: #34383b;
-  --ring: #1fb58c;
+  --destructive-muted: #2e1416;
+  --info: #8fa9ff;
+  --info-muted: #1c2747;
+
+  /* On dark, modules use their light tone over the surface. */
+  --mod-ventas: #8fa9ff;
+  --mod-ventas-soft: #1c2747;
+  --mod-pedidos: #5cc8c0;
+  --mod-pedidos-soft: #10302e;
+  --mod-inventario: #b3a2ff;
+  --mod-inventario-soft: #251f45;
+  --mod-clientes: #f28db7;
+  --mod-clientes-soft: #3a1a29;
+  --mod-caja: #b6bfcf;
+  --mod-caja-soft: #222733;
+
+  --shadow-e1: 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-e2: 0 12px 32px rgb(0 0 0 / 0.5);
+  color-scheme: dark;
 }
 
 @theme inline {
-  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'JetBrains Mono Variable', ui-monospace, 'Cascadia Mono', monospace;
 
   --color-background: var(--background);
@@ -70,6 +127,7 @@
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
@@ -77,18 +135,42 @@
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
+  --color-success: var(--success);
+  --color-success-muted: var(--success-muted);
   --color-warning: var(--warning);
   --color-warning-foreground: var(--warning-foreground);
   --color-warning-muted: var(--warning-muted);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-muted: var(--destructive-muted);
+  --color-info: var(--info);
+  --color-info-muted: var(--info-muted);
   --color-border: var(--border);
+  --color-border-subtle: var(--border-subtle);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-focus: var(--focus);
+  --color-skeleton: var(--skeleton);
 
-  --radius-sm: calc(var(--radius) - 2px);
-  --radius-md: var(--radius);
-  --radius-lg: calc(var(--radius) + 2px);
+  --color-mod-ventas: var(--mod-ventas);
+  --color-mod-ventas-soft: var(--mod-ventas-soft);
+  --color-mod-pedidos: var(--mod-pedidos);
+  --color-mod-pedidos-soft: var(--mod-pedidos-soft);
+  --color-mod-inventario: var(--mod-inventario);
+  --color-mod-inventario-soft: var(--mod-inventario-soft);
+  --color-mod-clientes: var(--mod-clientes);
+  --color-mod-clientes-soft: var(--mod-clientes-soft);
+  --color-mod-caja: var(--mod-caja);
+  --color-mod-caja-soft: var(--mod-caja-soft);
+
+  /* Radii: sm chips/cells, md buttons/inputs, lg cards, xl panels/sheets. */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+
+  --shadow-e1: var(--shadow-e1);
+  --shadow-e2: var(--shadow-e2);
 
   --animate-skeleton: skeleton 1.2s ease-in-out infinite;
   @keyframes skeleton {
@@ -102,7 +184,10 @@
     border-color: var(--color-border);
   }
   html {
-    font-feature-settings: 'cv11', 'ss01';
+    -webkit-text-size-adjust: 100%;
+  }
+  h1, h2, h3 {
+    letter-spacing: -0.01em;
   }
   body {
     background-color: var(--color-background);
@@ -117,7 +202,7 @@
     font-variant-numeric: tabular-nums;
   }
   :focus-visible {
-    outline: 2px solid var(--color-ring);
+    outline: 3px solid var(--color-focus);
     outline-offset: 2px;
   }
   /* Animations capped at 150ms. */

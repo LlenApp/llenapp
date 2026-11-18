@@ -104,7 +104,7 @@ export function PaymentPanel({
       <div className="flex items-center justify-between border-b px-4 py-3">
         <h2 className="font-semibold">Cobrar</h2>
         <Button variant="ghost" size="sm" onClick={onCancel}>
-          Volver <kbd className="font-mono text-xs text-muted-foreground">Esc</kbd>
+          Volver <kbd className="text-xs text-muted-foreground">Esc</kbd>
         </Button>
       </div>
 
@@ -113,7 +113,7 @@ export function PaymentPanel({
           {METHODS.map((m) => (
             <Button key={m.method} variant="outline" className="h-12 justify-between" onClick={() => addMethod(m.method)}>
               {m.label}
-              <kbd className="font-mono text-xs text-muted-foreground">{m.key}</kbd>
+              <kbd className="text-xs text-muted-foreground">{m.key}</kbd>
             </Button>
           ))}
         </div>
@@ -140,7 +140,7 @@ export function PaymentPanel({
                         aria-label={`Monto ${meta.label}`}
                         value={r.amount}
                         onChange={(e) => update(r.id, { amount: e.target.value })}
-                        className="h-10 pl-8 text-right font-mono text-base"
+                        className="h-10 pl-8 text-right text-base"
                       />
                     </div>
                     <Button
@@ -159,7 +159,7 @@ export function PaymentPanel({
                       aria-label="Referencia del pago móvil"
                       value={r.reference}
                       onChange={(e) => update(r.id, { reference: e.target.value.replace(/\D/g, '').slice(0, 20) })}
-                      className="mt-2 font-mono"
+                      className="mt-2"
                     />
                   )}
                 </li>
@@ -180,12 +180,12 @@ export function PaymentPanel({
                 inputMode="decimal"
                 value={changeUsdText ?? String(change.usd).replace('.', ',')}
                 onChange={(e) => setChangeUsdText(e.target.value)}
-                className="h-9 text-right font-mono"
+                className="h-9 text-right"
               />
             </div>
             <p className="mt-2 flex justify-between text-sm">
               <span className="text-muted-foreground">En bolívares</span>
-              <span className="font-mono">{formatVes(change.ves)}</span>
+              <span className="tabular-nums">{formatVes(change.ves)}</span>
             </p>
           </div>
         )}
@@ -194,11 +194,11 @@ export function PaymentPanel({
       <div className="space-y-3 border-t bg-card p-4">
         <div className="flex items-baseline justify-between">
           <span className="text-sm text-muted-foreground">Total</span>
-          <span className="font-mono text-2xl font-semibold">{formatUsd(totalUsd)}</span>
+          <span className="text-2xl font-semibold">{formatUsd(totalUsd)}</span>
         </div>
         <div className="flex items-baseline justify-between text-sm">
-          <span className="font-mono text-muted-foreground">Tasa {formatRate(rate)}</span>
-          <span className="font-mono">{formatVes(round2(totalUsd * rate))}</span>
+          <span className="text-muted-foreground">Tasa {formatRate(rate)}</span>
+          <span className="tabular-nums">{formatVes(round2(totalUsd * rate))}</span>
         </div>
         {(error || problems.length > 0) && (
           <p role="alert" className={cn('text-sm', error ? 'text-destructive' : 'text-muted-foreground')}>
@@ -208,7 +208,7 @@ export function PaymentPanel({
         <Button size="pos" className="h-14 w-full" disabled={!canConfirm} onClick={confirm}>
           {busy && <Loader2 className="animate-spin" aria-hidden />}
           Confirmar venta
-          <kbd className="font-mono text-xs opacity-70">Enter</kbd>
+          <kbd className="text-xs opacity-70">Enter</kbd>
         </Button>
       </div>
     </div>

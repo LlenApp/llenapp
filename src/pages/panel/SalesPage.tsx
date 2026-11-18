@@ -63,7 +63,7 @@ export function SalesPage() {
           value={day}
           max={todayInCaracas()}
           onChange={(e) => e.target.value && setDay(e.target.value)}
-          className="w-auto font-mono"
+          className="w-auto"
         />
       </div>
 
@@ -84,14 +84,14 @@ export function SalesPage() {
           {sales.data?.map((s) => (
             <li key={s.id}>
               <Link to={`/panel/ventas/${s.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-secondary">
-                <span className="font-mono text-sm text-muted-foreground">{noteNumber(Number(s.number))}</span>
+                <span className="text-sm text-muted-foreground">{noteNumber(Number(s.number))}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm">{s.seller || 'Vendedor'}</span>
-                  <span className="font-mono text-xs text-muted-foreground">{formatTime(s.created_at)}</span>
+                  <span className="text-xs text-muted-foreground">{formatTime(s.created_at)}</span>
                 </span>
                 {s.stock_warning && s.status === 'completed' && <Badge variant="warning">Revisar</Badge>}
                 {s.status === 'voided' && <Badge variant="outline">Anulada</Badge>}
-                <span className={s.status === 'voided' ? 'font-mono text-muted-foreground line-through' : 'font-mono'}>
+                <span className={s.status === 'voided' ? 'text-muted-foreground line-through' : 'tabular-nums'}>
                   {formatUsd(Number(s.total_usd))}
                 </span>
               </Link>
@@ -110,7 +110,7 @@ function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-lg border bg-card px-3 py-2.5">
       <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="truncate font-mono text-base font-semibold">{value}</p>
+      <p className="truncate text-base font-semibold">{value}</p>
     </div>
   )
 }

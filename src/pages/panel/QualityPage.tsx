@@ -63,7 +63,7 @@ export function QualityPage() {
         <section className="space-y-3">
           <CheckForm tenantId={tenantId} />
           <div className="rounded-lg border bg-card">
-            <h2 className="border-b px-4 py-3 text-sm font-semibold">Últimos controles</h2>
+            <h2 className="border-b px-4 py-3 text-base font-bold">Últimos controles</h2>
             <ul className="divide-y">
               {checks.isPending && <li className="px-4 py-3"><Skeleton className="h-10" /></li>}
               {checks.data?.map((c) => {
@@ -81,7 +81,7 @@ export function QualityPage() {
                       <span className="font-medium">{c.point}</span>
                       {alerts.length ? <Badge variant="warning">{alerts.join(' · ')}</Badge> : <Badge variant="success">Bien</Badge>}
                     </div>
-                    <p className="font-mono text-xs text-muted-foreground">
+                    <p className="text-xs text-muted-foreground">
                       {[tds !== null && `TDS ${dec(tds)} ppm`, ph !== null && `pH ${dec(ph)}`, cl !== null && `Cloro ${dec(cl)} ppm`].filter(Boolean).join(' · ')}
                     </p>
                     <p className="text-xs text-muted-foreground">{formatDateTime(c.created_at)}{c.notes ? ` · ${c.notes}` : ''}</p>
@@ -98,7 +98,7 @@ export function QualityPage() {
 
         <section className="space-y-3">
           <div className="rounded-lg border bg-card">
-            <h2 className="border-b px-4 py-3 text-sm font-semibold">Mantenimiento</h2>
+            <h2 className="border-b px-4 py-3 text-base font-bold">Mantenimiento</h2>
             <ErrorText>{done.isError ? toSpanishError(done.error) : null}</ErrorText>
             <ul className="divide-y">
               {tasks.isPending && <li className="px-4 py-3"><Skeleton className="h-10" /></li>}
@@ -167,14 +167,14 @@ function CheckForm({ tenantId }: { tenantId: string }) {
 
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-3 rounded-lg border bg-card p-4">
-      <h2 className="text-sm font-semibold">Registrar control</h2>
+      <h2 className="text-base font-bold">Registrar control</h2>
       <Field id="q-point" label="Punto de muestra">
         <Input id="q-point" value={f.point} onChange={(e) => setF({ ...f, point: e.target.value })} maxLength={60} />
       </Field>
       <div className="grid grid-cols-3 gap-2">
-        <Field id="q-tds" label="TDS (ppm)"><Input id="q-tds" inputMode="decimal" className="font-mono" value={f.tds} onChange={(e) => setF({ ...f, tds: e.target.value })} /></Field>
-        <Field id="q-ph" label="pH"><Input id="q-ph" inputMode="decimal" className="font-mono" value={f.ph} onChange={(e) => setF({ ...f, ph: e.target.value })} /></Field>
-        <Field id="q-cl" label="Cloro (ppm)"><Input id="q-cl" inputMode="decimal" className="font-mono" value={f.cl} onChange={(e) => setF({ ...f, cl: e.target.value })} /></Field>
+        <Field id="q-tds" label="TDS (ppm)"><Input id="q-tds" inputMode="decimal" className="tabular-nums" value={f.tds} onChange={(e) => setF({ ...f, tds: e.target.value })} /></Field>
+        <Field id="q-ph" label="pH"><Input id="q-ph" inputMode="decimal" className="tabular-nums" value={f.ph} onChange={(e) => setF({ ...f, ph: e.target.value })} /></Field>
+        <Field id="q-cl" label="Cloro (ppm)"><Input id="q-cl" inputMode="decimal" className="tabular-nums" value={f.cl} onChange={(e) => setF({ ...f, cl: e.target.value })} /></Field>
       </div>
       <Field id="q-notes" label="Nota (opcional)">
         <Input id="q-notes" value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} maxLength={300} />
@@ -204,11 +204,11 @@ function AddTask({ tenantId }: { tenantId: string }) {
 
   return (
     <form className="space-y-2 rounded-lg border bg-card p-4" onSubmit={(e) => { e.preventDefault(); if (valid) save.mutate() }}>
-      <h2 className="text-sm font-semibold">Nueva tarea</h2>
+      <h2 className="text-base font-bold">Nueva tarea</h2>
       <div className="grid gap-2 sm:grid-cols-[1fr_1fr_6rem]">
         <Input aria-label="Equipo" placeholder="Equipo" value={f.equipment} onChange={(e) => setF({ ...f, equipment: e.target.value })} maxLength={60} />
         <Input aria-label="Tarea" placeholder="Qué hacer" value={f.task} onChange={(e) => setF({ ...f, task: e.target.value })} maxLength={120} />
-        <Input aria-label="Cada cuántos días" placeholder="Días" inputMode="numeric" className="font-mono" value={f.days} onChange={(e) => setF({ ...f, days: e.target.value.replace(/\D/g, '') })} />
+        <Input aria-label="Cada cuántos días" placeholder="Días" inputMode="numeric" className="tabular-nums" value={f.days} onChange={(e) => setF({ ...f, days: e.target.value.replace(/\D/g, '') })} />
       </div>
       <ErrorText>{save.isError ? toSpanishError(save.error) : null}</ErrorText>
       <Button type="submit" variant="outline" size="sm" disabled={!valid || save.isPending}><Plus aria-hidden /> Agregar</Button>

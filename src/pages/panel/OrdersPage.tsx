@@ -116,11 +116,11 @@ export function OrdersPage() {
       </div>
 
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <div className="flex max-w-full gap-1 overflow-x-auto [scrollbar-width:none] rounded-md border bg-card p-0.5" role="tablist">
+        <div className="flex max-w-full gap-1 overflow-x-auto [scrollbar-width:none] rounded-md bg-input/60 p-1" role="tablist">
           {TABS.map((t) => (
             <button key={t.key} role="tab" aria-selected={!q && tab === t.key} onClick={() => { setTab(t.key); setSearch('') }}
-              className={cn('h-8 shrink-0 rounded px-3 text-sm', !q && tab === t.key ? 'bg-accent font-medium text-accent-foreground' : 'text-muted-foreground')}>
-              {t.label} <span className={cn('font-mono text-xs', t.key === 'review' && counts.review > 0 && 'text-warning')}>{counts[t.key]}</span>
+              className={cn('h-9 shrink-0 rounded-sm px-3.5 text-[13px]', !q && tab === t.key ? 'bg-card font-bold text-foreground shadow-e1' : 'font-semibold text-muted-foreground hover:text-foreground')}>
+              {t.label} <span className={cn('text-xs', t.key === 'review' && counts.review > 0 && 'text-warning')}>{counts[t.key]}</span>
             </button>
           ))}
         </div>
@@ -137,7 +137,7 @@ export function OrdersPage() {
               <Link to={`/panel/pedidos/${o.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-secondary">
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">
-                    <span className="font-mono text-xs text-muted-foreground">#{pad(o.number)}</span> {o.contact_name}
+                    <span className="text-xs text-muted-foreground">#{pad(o.number)}</span> {o.contact_name}
                   </p>
                   <p className="truncate text-xs text-muted-foreground">
                     {formatDate(o.delivery_date)}{o.slot ? ` · ${o.slot.name}` : ''}{o.zone ? ` · ${o.zone.name}` : ''}
@@ -152,7 +152,7 @@ export function OrdersPage() {
                   <StatusBadge status={o.status} />
                   {o.status !== 'cancelled' && <PaymentBadge status={o.payment} />}
                 </div>
-                <span className="w-20 text-right font-mono text-sm">{formatUsd(o.total_usd)}</span>
+                <span className="w-20 text-right text-sm">{formatUsd(o.total_usd)}</span>
               </Link>
             </li>
           ))}
@@ -283,7 +283,7 @@ export function OrderDetailPage() {
 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">Pedido <span className="font-mono">#{pad(o.number)}</span></h1>
+          <h1 className="text-2xl leading-8 font-extrabold tracking-tight md:text-[28px] md:leading-9">Pedido <span className="tabular-nums">#{pad(o.number)}</span></h1>
           <p className="text-sm text-muted-foreground">
             Para el {formatDate(o.delivery_date)}{o.slot ? ` · turno ${o.slot.name.toLowerCase()}` : ''}{o.channel === 'web' ? ' · hecho en la web' : ' · tomado por teléfono'}
           </p>
@@ -302,13 +302,13 @@ export function OrderDetailPage() {
           <section className="rounded-lg border bg-card p-4">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <h2 className="text-xs font-medium uppercase text-muted-foreground">Cliente</h2>
+                <h2 className="text-xs font-bold tracking-[0.06em] uppercase text-muted-foreground">Cliente</h2>
                 {hasModule('customers') ? (
                   <Link to={`/panel/clientes/${o.customer_id}`} className="font-medium underline-offset-2 hover:underline">{o.contact_name}</Link>
                 ) : (
                   <p className="font-medium">{o.contact_name}</p>
                 )}
-                <p className="font-mono text-sm">{formatPhone(o.phone)}</p>
+                <p className="text-sm">{formatPhone(o.phone)}</p>
                 <p className="mt-1 text-sm">{o.address}{o.zone ? ` · ${o.zone.name}` : ''}</p>
                 {o.notes && <p className="mt-1 text-sm text-muted-foreground">Nota: {o.notes}</p>}
                 {o.payment_hint && <p className="mt-1 text-xs text-muted-foreground">Dijo que paga con {PAYMENT_LABELS[o.payment_hint]}</p>}
@@ -326,15 +326,15 @@ export function OrderDetailPage() {
               {o.order_items.map((i) => (
                 <li key={i.id} className="flex justify-between px-4 py-2.5">
                   <span>{formatQty(i.qty)} × {i.product_name}</span>
-                  <span className="font-mono">{formatUsd(round2(i.qty * i.unit_price_usd))}</span>
+                  <span className="tabular-nums">{formatUsd(round2(i.qty * i.unit_price_usd))}</span>
                 </li>
               ))}
             </ul>
             <div className="flex items-baseline justify-between border-t px-4 py-3">
               <span className="font-medium">Total</span>
               <span className="text-right">
-                <span className="block font-mono text-lg font-semibold">{formatUsd(o.total_usd)}</span>
-                {totalVes !== null && o.status !== 'delivered' && <span className="block font-mono text-xs text-muted-foreground">{formatVes(totalVes)} a la tasa de hoy</span>}
+                <span className="block text-lg font-semibold">{formatUsd(o.total_usd)}</span>
+                {totalVes !== null && o.status !== 'delivered' && <span className="block text-xs text-muted-foreground">{formatVes(totalVes)} a la tasa de hoy</span>}
               </span>
             </div>
           </section>
@@ -347,7 +347,7 @@ export function OrderDetailPage() {
           {/* Actions */}
           {isOpen && (
             <section className="space-y-3 rounded-lg border bg-card p-4">
-              <h2 className="text-sm font-semibold">Qué hacer</h2>
+              <h2 className="text-base font-bold">Qué hacer</h2>
               {o.status !== 'dispatched' && (
                 <Select aria-label="Repartidor" value={o.driver_id ?? ''}
                   onChange={(e) => e.target.value && move.mutate({ status: 'confirmed', driver: e.target.value })}>
@@ -405,13 +405,13 @@ export function OrderDetailPage() {
 
           {/* Timeline */}
           <section className="rounded-lg border bg-card p-4">
-            <h2 className="mb-3 text-sm font-semibold">Historial</h2>
+            <h2 className="mb-3 text-base font-bold">Historial</h2>
             <ol className="space-y-2.5">
               {timeline.map((t) => (
                 <li key={t.label} className="flex gap-3 text-sm">
                   <span className={cn('mt-1.5 size-2 shrink-0 rounded-full', t.at ? 'bg-primary' : 'border')} aria-hidden />
                   <span className={cn('min-w-0 flex-1', !t.at && 'text-muted-foreground')}>{t.label}</span>
-                  <span className="shrink-0 font-mono text-xs text-muted-foreground">{t.at ? formatDateTime(t.at) : '—'}</span>
+                  <span className="shrink-0 text-xs text-muted-foreground">{t.at ? formatDateTime(t.at) : '—'}</span>
                 </li>
               ))}
             </ol>
@@ -455,7 +455,7 @@ function PaymentReports({ orderId, tenantId, reports, onChanged }: { orderId: st
 
   return (
     <section className="rounded-lg border bg-card">
-      <h2 className="border-b px-4 py-3 text-sm font-semibold">Pagos enviados por el cliente</h2>
+      <h2 className="border-b px-4 py-3 text-base font-bold">Pagos enviados por el cliente</h2>
       {reports.length === 0 ? (
         <p className="px-4 py-4 text-sm text-muted-foreground">
           Todavía no envió ningún pago. Si paga al recibir, se cobra al entregar.
@@ -467,7 +467,7 @@ function PaymentReports({ orderId, tenantId, reports, onChanged }: { orderId: st
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="text-sm">
                   <p className="font-medium">
-                    {PAYMENT_LABELS[r.method] ?? r.method} · <span className="font-mono">{r.currency === 'USD' ? formatUsd(r.amount) : formatVes(r.amount)}</span>
+                    {PAYMENT_LABELS[r.method] ?? r.method} · <span className="tabular-nums">{r.currency === 'USD' ? formatUsd(r.amount) : formatVes(r.amount)}</span>
                   </p>
                   <p className="text-xs text-muted-foreground">
                     {r.reference ? <>Ref. <span className="font-mono">{r.reference}</span> · </> : 'Sin referencia · '}

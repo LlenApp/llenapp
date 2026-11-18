@@ -88,9 +88,9 @@ export function ReportsPage() {
           </Button>
         ))}
         <div className="flex items-center gap-1">
-          <Input type="date" aria-label="Desde" value={range.from} max={range.to} onChange={(e) => e.target.value && setRange((v) => ({ ...v, from: e.target.value }))} className="h-8 w-auto font-mono" />
+          <Input type="date" aria-label="Desde" value={range.from} max={range.to} onChange={(e) => e.target.value && setRange((v) => ({ ...v, from: e.target.value }))} className="h-8 w-auto" />
           <span className="text-muted-foreground">–</span>
-          <Input type="date" aria-label="Hasta" value={range.to} min={range.from} max={today} onChange={(e) => e.target.value && setRange((v) => ({ ...v, to: e.target.value }))} className="h-8 w-auto font-mono" />
+          <Input type="date" aria-label="Hasta" value={range.to} min={range.from} max={today} onChange={(e) => e.target.value && setRange((v) => ({ ...v, to: e.target.value }))} className="h-8 w-auto" />
         </div>
       </div>
 
@@ -105,7 +105,7 @@ export function ReportsPage() {
         ].map((t) => (
           <div key={t.label} className="rounded-lg border bg-card px-3 py-3">
             <p className="text-xs text-muted-foreground">{t.label}</p>
-            {t.value === null ? <Skeleton className="mt-1 h-6 w-20" /> : <p className="mt-0.5 truncate font-mono text-lg font-semibold">{t.value}</p>}
+            {t.value === null ? <Skeleton className="mt-1 h-6 w-20" /> : <p className="mt-0.5 truncate text-lg font-semibold">{t.value}</p>}
             {t.sub && <p className="text-xs text-muted-foreground">{t.sub}</p>}
           </div>
         ))}
@@ -151,7 +151,7 @@ function Table({ title, head, rows, onCsv }: { title: string; head: string[]; ro
   return (
     <section className="rounded-lg border bg-card">
       <div className="flex items-center justify-between border-b px-4 py-2">
-        <h2 className="text-sm font-semibold">{title}</h2>
+        <h2 className="text-base font-bold">{title}</h2>
         <Button variant="ghost" size="sm" onClick={onCsv} disabled={rows.length === 0} title="Descargar para Excel">
           <Download aria-hidden /> CSV
         </Button>
@@ -173,7 +173,7 @@ function Table({ title, head, rows, onCsv }: { title: string; head: string[]; ro
             {rows.map((row, i) => (
               <tr key={i}>
                 {row.map((c, j) => (
-                  <td key={j} className={cn('px-4 py-2', j === 0 ? 'text-left' : 'text-right font-mono')}>
+                  <td key={j} className={cn('px-4 py-2', j === 0 ? 'text-left' : 'text-right')}>
                     {c}
                   </td>
                 ))}

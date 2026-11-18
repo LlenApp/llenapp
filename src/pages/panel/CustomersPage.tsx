@@ -119,11 +119,11 @@ export function CustomersPage() {
         <Button onClick={() => setAdding(true)}><Plus aria-hidden /> Cliente</Button>
       </div>
 
-      <div className="mb-4 flex max-w-full gap-1 overflow-x-auto [scrollbar-width:none] rounded-md border bg-card p-0.5 sm:inline-flex" role="tablist">
+      <div className="mb-4 flex max-w-full gap-1 overflow-x-auto [scrollbar-width:none] rounded-md bg-input/60 p-1 sm:inline-flex" role="tablist">
         {TABS.map((t) => (
           <button key={t.key} role="tab" aria-selected={tab === t.key} onClick={() => setTab(t.key)}
-            className={cn('h-8 shrink-0 rounded px-3 text-sm', tab === t.key ? 'bg-accent font-medium text-accent-foreground' : 'text-muted-foreground')}>
-            {t.label}{t.key === 'hoy' && due.data ? <span className="font-mono text-xs"> {due.data.length}</span> : null}
+            className={cn('h-9 shrink-0 rounded-sm px-3.5 text-[13px]', tab === t.key ? 'bg-card font-bold text-foreground shadow-e1' : 'font-semibold text-muted-foreground hover:text-foreground')}>
+            {t.label}{t.key === 'hoy' && due.data ? <span className="text-xs"> {due.data.length}</span> : null}
           </button>
         ))}
       </div>
@@ -225,13 +225,13 @@ function CustomerBase({ tenantId }: { tenantId: string }) {
                     {c.open_orders > 0 && <Badge variant="secondary">pedido en curso</Badge>}
                   </p>
                   <p className="truncate text-xs text-muted-foreground">
-                    <span className="font-mono">{formatPhone(c.phone)}</span>
+                    <span className="tabular-nums">{formatPhone(c.phone)}</span>
                     {zoneName(c.zone_id) ? ` · ${zoneName(c.zone_id)}` : ''}
                     <span className="md:hidden"> · {c.orders_count} ped. · {agoText(daysSince(c.last_activity))}</span>
                   </p>
                 </div>
-                <span className="hidden text-right font-mono text-sm md:block">{c.orders_count}</span>
-                <span className="text-right font-mono text-sm">{formatUsd(c.total_usd)}</span>
+                <span className="hidden text-right text-sm md:block">{c.orders_count}</span>
+                <span className="text-right text-sm">{formatUsd(c.total_usd)}</span>
                 <span className="hidden text-right text-xs text-muted-foreground md:block">{agoText(daysSince(c.last_activity))}</span>
               </Link>
             </li>
@@ -249,9 +249,9 @@ function CustomerBase({ tenantId }: { tenantId: string }) {
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg border bg-card px-3 py-2">
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="font-mono text-lg font-semibold">{value}</p>
+    <div className="rounded-lg border bg-card px-4 py-3">
+      <p className="text-xs font-semibold text-muted-foreground">{label}</p>
+      <p className="mt-1 text-2xl font-bold tabular-nums">{value}</p>
     </div>
   )
 }
@@ -277,10 +277,10 @@ function NotBuying({ tenantId }: { tenantId: string }) {
     <>
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <span className="text-sm text-muted-foreground">No compran hace más de</span>
-        <div className="inline-flex rounded-md border bg-card p-0.5">
+        <div className="inline-flex rounded-md bg-input/60 p-1">
           {RANGES.map((d) => (
             <button key={d} onClick={() => setDays(d)} aria-pressed={days === d}
-              className={cn('h-8 rounded px-3 font-mono text-sm', days === d ? 'bg-accent font-medium text-accent-foreground' : 'text-muted-foreground')}>
+              className={cn('h-9 rounded-sm px-3.5 text-[13px] tabular-nums', days === d ? 'bg-card font-bold text-foreground shadow-e1' : 'font-semibold text-muted-foreground hover:text-foreground')}>
               {d}
             </button>
           ))}
@@ -302,7 +302,7 @@ function NotBuying({ tenantId }: { tenantId: string }) {
               <Link to={`/panel/clientes/${c.id}`} className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium">{c.name}</p>
                 <p className="truncate text-xs text-muted-foreground">
-                  <span className="font-mono">{formatPhone(c.phone)}</span>
+                  <span className="tabular-nums">{formatPhone(c.phone)}</span>
                   {' · '}{c.idle === null ? 'nunca ha comprado' : `última compra ${agoText(c.idle)}`}
                   {c.remindedDays !== null ? ` · recordado ${agoText(c.remindedDays)}` : ''}
                 </p>
@@ -339,7 +339,7 @@ function DueToday({ tenantId }: { tenantId: string }) {
               <Link to={`/panel/clientes/${c.id}`} className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium">{c.name}</p>
                 <p className="truncate text-xs text-muted-foreground">
-                  <span className="font-mono">{formatPhone(c.phone)}</span> · último pedido {formatDate(c.last_order_at.slice(0, 10))} · recarga cada {c.days} días
+                  <span className="tabular-nums">{formatPhone(c.phone)}</span> · último pedido {formatDate(c.last_order_at.slice(0, 10))} · recarga cada {c.days} días
                   {c.bottles_held > 0 ? ` · tiene ${c.bottles_held} botellón(es) nuestros` : ''}
                 </p>
               </Link>
@@ -420,8 +420,8 @@ export function CustomerDetailPage() {
 
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-xl font-semibold tracking-tight">{c.name}</h1>
-          <p className="font-mono text-sm">{formatPhone(c.phone)}</p>
+          <h1 className="text-2xl leading-8 font-extrabold tracking-tight md:text-[28px] md:leading-9">{c.name}</h1>
+          <p className="text-sm">{formatPhone(c.phone)}</p>
           <p className="text-sm text-muted-foreground">{[c.address, zoneName].filter(Boolean).join(' · ') || 'Sin dirección'}</p>
           {c.notes && <p className="mt-1 text-sm">Nota: {c.notes}</p>}
         </div>
@@ -447,16 +447,16 @@ export function CustomerDetailPage() {
       <div className="grid gap-4 lg:grid-cols-2">
         {hasModule('delivery') && (
           <section className="rounded-lg border bg-card">
-            <h2 className="border-b px-4 py-3 text-sm font-semibold">Pedidos</h2>
+            <h2 className="border-b px-4 py-3 text-base font-bold">Pedidos</h2>
             <ul className="divide-y">
               {orders.map((o) => (
                 <li key={o.id}>
                   <Link to={`/panel/pedidos/${o.id}`} className="flex items-center gap-2 px-4 py-2.5 text-sm hover:bg-secondary">
-                    <span className="font-mono text-xs text-muted-foreground">#{String(o.number).padStart(4, '0')}</span>
+                    <span className="text-xs text-muted-foreground">#{String(o.number).padStart(4, '0')}</span>
                     <span className="flex-1 text-xs text-muted-foreground">{formatDate(o.delivery_date)}</span>
                     <StatusBadge status={o.status} />
                     {o.status !== 'cancelled' && o.status !== 'delivered' && <PaymentBadge status={o.payment_status} />}
-                    <span className="w-16 text-right font-mono">{formatUsd(o.total_usd)}</span>
+                    <span className="w-16 text-right">{formatUsd(o.total_usd)}</span>
                   </Link>
                 </li>
               ))}
@@ -465,15 +465,15 @@ export function CustomerDetailPage() {
           </section>
         )}
         <section className="rounded-lg border bg-card">
-          <h2 className="border-b px-4 py-3 text-sm font-semibold">Compras (planta y delivery)</h2>
+          <h2 className="border-b px-4 py-3 text-base font-bold">Compras (planta y delivery)</h2>
           <ul className="divide-y">
             {sales.map((s) => (
               <li key={s.id}>
                 <Link to={`/panel/ventas/${s.id}`} className="flex items-center gap-2 px-4 py-2.5 text-sm hover:bg-secondary">
-                  <span className="font-mono text-xs text-muted-foreground">N° {String(s.number).padStart(6, '0')}</span>
+                  <span className="text-xs text-muted-foreground">N° {String(s.number).padStart(6, '0')}</span>
                   <span className="flex-1 text-xs text-muted-foreground">{formatDateTime(s.created_at)}</span>
                   {s.status !== 'completed' && <Badge variant="outline">Anulada</Badge>}
-                  <span className={cn('w-16 text-right font-mono', s.status !== 'completed' && 'text-muted-foreground line-through')}>{formatUsd(s.total_usd)}</span>
+                  <span className={cn('w-16 text-right', s.status !== 'completed' && 'text-muted-foreground line-through')}>{formatUsd(s.total_usd)}</span>
                 </Link>
               </li>
             ))}
@@ -536,7 +536,7 @@ function AddCustomerDialog({ tenantId, onClose }: { tenantId: string; onClose: (
         <form onSubmit={onSubmit} noValidate className="space-y-3">
           <div className="grid gap-3 sm:grid-cols-2">
             <Field id="nc-name" label="Nombre"><Input id="nc-name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} maxLength={80} autoFocus /></Field>
-            <Field id="nc-phone" label="Celular"><Input id="nc-phone" inputMode="tel" className="font-mono" placeholder="0412 123 4567" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} maxLength={20} /></Field>
+            <Field id="nc-phone" label="Celular"><Input id="nc-phone" inputMode="tel" className="tabular-nums" placeholder="0412 123 4567" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} maxLength={20} /></Field>
           </div>
           <Field id="nc-address" label="Dirección"><Input id="nc-address" value={f.address} onChange={(e) => setF({ ...f, address: e.target.value })} maxLength={200} /></Field>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -615,7 +615,7 @@ function EditCustomerDialog({
         <DialogHeader>
           <DialogTitle>{customer.name}</DialogTitle>
           <DialogDescription>
-            <span className="font-mono">{formatPhone(customer.phone)}</span> · tiene {customer.bottles_held} botellón(es) nuestros
+            <span className="tabular-nums">{formatPhone(customer.phone)}</span> · tiene {customer.bottles_held} botellón(es) nuestros
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={onSubmit} noValidate className="space-y-3">
@@ -629,7 +629,7 @@ function EditCustomerDialog({
               </Select>
             </Field>
             <Field id="cu-days" label="Recordar cada (días)" hint="Vacío = lo de la empresa">
-              <Input id="cu-days" inputMode="numeric" className="font-mono" value={f.days} onChange={(e) => setF({ ...f, days: e.target.value.replace(/\D/g, '') })} />
+              <Input id="cu-days" inputMode="numeric" className="tabular-nums" value={f.days} onChange={(e) => setF({ ...f, days: e.target.value.replace(/\D/g, '') })} />
             </Field>
           </div>
           <Field id="cu-notes" label="Nota"><Input id="cu-notes" value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} maxLength={300} /></Field>

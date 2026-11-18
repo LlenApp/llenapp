@@ -359,13 +359,13 @@ function SaleScreen({
                   <span className="flex items-start justify-between gap-2">
                     <span className="text-sm leading-tight font-medium">{p.name}</span>
                     {p.shortcut && (
-                      <kbd className="rounded border bg-background px-1 font-mono text-[11px] text-muted-foreground">
+                      <kbd className="rounded border bg-background px-1 text-[11px] text-muted-foreground">
                         F{p.shortcut}
                       </kbd>
                     )}
                   </span>
                   <span className="flex items-end justify-between">
-                    <span className="font-mono text-base font-semibold">{formatUsd(p.price_usd)}</span>
+                    <span className="text-base font-semibold">{formatUsd(p.price_usd)}</span>
                     {p.stock_mode === 'units' && (
                       <span className={cn('text-xs', low ? 'text-warning' : 'text-muted-foreground')}>
                         {formatQty(p.stock_qty - inCart)} {p.unit_label}
@@ -373,7 +373,7 @@ function SaleScreen({
                     )}
                   </span>
                   {inCart > 0 && (
-                    <span className="absolute -top-2 -right-2 flex size-6 items-center justify-center rounded-full bg-primary font-mono text-xs text-primary-foreground">
+                    <span className="absolute -top-2 -right-2 flex size-6 items-center justify-center rounded-full bg-primary text-xs text-primary-foreground">
                       {formatQty(inCart)}
                     </span>
                   )}
@@ -407,16 +407,16 @@ function SaleScreen({
                       <li key={l.product.id} className="flex items-center gap-2 px-4 py-2.5">
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-medium">{l.product.name}</p>
-                          <p className="font-mono text-xs text-muted-foreground">{formatUsd(l.product.price_usd)} c/u</p>
+                          <p className="text-xs text-muted-foreground">{formatUsd(l.product.price_usd)} c/u</p>
                         </div>
                         <Button variant="outline" size="icon-sm" aria-label="Uno menos" onClick={() => add(l.product, -1)}>
                           <Minus />
                         </Button>
-                        <span className="w-8 text-center font-mono">{formatQty(l.qty)}</span>
+                        <span className="w-8 text-center">{formatQty(l.qty)}</span>
                         <Button variant="outline" size="icon-sm" aria-label="Uno más" onClick={() => add(l.product, 1)}>
                           <Plus />
                         </Button>
-                        <span className="w-16 text-right font-mono text-sm">{formatUsd(round2(l.product.price_usd * l.qty))}</span>
+                        <span className="w-16 text-right text-sm">{formatUsd(round2(l.product.price_usd * l.qty))}</span>
                       </li>
                     ))}
                   </ul>
@@ -426,15 +426,15 @@ function SaleScreen({
               <div className="space-y-3 border-t bg-card p-4">
                 <div className="flex items-baseline justify-between">
                   <span className="text-sm text-muted-foreground">Total</span>
-                  <span className="font-mono text-3xl font-semibold" aria-live="polite">
+                  <span className="text-3xl font-semibold" aria-live="polite">
                     {formatUsd(totalUsd)}
                   </span>
                 </div>
                 <div className="flex items-baseline justify-between text-sm">
-                  <span className="font-mono text-muted-foreground">
+                  <span className="text-muted-foreground">
                     {rate.data ? `Tasa ${formatRate(rate.data.rate_ves)}` : 'Sin tasa'}
                   </span>
-                  <span className="font-mono">{rate.data ? formatVes(round2(totalUsd * rate.data.rate_ves)) : '—'}</span>
+                  <span className="tabular-nums">{rate.data ? formatVes(round2(totalUsd * rate.data.rate_ves)) : '—'}</span>
                 </div>
                 <div className="flex gap-2">
                   <Button
@@ -457,7 +457,7 @@ function SaleScreen({
                     }}
                   >
                     Cobrar
-                    <kbd className="font-mono text-xs opacity-70">Enter</kbd>
+                    <kbd className="text-xs opacity-70">Enter</kbd>
                   </Button>
                 </div>
               </div>

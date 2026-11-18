@@ -122,7 +122,7 @@ export function OnboardingWizard({ onClose, onDone }: { onClose: () => void; onD
                 <Input id="ob-rif" className="font-mono" value={company.tax_id} onChange={(e) => setCompany((c) => ({ ...c, tax_id: e.target.value }))} />
               </Field>
               <Field id="ob-phone" label="Teléfono (opcional)" error={errors.phone}>
-                <Input id="ob-phone" inputMode="tel" className="font-mono" value={company.phone} onChange={(e) => setCompany((c) => ({ ...c, phone: e.target.value }))} />
+                <Input id="ob-phone" inputMode="tel" className="tabular-nums" value={company.phone} onChange={(e) => setCompany((c) => ({ ...c, phone: e.target.value }))} />
               </Field>
             </div>
             <Field id="ob-legal" label="Razón social (opcional)">
@@ -180,7 +180,7 @@ export function OnboardingWizard({ onClose, onDone }: { onClose: () => void; onD
         {step === 3 && (
           <div className="space-y-3">
             <p className="text-sm">Empresa creada. Envía estos datos al dueño (la contraseña, por otro medio):</p>
-            <pre className="rounded-md border bg-secondary/40 p-3 font-mono text-xs whitespace-pre-wrap">{summary}</pre>
+            <pre className="rounded-md border bg-secondary/40 p-3 text-xs whitespace-pre-wrap">{summary}</pre>
             <Button variant="outline" onClick={() => navigator.clipboard.writeText(summary).then(() => setCopied(true))}>
               <Copy aria-hidden /> {copied ? 'Copiado' : 'Copiar mensaje'}
             </Button>

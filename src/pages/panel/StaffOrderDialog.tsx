@@ -88,7 +88,7 @@ export function StaffOrderDialog({ tenantId, onClose }: { tenantId: string; onCl
         <form onSubmit={onSubmit} noValidate className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2">
             <Field id="so-phone" label="Celular" error={errors.phone}>
-              <Input id="so-phone" inputMode="tel" className="font-mono" placeholder="0412 123 4567" value={f.phone} onChange={(e) => set('phone', e.target.value)} />
+              <Input id="so-phone" inputMode="tel" className="tabular-nums" placeholder="0412 123 4567" value={f.phone} onChange={(e) => set('phone', e.target.value)} />
             </Field>
             <Field id="so-name" label="Nombre" error={errors.name}>
               <Input id="so-name" value={f.name} onChange={(e) => set('name', e.target.value)} />
@@ -105,7 +105,7 @@ export function StaffOrderDialog({ tenantId, onClose }: { tenantId: string; onCl
               </Select>
             </Field>
             <Field id="so-date" label="Día">
-              <Input id="so-date" type="date" className="font-mono" value={f.date} min={todayInCaracas()} onChange={(e) => set('date', e.target.value)} />
+              <Input id="so-date" type="date" className="tabular-nums" value={f.date} min={todayInCaracas()} onChange={(e) => set('date', e.target.value)} />
             </Field>
             <Field id="so-slot" label="Turno" error={errors.slot}>
               <Select id="so-slot" value={f.slot} onChange={(e) => set('slot', e.target.value)}>
@@ -122,11 +122,11 @@ export function StaffOrderDialog({ tenantId, onClose }: { tenantId: string; onCl
                 return (
                   <li key={p.id} className="flex items-center gap-2 px-3 py-2">
                     <span className="min-w-0 flex-1 truncate text-sm">{p.name}</span>
-                    <span className="font-mono text-xs text-muted-foreground">{formatUsd(p.price_usd)}</span>
+                    <span className="text-xs text-muted-foreground">{formatUsd(p.price_usd)}</span>
                     <Button type="button" variant="outline" size="icon-sm" aria-label={`Quitar ${p.name}`} disabled={q === 0} onClick={() => setQty((s) => ({ ...s, [p.id]: q - 1 }))}>
                       <Minus />
                     </Button>
-                    <span className="w-6 text-center font-mono text-sm">{q}</span>
+                    <span className="w-6 text-center text-sm">{q}</span>
                     <Button type="button" variant="outline" size="icon-sm" aria-label={`Agregar ${p.name}`} disabled={q >= 50} onClick={() => setQty((s) => ({ ...s, [p.id]: q + 1 }))}>
                       <Plus />
                     </Button>
@@ -149,7 +149,7 @@ export function StaffOrderDialog({ tenantId, onClose }: { tenantId: string; onCl
           </div>
           <ErrorText>{save.isError ? toSpanishError(save.error) : null}</ErrorText>
           <div className="flex items-center justify-between gap-2">
-            <span className="font-mono font-semibold">{formatUsd(total)}</span>
+            <span className="font-semibold">{formatUsd(total)}</span>
             <div className="flex gap-2">
               <Button type="button" variant="outline" onClick={onClose}>Cancelar</Button>
               <Button type="submit" disabled={save.isPending}>

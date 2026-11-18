@@ -108,10 +108,10 @@ export function DeliverOrderDialog({
           <div className="space-y-4 px-6 pb-6">
             <div className="grid grid-cols-2 gap-3">
               <Field id="b-left" label="Botellones que dejó" hint="Nuestros, llenos">
-                <Input id="b-left" inputMode="numeric" className="font-mono" value={left} onChange={(e) => setLeft(e.target.value.replace(/\D/g, '').slice(0, 3))} />
+                <Input id="b-left" inputMode="numeric" className="tabular-nums" value={left} onChange={(e) => setLeft(e.target.value.replace(/\D/g, '').slice(0, 3))} />
               </Field>
               <Field id="b-col" label="Vacíos que recogió">
-                <Input id="b-col" inputMode="numeric" className="font-mono" value={collected} onChange={(e) => setCollected(e.target.value.replace(/\D/g, '').slice(0, 3))} />
+                <Input id="b-col" inputMode="numeric" className="tabular-nums" value={collected} onChange={(e) => setCollected(e.target.value.replace(/\D/g, '').slice(0, 3))} />
               </Field>
             </div>
 
@@ -120,7 +120,7 @@ export function DeliverOrderDialog({
                 <p className="flex items-center gap-2 text-sm font-medium text-accent-foreground"><Check className="size-4" aria-hidden /> Ya pagó (comprobante aceptado)</p>
                 {accepted.map((a, i) => (
                   <div key={i} className="flex items-center justify-between gap-2">
-                    <p className="font-mono text-xs">
+                    <p className="text-xs">
                       {PAYMENT_LABELS[a.method] ?? a.method}: {a.currency === 'USD' ? formatUsd(a.amount) : formatVes(a.amount)}
                     </p>
                     <Input aria-label="Referencia" placeholder="Referencia" className="h-8 w-36 font-mono text-xs" value={refs[i]}

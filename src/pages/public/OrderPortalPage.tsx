@@ -137,10 +137,10 @@ export function OrderPortalPage() {
         <div className="rounded-lg border bg-card p-6">
           <h1 className="text-lg font-semibold">¡Pedido recibido!</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Pedido N° <span className="font-mono">{String(placed.number).padStart(4, '0')}</span> para el {formatDate(placed.delivery_date)},
+            Pedido N° <span className="tabular-nums">{String(placed.number).padStart(4, '0')}</span> para el {formatDate(placed.delivery_date)},
             turno de la {placed.slot?.toLowerCase()}. Te avisaremos por WhatsApp.
           </p>
-          <p className="mt-4 font-mono text-xl font-semibold">{formatUsd(placed.total_usd)}</p>
+          <p className="mt-4 text-xl font-semibold">{formatUsd(placed.total_usd)}</p>
           <p className="text-xs text-muted-foreground">Total aproximado. Se cobra al entregar con la tasa del día.</p>
           {link && (
             <Button asChild className="mt-6 w-full">
@@ -177,7 +177,7 @@ export function OrderPortalPage() {
 
       <form id="order-form" onSubmit={onSubmit} noValidate className="space-y-6">
         <section className="rounded-lg border bg-card">
-          <h2 className="border-b px-4 py-3 text-sm font-semibold">¿Qué necesitas?</h2>
+          <h2 className="border-b px-4 py-3 text-base font-bold">¿Qué necesitas?</h2>
           <ul className="divide-y">
             {c.products.map((p) => {
               const q = qty[p.id] ?? 0
@@ -185,7 +185,7 @@ export function OrderPortalPage() {
                 <li key={p.id} className="flex items-center gap-3 px-4 py-3">
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-medium">{p.name}</p>
-                    <p className="font-mono text-xs text-muted-foreground">
+                    <p className="text-xs text-muted-foreground">
                       {formatUsd(p.price_usd)}
                       {c.rate_ves ? ` · ${formatVes(round2(p.price_usd * c.rate_ves))}` : ''}
                     </p>
@@ -194,7 +194,7 @@ export function OrderPortalPage() {
                     onClick={() => setQty((s) => ({ ...s, [p.id]: Math.max(0, q - 1) }))}>
                     <Minus />
                   </Button>
-                  <span className="w-6 text-center font-mono" aria-live="polite">{q}</span>
+                  <span className="w-6 text-center" aria-live="polite">{q}</span>
                   <Button type="button" variant="outline" size="icon" aria-label={`Agregar ${p.name}`} disabled={q >= 50}
                     onClick={() => setQty((s) => ({ ...s, [p.id]: q + 1 }))}>
                     <Plus />
@@ -208,9 +208,9 @@ export function OrderPortalPage() {
         </section>
 
         <section className="space-y-4 rounded-lg border bg-card p-4">
-          <h2 className="text-sm font-semibold">¿A dónde te lo llevamos?</h2>
+          <h2 className="text-base font-bold">¿A dónde te lo llevamos?</h2>
           <Field id="w-phone" label="Celular (WhatsApp)" error={errors.phone}>
-            <Input id="w-phone" inputMode="tel" autoComplete="tel" className="font-mono" placeholder="0412 123 4567"
+            <Input id="w-phone" inputMode="tel" autoComplete="tel" className="tabular-nums" placeholder="0412 123 4567"
               value={form.phone} onChange={(e) => set('phone', e.target.value)} aria-invalid={!!errors.phone} />
           </Field>
           <Field id="w-name" label="Nombre" error={errors.name}>
@@ -251,7 +251,7 @@ export function OrderPortalPage() {
 
         {c.phone && (
           <p className="text-center text-xs text-muted-foreground">
-            ¿Dudas? Escríbenos al <span className="font-mono">{formatPhone(c.phone.replace(/^\+/, ''))}</span>
+            ¿Dudas? Escríbenos al <span className="tabular-nums">{formatPhone(c.phone.replace(/^\+/, ''))}</span>
           </p>
         )}
       </form>
@@ -261,8 +261,8 @@ export function OrderPortalPage() {
           <ErrorText>{order.isError ? toSpanishError(order.error) : null}</ErrorText>
           <div className="flex items-center gap-3">
             <div className="flex-1">
-              <p className="font-mono text-lg font-semibold">{formatUsd(totalUsd)}</p>
-              {c.rate_ves ? <p className={cn('font-mono text-xs text-muted-foreground')}>{formatVes(round2(totalUsd * c.rate_ves))}</p> : null}
+              <p className="text-lg font-semibold">{formatUsd(totalUsd)}</p>
+              {c.rate_ves ? <p className={cn('text-xs text-muted-foreground')}>{formatVes(round2(totalUsd * c.rate_ves))}</p> : null}
             </div>
             <Button type="submit" form="order-form" size="pos" className="h-12 px-6" disabled={order.isPending}>
               {order.isPending && <Loader2 className="animate-spin" aria-hidden />}

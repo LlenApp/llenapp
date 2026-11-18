@@ -23,7 +23,7 @@ export function Field({
       <Label htmlFor={id}>{label}</Label>
       {children}
       {error ? (
-        <p id={`${id}-error`} className="text-xs text-destructive">
+        <p id={`${id}-error`} className="text-xs font-medium text-destructive">
           {error}
         </p>
       ) : hint ? (
@@ -38,7 +38,7 @@ export function Select({ className, ...props }: React.ComponentProps<'select'>) 
   return (
     <select
       className={cn(
-        'h-9 w-full rounded-md border border-input bg-card px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50',
+        'h-11 w-full rounded-md border border-border bg-secondary px-3 text-[15px] font-medium outline-none focus-visible:border-primary focus-visible:bg-card focus-visible:shadow-[inset_0_0_0_1px_var(--color-primary)] focus-visible:outline-none disabled:opacity-50',
         className,
       )}
       {...props}
@@ -49,7 +49,7 @@ export function Select({ className, ...props }: React.ComponentProps<'select'>) 
 export function ErrorText({ children }: { children: ReactNode }) {
   if (!children) return null
   return (
-    <p role="alert" className="text-sm text-destructive">
+    <p role="alert" className="text-sm font-medium text-destructive">
       {children}
     </p>
   )
@@ -57,7 +57,7 @@ export function ErrorText({ children }: { children: ReactNode }) {
 
 export function WarningBox({ children }: { children: ReactNode }) {
   return (
-    <div role="status" className="rounded-md border border-warning/30 bg-warning-muted px-3 py-2 text-sm text-warning">
+    <div role="status" className="rounded-md bg-warning-muted px-3.5 py-2.5 text-sm font-medium text-warning">
       {children}
     </div>
   )

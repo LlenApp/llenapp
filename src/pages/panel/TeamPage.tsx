@@ -64,7 +64,7 @@ export function TeamPage() {
             <li key={m.user_id} className="flex flex-wrap items-center gap-3 px-4 py-3">
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium">{m.profile?.full_name || 'Sin nombre'}</p>
-                {m.profile?.phone && <p className="font-mono text-xs text-muted-foreground">{m.profile.phone}</p>}
+                {m.profile?.phone && <p className="text-xs text-muted-foreground">{m.profile.phone}</p>}
               </div>
               {m.can_dispatch && (
                 <span className="flex items-center gap-1 text-xs text-muted-foreground" title="También reparte">
@@ -167,7 +167,7 @@ function AddStaffDialog({ tenantId, isOwner, onClose }: { tenantId: string; isOw
               <Input
                 id="st-pin"
                 inputMode="numeric"
-                className="font-mono tracking-widest"
+                className="tracking-widest"
                 value={pin}
                 onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
               />
@@ -244,7 +244,7 @@ function PinDialog({ tenantId, person, onClose }: { tenantId: string; person: { 
               <Input
                 id="new-pin"
                 inputMode="numeric"
-                className="font-mono tracking-widest"
+                className="tracking-widest"
                 value={pin}
                 onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
                 autoFocus

@@ -47,7 +47,7 @@ export function SettingsSection() {
       )}
 
       <section className="max-w-xl rounded-lg border bg-card">
-        <h2 className="border-b px-4 py-3 text-sm font-semibold">Módulos contratados</h2>
+        <h2 className="border-b px-4 py-3 text-base font-bold">Módulos contratados</h2>
         <ul className="divide-y">
           {modules.data?.map((m) => {
             const on = hasModule(m.code)
@@ -90,7 +90,7 @@ function InventoryForm({
 
   return (
     <form onSubmit={onSubmit} noValidate className="max-w-xl space-y-4 rounded-lg border bg-card p-4 md:p-6">
-      <h2 className="text-sm font-semibold">Reglas de inventario</h2>
+      <h2 className="text-base font-bold">Reglas de inventario</h2>
       <fieldset disabled={disabled || save.isPending} className="space-y-4">
         <Field id="policy" label="Si no alcanza el agua o la existencia">
           <Select id="policy" value={policy} onChange={(e) => setPolicy(e.target.value as 'warn' | 'block')}>
@@ -99,7 +99,7 @@ function InventoryForm({
           </Select>
         </Field>
         <Field id="loss" label="Merma por recarga (%)" hint="Agua que se pierde al llenar cada botellón. Normalmente 0.">
-          <Input id="loss" inputMode="decimal" className="font-mono" value={loss} onChange={(e) => setLoss(e.target.value)} />
+          <Input id="loss" inputMode="decimal" className="tabular-nums" value={loss} onChange={(e) => setLoss(e.target.value)} />
         </Field>
       </fieldset>
       <ErrorText>{error ?? (save.isError ? toSpanishError(save.error) : null)}</ErrorText>

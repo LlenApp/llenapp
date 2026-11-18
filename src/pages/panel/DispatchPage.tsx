@@ -147,13 +147,13 @@ export function DispatchPage() {
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <Link to={`/panel/pedidos/${o.id}`} className="font-medium underline-offset-2 hover:underline">
-            <span className="font-mono text-xs text-muted-foreground">#{String(o.number).padStart(4, '0')}</span> {o.contact_name}
+            <span className="text-xs text-muted-foreground">#{String(o.number).padStart(4, '0')}</span> {o.contact_name}
           </Link>
           <p className="text-xs text-muted-foreground">{[zoneName(o.zone_id), slotName(o.slot_id)].filter(Boolean).join(' · ')}</p>
           <p className="line-clamp-2 text-xs">{o.address}</p>
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1">
-          <span className="font-mono text-sm">{formatUsd(o.total_usd)}</span>
+          <span className="text-sm">{formatUsd(o.total_usd)}</span>
           {o.status !== 'cancelled' && o.status !== 'delivered' && paymentStatusOf(o.status, o.order_payment_reports) !== 'unpaid' && (
             <PaymentBadge status={paymentStatusOf(o.status, o.order_payment_reports)} />
           )}
@@ -161,7 +161,7 @@ export function DispatchPage() {
       </div>
       <p className="mt-1 text-xs">{o.order_items.map((i) => `${formatQty(i.qty)} ${i.product_name}`).join(', ')}</p>
       <p className="mt-1 text-xs text-muted-foreground">
-        <a href={`tel:+${o.phone}`} className="font-mono underline-offset-2 hover:underline">{formatPhone(o.phone)}</a>
+        <a href={`tel:+${o.phone}`} className="underline-offset-2 hover:underline">{formatPhone(o.phone)}</a>
         {o.payment_hint ? ` · paga con ${PAYMENT_LABELS[o.payment_hint]}` : ''}
         {o.channel === 'web' ? ' · web' : ''} · {formatTime(o.created_at)}
       </p>
@@ -222,7 +222,7 @@ export function DispatchPage() {
       </div>
 
       <div className="mb-4 flex flex-wrap gap-2">
-        <Input type="date" aria-label="Día" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} className="h-9 w-auto font-mono" />
+        <Input type="date" aria-label="Día" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} className="h-9 w-auto" />
         <Select aria-label="Turno" value={slot} onChange={(e) => setSlot(e.target.value)} className="w-auto">
           <option value="">Todos los turnos</option>
           {zs.data?.slots.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
@@ -233,11 +233,11 @@ export function DispatchPage() {
       <ErrorText>{move.isError ? toSpanishError(move.error) : orders.isError ? toSpanishError(orders.error) : null}</ErrorText>
 
       {/* Phone: one column at a time */}
-      <div className="mb-3 grid grid-cols-4 gap-1 rounded-md border bg-card p-0.5 lg:hidden" role="tablist">
+      <div className="mb-3 grid grid-cols-4 gap-1 rounded-md bg-input/60 p-1 lg:hidden" role="tablist">
         {COLUMNS.map((c) => (
           <button key={c} role="tab" aria-selected={tab === c} onClick={() => setTab(c)}
-            className={cn('h-9 rounded text-xs', tab === c ? 'bg-accent font-medium text-accent-foreground' : 'text-muted-foreground')}>
-            {ORDER_STATUS_LABELS[c]} <span className="font-mono">{all.filter((o) => o.status === c).length}</span>
+            className={cn('h-9 rounded-sm text-xs', tab === c ? 'bg-card font-bold text-foreground shadow-e1' : 'font-semibold text-muted-foreground hover:text-foreground')}>
+            {ORDER_STATUS_LABELS[c]} <span className="tabular-nums">{all.filter((o) => o.status === c).length}</span>
           </button>
         ))}
       </div>
@@ -250,9 +250,9 @@ export function DispatchPage() {
             const list = all.filter((o) => o.status === c)
             return (
               <section key={c} className={cn('rounded-lg border bg-card p-2', tab !== c && 'hidden lg:block')}>
-                <h2 className="mb-2 flex items-center justify-between px-1 text-sm font-semibold">
+                <h2 className="mb-2 flex items-center justify-between px-1 text-base font-bold">
                   {ORDER_STATUS_LABELS[c]}
-                  <span className="font-mono text-xs text-muted-foreground">{list.length}</span>
+                  <span className="text-xs text-muted-foreground">{list.length}</span>
                 </h2>
                 <ul className="space-y-2">
                   {list.map(card)}

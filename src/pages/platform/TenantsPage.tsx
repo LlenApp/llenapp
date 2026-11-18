@@ -128,7 +128,7 @@ export function TenantsPage() {
                 </p>
               </div>
               <div className="text-right">
-                <p className="font-mono text-sm">{formatUsd(t.usd_30d)}</p>
+                <p className="text-sm">{formatUsd(t.usd_30d)}</p>
                 <p className="text-xs text-muted-foreground">{t.sales_30d} ventas en 30 días</p>
               </div>
               <Badge variant={t.plan === 'pro' ? 'success' : 'secondary'}>{t.plan === 'pro' ? 'Pro' : 'Base'}</Badge>

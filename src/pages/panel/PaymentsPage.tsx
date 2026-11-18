@@ -58,14 +58,14 @@ export function PaymentsPage() {
     <>
       <PageHeader title="Pago móvil" description="Compara cada referencia con tu banco y márcala." />
 
-      <div className="mb-4 inline-flex rounded-md border bg-card p-0.5" role="tablist">
+      <div className="mb-4 inline-flex rounded-md bg-input/60 p-1" role="tablist">
         {(['pending', 'done'] as Tab[]).map((t) => (
           <button
             key={t}
             role="tab"
             aria-selected={tab === t}
             onClick={() => setTab(t)}
-            className={cn('h-8 rounded px-3 text-sm', tab === t ? 'bg-accent font-medium text-accent-foreground' : 'text-muted-foreground')}
+            className={cn('h-9 rounded-sm px-3.5 text-[13px]', tab === t ? 'bg-card font-bold text-foreground shadow-e1' : 'font-semibold text-muted-foreground hover:text-foreground')}
           >
             {t === 'pending' ? 'Por verificar' : 'Revisados'}
           </button>
@@ -86,7 +86,7 @@ export function PaymentsPage() {
             <li key={p.id} className="px-4 py-3">
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                 <div className="min-w-0 flex-1">
-                  <p className="font-mono text-base font-semibold">{formatVes(Number(p.amount))}</p>
+                  <p className="text-base font-semibold">{formatVes(Number(p.amount))}</p>
                   <p className="text-xs text-muted-foreground">
                     Ref. <span className="font-mono text-foreground">{p.reference}</span> · {formatUsd(Number(p.amount_usd))}
                   </p>

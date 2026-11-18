@@ -1,9 +1,9 @@
 import { Link } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
-import { AlertTriangle, ChevronRight } from 'lucide-react'
+import { AlertTriangle, ChevronRight, ClipboardList, DollarSign, Smartphone } from 'lucide-react'
+import { KpiCard } from '@/components/KpiCard'
 import { useAuth, ROLE_LABELS } from '@/auth/context'
 import { PageHeader } from '@/components/AppShell'
-import { Skeleton } from '@/components/ui/skeleton'
 import { formatDate, formatLiters, formatQty, formatRate, formatUsd, formatVes, todayInCaracas } from '@/lib/format'
 import { useCurrentRate, useDueReminders, useMaintenanceTasks, useProducts, useTanks } from '@/lib/queries'
 import { supabase } from '@/lib/supabase'
@@ -123,31 +123,53 @@ export function HomePage() {
       />
 
       {pos && (
-        <div className="mb-4 grid grid-cols-2 gap-2 md:grid-cols-4">
-          <Tile label="Ventas de hoy" loading={today.isPending} value={String(today.data?.count ?? 0)} to="/panel/ventas" />
-          <Tile label="Vendido ($)" loading={today.isPending} value={formatUsd(today.data?.usd ?? 0)} sub={formatVes(today.data?.ves ?? 0)} to="/panel/ventas" />
-          <Tile
-            label="Tasa"
+        <section aria-label="Pulso del día" className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5 xl:grid-cols-4">
+          <KpiCard
+            highlight
+            className="col-span-2 md:col-span-3 xl:col-span-1"
+            label="Vendido hoy"
+            loading={today.isPending}
+            value={formatUsd(today.data?.usd ?? 0)}
+            sub={`${formatVes(today.data?.ves ?? 0)} · ${today.data?.count ?? 0} venta(s)`}
+            to="/panel/ventas"
+          />
+          <KpiCard
+            label="Pedidos en curso"
+            icon={ClipboardList}
+            tone="pedidos"
+            loading={ordersToday.isPending && hasModule('delivery')}
+            value={String(ordersToday.data?.open ?? 0)}
+            sub={ordersToday.data?.fresh ? `${ordersToday.data.fresh} por confirmar` : 'para hoy'}
+            to={hasModule('delivery') ? '/panel/pedidos' : undefined}
+          />
+          <KpiCard
+            label="Tasa BCV"
+            icon={DollarSign}
+            tone="caja"
             loading={rate.isPending}
             value={rate.data ? formatRate(rate.data.rate_ves) : '—'}
-            sub={rate.data ? (rate.data.source === 'manual' ? 'Manual' : 'BCV') : 'Sin tasa'}
+            sub={rate.data ? (rate.data.source === 'manual' ? 'Fijada a mano' : `Del ${formatDate(rate.data.rate_date)}`) : 'Sin tasa'}
             to="/panel/tasa"
           />
-          <Tile
+          <KpiCard
             label="Pago móvil por verificar"
+            icon={Smartphone}
+            tone="ventas"
             loading={pendingMobile.isPending}
             value={String(pendingMobile.data ?? 0)}
+            sub="referencias sin revisar"
             to="/panel/pagos"
+            className="col-span-2 md:col-span-1"
           />
-        </div>
+        </section>
       )}
 
       {alerts.length > 0 && (
-        <section className="mb-4 rounded-lg border border-warning/30 bg-warning-muted">
-          <ul className="divide-y divide-warning/20">
+        <section aria-label="Pendientes" className="mb-6 overflow-hidden rounded-lg bg-warning-muted">
+          <ul className="divide-y divide-warning/15">
             {alerts.map((a, i) => (
               <li key={i}>
-                <Link to={a.to} className="flex items-center gap-2 px-4 py-2.5 text-sm text-warning">
+                <Link to={a.to} className="flex min-h-12 items-center gap-3 px-4 py-2.5 text-sm font-semibold text-warning hover:bg-warning/10">
                   <AlertTriangle className="size-4 shrink-0" aria-hidden />
                   <span className="flex-1">{a.text}</span>
                   <ChevronRight className="size-4" aria-hidden />
@@ -159,38 +181,21 @@ export function HomePage() {
       )}
 
       {water && (
-        <Link to="/panel/agua" className="block rounded-lg border bg-card p-4 hover:bg-secondary/50">
-          <div className="flex items-baseline justify-between">
-            <h2 className="text-sm font-semibold">Agua filtrada</h2>
-            <span className="font-mono text-sm">
+        <Link to="/panel/agua" className="block rounded-lg border bg-card p-5 hover:bg-secondary">
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 className="text-lg font-bold">Agua filtrada</h2>
+            <span className="text-sm font-bold tabular-nums">
               {formatLiters(sum(filtered))} <span className="text-muted-foreground">/ {formatLiters(cap(filtered))}</span>
             </span>
           </div>
-          <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted" aria-hidden>
-            <div className="h-full rounded-full bg-primary" style={{ width: `${Math.max(0, Math.min(100, filteredPct))}%` }} />
+          <div className="mt-4 h-3.5 overflow-hidden rounded-full bg-mod-inventario-soft" aria-hidden>
+            <div className="h-full rounded-full bg-mod-inventario" style={{ width: `${Math.max(0, Math.min(100, filteredPct))}%` }} />
           </div>
           <p className="mt-3 text-xs text-muted-foreground">
-            Cruda: <span className="font-mono">{formatLiters(sum(raw))}</span> de <span className="font-mono">{formatLiters(cap(raw))}</span>
+            Cruda: <span className="font-semibold tabular-nums">{formatLiters(sum(raw))}</span> de <span className="tabular-nums">{formatLiters(cap(raw))}</span>
           </p>
         </Link>
       )}
     </>
-  )
-}
-
-function Tile({ label, value, sub, to, loading }: { label: string; value: string; sub?: string; to?: string; loading?: boolean }) {
-  const body = (
-    <>
-      <p className="text-xs text-muted-foreground">{label}</p>
-      {loading ? <Skeleton className="mt-1 h-6 w-20" /> : <p className="mt-0.5 truncate font-mono text-lg font-semibold">{value}</p>}
-      {sub && <p className="truncate font-mono text-xs text-muted-foreground">{sub}</p>}
-    </>
-  )
-  return to ? (
-    <Link to={to} className="rounded-lg border bg-card px-3 py-3 hover:bg-secondary/50">
-      {body}
-    </Link>
-  ) : (
-    <div className="rounded-lg border bg-card px-3 py-3">{body}</div>
   )
 }

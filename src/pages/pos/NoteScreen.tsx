@@ -70,7 +70,7 @@ export function NoteScreen({ note, warning, onNewSale }: { note: Note; warning: 
             placeholder="0412 123 4567"
             value={phone}
             onChange={(e) => setPhone(e.target.value.replace(/[^\d+ ]/g, '').slice(0, 16))}
-            className="font-mono"
+            className="tabular-nums"
           />
           <Button asChild variant="outline" className="w-full" disabled={!waHref}>
             <a href={waHref} target="_blank" rel="noreferrer">
@@ -94,7 +94,7 @@ export function NoteScreen({ note, warning, onNewSale }: { note: Note; warning: 
         <Button size="pos" className="h-14 w-full" onClick={onNewSale} autoFocus>
           <Plus aria-hidden />
           Nueva venta
-          <kbd className="font-mono text-xs opacity-70">Enter</kbd>
+          <kbd className="text-xs opacity-70">Enter</kbd>
         </Button>
       </div>
     </main>

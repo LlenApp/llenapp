@@ -104,12 +104,12 @@ export function AuditPage() {
                   {(TABLES[r.table_name] ?? r.table_name).toLowerCase()}
                   {describe(r) ? `: ${describe(r)}` : ''}
                 </p>
-                <p className="font-mono text-xs text-muted-foreground">{formatDateTime(r.created_at)}</p>
+                <p className="text-xs text-muted-foreground">{formatDateTime(r.created_at)}</p>
                 {changes.length > 0 && (
                   <ul className="mt-1 space-y-0.5 text-xs text-muted-foreground">
                     {changes.slice(0, 6).map((c) => (
                       <li key={c.field} className="truncate">
-                        <span className="font-mono">{c.field}</span>: {show(c.from)} → <span className="text-foreground">{show(c.to)}</span>
+                        <span className="tabular-nums">{c.field}</span>: {show(c.from)} → <span className="text-foreground">{show(c.to)}</span>
                       </li>
                     ))}
                   </ul>

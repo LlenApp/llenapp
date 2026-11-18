@@ -13,7 +13,7 @@ function CopyLine({ label, value }: { label: string; value: string }) {
     <div className="flex items-center justify-between gap-2 py-1.5">
       <div className="min-w-0">
         <p className="text-xs text-muted-foreground">{label}</p>
-        <p className="truncate font-mono text-sm">{value}</p>
+        <p className="truncate text-sm">{value}</p>
       </div>
       <Button type="button" variant="ghost" size="icon-sm" aria-label={`Copiar ${label}`}
         onClick={() => navigator.clipboard.writeText(value).then(() => setCopied(true))}>
@@ -75,7 +75,7 @@ export function PayOrderCard({
 
   return (
     <section className="rounded-lg border bg-card p-4">
-      <h2 className="text-sm font-semibold">¿Quieres pagar antes de que llegue?</h2>
+      <h2 className="text-base font-bold">¿Quieres pagar antes de que llegue?</h2>
       <p className="mt-1 text-xs text-muted-foreground">
         También puedes pagar al recibir. Si pagas ahora, envíanos el comprobante aquí.
       </p>
@@ -92,7 +92,7 @@ export function PayOrderCard({
           {payments.binance && <CopyLine label="Binance (USDT)" value={payments.binance} />}
         </div>
       )}
-      <p className="mt-2 font-mono text-sm">
+      <p className="mt-2 text-sm">
         A pagar: {totalVes ? formatVes(totalVes) : ''} {totalVes ? '·' : ''} {formatUsd(totalUsd)}
       </p>
 
@@ -105,7 +105,7 @@ export function PayOrderCard({
             </Select>
           </Field>
           <Field id="pay-amount" label={method === 'usdt' ? 'Monto (USDT)' : 'Monto (Bs)'}>
-            <Input id="pay-amount" inputMode="decimal" className="font-mono" value={amount} onChange={(e) => setAmount(e.target.value)} />
+            <Input id="pay-amount" inputMode="decimal" className="tabular-nums" value={amount} onChange={(e) => setAmount(e.target.value)} />
           </Field>
         </div>
         <Field id="pay-ref" label="Referencia" hint="Los últimos dígitos que salen en tu banco">

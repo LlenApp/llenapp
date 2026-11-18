@@ -5,7 +5,7 @@
 import { writeFileSync } from 'node:fs'
 import { crc32, deflateSync } from 'node:zlib'
 
-const TEAL = [0x0e, 0x5e, 0x4e]
+const TEAL = [0x24, 0x50, 0xe6] // primary #2450E6
 const WHITE = [0xff, 0xff, 0xff]
 
 function chunk(type, data) {

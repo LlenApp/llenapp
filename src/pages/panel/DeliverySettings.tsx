@@ -63,14 +63,14 @@ function PortalCard({ slug, tenantId, canEdit }: { slug: string; tenantId: strin
 
   return (
     <section className="max-w-xl rounded-lg border bg-card p-4 md:p-6">
-      <h2 className="text-sm font-semibold">Pedidos por la web</h2>
+      <h2 className="text-base font-bold">Pedidos por la web</h2>
       <p className="mt-1 text-sm text-muted-foreground">
         Comparte este enlace o el QR. Los clientes piden con su celular, sin crear cuenta. En Productos marca cuáles se venden por la web.
       </p>
       <div className="mt-3 flex flex-wrap items-center gap-4">
         <div className="size-28 shrink-0 [&_svg]:size-full" aria-label="QR del portal de pedidos" dangerouslySetInnerHTML={{ __html: qr }} />
         <div className="min-w-0 flex-1 space-y-2">
-          <p className="truncate font-mono text-sm">{url}</p>
+          <p className="truncate text-sm">{url}</p>
           <div className="flex gap-2">
             <Button size="sm" variant="outline" onClick={() => navigator.clipboard.writeText(url).then(() => setCopied(true))}>
               <Copy aria-hidden /> {copied ? 'Copiado' : 'Copiar'}
@@ -83,10 +83,10 @@ function PortalCard({ slug, tenantId, canEdit }: { slug: string; tenantId: strin
       </div>
       <fieldset disabled={!canEdit || save.isPending} className="mt-4 grid grid-cols-2 gap-3">
         <Field id="max-orders" label="Pedidos por celular por hora" hint="Evita pedidos falsos o repetidos">
-          <Input id="max-orders" inputMode="numeric" className="font-mono" value={max} onChange={(e) => setMax(e.target.value.replace(/\D/g, ''))} />
+          <Input id="max-orders" inputMode="numeric" className="tabular-nums" value={max} onChange={(e) => setMax(e.target.value.replace(/\D/g, ''))} />
         </Field>
         <Field id="rem-days" label="Recordar recompra cada (días)">
-          <Input id="rem-days" inputMode="numeric" className="font-mono" value={days} onChange={(e) => setDays(e.target.value.replace(/\D/g, ''))} />
+          <Input id="rem-days" inputMode="numeric" className="tabular-nums" value={days} onChange={(e) => setDays(e.target.value.replace(/\D/g, ''))} />
         </Field>
       </fieldset>
       <ErrorText>{save.isError ? (save.error instanceof Error && !('code' in save.error) ? save.error.message : toSpanishError(save.error)) : null}</ErrorText>
@@ -128,13 +128,13 @@ function PaymentDataCard({ tenantId, canEdit }: { tenantId: string; canEdit: boo
 
   return (
     <section className="max-w-xl rounded-lg border bg-card p-4 md:p-6">
-      <h2 className="text-sm font-semibold">Datos para que el cliente pague</h2>
+      <h2 className="text-base font-bold">Datos para que el cliente pague</h2>
       <p className="mt-1 text-sm text-muted-foreground">
         Se muestran en el portal y en el seguimiento del pedido, junto al botón "Ya pagué" para subir el comprobante.
       </p>
       <fieldset disabled={!canEdit || save.isPending} className="mt-3 grid gap-3 sm:grid-cols-2">
         <Field id="pm-bank" label="Banco (pago móvil)"><Input id="pm-bank" placeholder="Banesco" value={values.mobile_bank} onChange={(e) => set('mobile_bank', e.target.value)} /></Field>
-        <Field id="pm-phone" label="Teléfono del pago móvil"><Input id="pm-phone" inputMode="tel" className="font-mono" placeholder="0412 123 4567" value={values.mobile_phone} onChange={(e) => set('mobile_phone', e.target.value)} /></Field>
+        <Field id="pm-phone" label="Teléfono del pago móvil"><Input id="pm-phone" inputMode="tel" className="tabular-nums" placeholder="0412 123 4567" value={values.mobile_phone} onChange={(e) => set('mobile_phone', e.target.value)} /></Field>
         <Field id="pm-id" label="Cédula o RIF"><Input id="pm-id" className="font-mono" placeholder="V-12345678" value={values.mobile_id} onChange={(e) => set('mobile_id', e.target.value)} /></Field>
         <Field id="pm-binance" label="Binance Pay (correo o ID, opcional)"><Input id="pm-binance" value={values.binance} onChange={(e) => set('binance', e.target.value)} /></Field>
       </fieldset>
@@ -189,7 +189,7 @@ function ListEditor({
 
   return (
     <section className="max-w-xl rounded-lg border bg-card">
-      <h2 className="border-b px-4 py-3 text-sm font-semibold">{title}</h2>
+      <h2 className="border-b px-4 py-3 text-base font-bold">{title}</h2>
       <ul className="divide-y">
         {rows?.map((r) => (
           <li key={r.id} className="flex items-center gap-3 px-4 py-2">
@@ -245,9 +245,9 @@ function TemplatesEditor({ tenantId, canEdit }: { tenantId: string; canEdit: boo
 
   return (
     <section className="max-w-xl rounded-lg border bg-card p-4 md:p-6">
-      <h2 className="text-sm font-semibold">Mensajes de WhatsApp</h2>
+      <h2 className="text-base font-bold">Mensajes de WhatsApp</h2>
       <p className="mt-1 text-xs text-muted-foreground">
-        Se abren en tu WhatsApp ya escritos; tú decides enviarlos. Puedes usar: <span className="font-mono">{TEMPLATE_VARIABLES.join(' ')}</span>
+        Se abren en tu WhatsApp ya escritos; tú decides enviarlos. Puedes usar: <span className="tabular-nums">{TEMPLATE_VARIABLES.join(' ')}</span>
       </p>
       <div className="mt-4 space-y-4">
         {(Object.keys(TEMPLATE_LABELS) as TemplateKey[]).map((key) => (
