@@ -307,6 +307,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"order_payment_reports": {
+                  Row: {
+                    "amount": number,"created_at": string,"currency": string,"id": number,"method": string,"order_id": string,"proof_path": string | null,"reference": string | null,"review_note": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"status": string,"tenant_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount": number,"created_at"?: string,"currency": string,"id"?: never,"method": string,"order_id": string,"proof_path"?: string | null,"reference"?: string | null,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: string,"tenant_id": string
+                  }
+                  Update: {
+                    "amount"?: number,"created_at"?: string,"currency"?: string,"id"?: never,"method"?: string,"order_id"?: string,"proof_path"?: string | null,"reference"?: string | null,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: string,"tenant_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "order_payment_reports_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "order_payment_reports_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"orders": {
                   Row: {
                     "address": string,"bottles_collected": number | null,"bottles_delivered": number | null,"cancel_reason": string | null,"cancelled_at": string | null,"channel": string,"confirmed_at": string | null,"contact_name": string,"created_at": string,"created_by": string | null,"customer_id": string,"delivered_at": string | null,"delivery_date": string,"dispatched_at": string | null,"driver_id": string | null,"id": string,"notes": string | null,"number": number,"payment_hint": string | null,"phone": string,"sale_id": string | null,"slot_id": string | null,"status": string,"tenant_id": string,"total_usd": number,"zone_id": string | null
@@ -741,6 +767,9 @@ isOneToOne: false
 "complete_maintenance":
 { Args: { "p_notes"?: string,"p_task_id": string }; Returns: undefined
                            },
+"create_customer":
+{ Args: { "p_address"?: string,"p_name": string,"p_notes"?: string,"p_phone": string,"p_tenant_id": string,"p_zone_id"?: string }; Returns: string
+                           },
 "create_demo_tenant":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
@@ -758,6 +787,9 @@ isOneToOne: false
                            },
 "get_current_rate":
 { Args: { "p_tenant_id": string }; Returns: Json
+                           },
+"get_customer_detail":
+{ Args: { "p_customer_id": string }; Returns: Json
                            },
 "get_due_reminders":
 { Args: { "p_tenant_id": string }; Returns: Json
@@ -785,6 +817,9 @@ isOneToOne: false
                            },
 "ingest_bcv_rate":
 { Args: { "p_rate_date": string,"p_rate_ves": number }; Returns: number
+                           },
+"list_customers":
+{ Args: { "p_tenant_id": string }; Returns: Json
                            },
 "mark_reminded":
 { Args: { "p_customer_id": string }; Returns: undefined
@@ -819,6 +854,9 @@ isOneToOne: false
 "record_production":
 { Args: { "p_note"?: string,"p_product_id": string,"p_qty": number }; Returns: Json
                            },
+"review_payment_report":
+{ Args: { "p_accept": boolean,"p_note"?: string,"p_report_id": number }; Returns: undefined
+                           },
 "set_manual_rate":
 { Args: { "p_rate_ves": number,"p_tenant_id": string }; Returns: undefined
                            },
@@ -830,6 +868,9 @@ isOneToOne: false
                            },
 "set_tenant_module":
 { Args: { "p_enabled": boolean,"p_module_code": string,"p_tenant_id": string }; Returns: undefined
+                           },
+"submit_payment_report":
+{ Args: { "p_amount": number,"p_method": string,"p_order_id": string,"p_proof_path": string,"p_reference": string,"p_signature": string }; Returns: number
                            },
 "update_order":
 { Args: { "p_delivery_date"?: string,"p_driver_id"?: string,"p_order_id": string,"p_slot_id"?: string,"p_status": string }; Returns: undefined
