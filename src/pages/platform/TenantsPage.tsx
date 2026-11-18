@@ -14,6 +14,7 @@ import { supabase } from '@/lib/supabase'
 import { toSpanishError } from '@/lib/errors'
 import { cn } from '@/lib/utils'
 import { OnboardingWizard } from './OnboardingWizard'
+import { TenantDangerZone, TenantPeople } from './TenantDetail'
 
 const overviewSchema = z.array(
   z.object({
@@ -102,7 +103,7 @@ export function TenantsPage() {
   return (
     <>
       <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
-        <PageHeader title="Empresas" description="Todas las empresas de la plataforma." />
+        <PageHeader title="Empresas" description="Tu panel de proveedor: las empresas que usan el sistema, su plan, módulos y personas." />
         <div className="flex gap-2">
           <Button variant="outline" onClick={() => demo.mutate()} disabled={demo.isPending}>
             <FlaskConical aria-hidden /> {demo.isPending ? 'Creando demo…' : 'Abrir demo'}
@@ -136,7 +137,7 @@ export function TenantsPage() {
             </button>
 
             {expanded === t.id && (
-              <div className="space-y-3 border-t px-4 py-3">
+              <div className="space-y-4 border-t px-4 py-4">
                 <p className="text-xs text-muted-foreground">
                   Última venta: {t.last_sale_at ? formatDate(t.last_sale_at.slice(0, 10)) : 'ninguna'} · Portal: <span className="font-mono">/pedir/{t.slug}</span>
                 </p>
@@ -146,13 +147,14 @@ export function TenantsPage() {
                     return (
                       <button key={m.code} type="button" aria-pressed={enabled} disabled={m.code === 'core' || toggleModule.isPending}
                         onClick={() => toggleModule.mutate({ tenantId: t.id, code: m.code, enabled: !enabled })}
-                        className={cn('h-8 rounded-md border px-3 text-xs transition-colors disabled:cursor-not-allowed',
-                          enabled ? 'border-primary/30 bg-accent font-medium text-accent-foreground' : 'text-muted-foreground hover:bg-secondary')}>
+                        className={cn('h-9 rounded-full border px-3.5 text-xs font-bold transition-colors disabled:cursor-not-allowed',
+                          enabled ? 'border-transparent bg-accent text-accent-foreground' : 'text-muted-foreground hover:bg-secondary')}>
                         {m.name}
                       </button>
                     )
                   })}
                 </div>
+                <TenantPeople tenant={t} onChanged={refresh} />
                 <Button size="sm" variant={t.is_active ? 'outline' : 'default'} disabled={toggleActive.isPending}
                   onClick={() => {
                     if (!t.is_active || window.confirm(`¿Suspender ${t.name}? Su personal no podrá entrar hasta que la reactives.`)) {
@@ -161,6 +163,7 @@ export function TenantsPage() {
                   }}>
                   {t.is_active ? 'Suspender empresa' : 'Reactivar empresa'}
                 </Button>
+                <TenantDangerZone tenant={t} onChanged={() => { setExpanded(null); refresh() }} />
               </div>
             )}
           </section>

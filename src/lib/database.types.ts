@@ -833,8 +833,23 @@ isOneToOne: false
 "place_web_order":
 { Args: { "p_address": string,"p_delivery_date": string,"p_items": Json,"p_name": string,"p_notes"?: string,"p_payment_hint"?: string,"p_phone": string,"p_slot_id": string,"p_slug": string,"p_zone_id": string }; Returns: Json
                            },
+"platform_delete_tenant":
+{ Args: { "p_confirm_slug": string,"p_tenant_id": string }; Returns: Json
+                           },
 "platform_overview":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"platform_remove_member":
+{ Args: { "p_tenant_id": string,"p_user_id": string }; Returns: undefined
+                           },
+"platform_reset_tenant":
+{ Args: { "p_confirm_slug": string,"p_tenant_id": string }; Returns: Json
+                           },
+"platform_set_owner":
+{ Args: { "p_tenant_id": string,"p_user_id": string }; Returns: undefined
+                           },
+"platform_tenant_members":
+{ Args: { "p_tenant_id": string }; Returns: Json
                            },
 "pos_current_shift":
 { Args: { "p_register_id": string,"p_tenant_id": string }; Returns: Json

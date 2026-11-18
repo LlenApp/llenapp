@@ -31,7 +31,9 @@ export function RequirePlatformAdmin() {
 export function HomeRedirect() {
   const { user, membership, error } = useAuth()
 
-  if (error) return <Navigate to="/sin-acceso" replace />
+  if (error && !user?.is_platform_admin) return <Navigate to="/sin-acceso" replace />
+  // The provider's own panel comes first; client companies are opened from it.
+  if (user?.is_platform_admin) return <Navigate to="/plataforma" replace />
   if (membership?.role === 'owner' || membership?.role === 'admin') {
     return <Navigate to="/panel" replace />
   }
@@ -41,6 +43,5 @@ export function HomeRedirect() {
   if (membership?.role === 'seller' || membership?.role === 'station') {
     return <Navigate to="/pos" replace />
   }
-  if (user?.is_platform_admin) return <Navigate to="/plataforma" replace />
   return <Navigate to="/sin-acceso" replace />
 }

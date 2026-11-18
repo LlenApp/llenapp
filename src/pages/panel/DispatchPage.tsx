@@ -27,6 +27,7 @@ import { toSpanishError } from '@/lib/errors'
 import { cn } from '@/lib/utils'
 import { StaffOrderDialog, useZonesSlots } from './StaffOrderDialog'
 import { PaymentBadge } from '@/components/OrderBadges'
+import { DriverBoard } from './DriverBoard'
 
 export type OrderRow = {
   id: string
@@ -103,6 +104,21 @@ export function DispatchPage() {
   const [tab, setTab] = useState<(typeof COLUMNS)[number]>('new')
   const [creating, setCreating] = useState(false)
   const [cancelling, setCancelling] = useState<OrderRow | null>(null)
+  const [view, setView] = useState<'status' | 'drivers'>(() => {
+    try {
+      return localStorage.getItem('dispatch-view') === 'drivers' ? 'drivers' : 'status'
+    } catch {
+      return 'status'
+    }
+  })
+  const chooseView = (v: 'status' | 'drivers') => {
+    setView(v)
+    try {
+      localStorage.setItem('dispatch-view', v)
+    } catch {
+      // preference only
+    }
+  }
 
   const orders = useOrders(tenantId, date)
   const zs = useZonesSlots(tenantId)
@@ -114,7 +130,34 @@ export function DispatchPage() {
       const { error } = await supabase.rpc('update_order', { p_order_id: v.id, p_status: v.status, p_driver_id: v.driver || undefined })
       if (error) throw error
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ['orders', tenantId] }),
+    // Dropping a card moves it at once; the server answer confirms or undoes it.
+    onMutate: async (v) => {
+      if (!v.driver) return
+      const key = ['orders', tenantId, date]
+      await queryClient.cancelQueries({ queryKey: key })
+      const before = queryClient.getQueryData<OrderRow[]>(key)
+      queryClient.setQueryData<OrderRow[]>(key, (list) =>
+        list?.map((o) => (o.id === v.id ? { ...o, driver_id: v.driver!, status: o.status === 'new' ? 'confirmed' : o.status } : o)))
+      return { before, key }
+    },
+    onError: (_e, _v, ctx) => {
+      if (ctx?.before) queryClient.setQueryData(ctx.key, ctx.before)
+    },
+    onSettled: () => {
+      for (const k of ['orders', 'orders-list']) queryClient.invalidateQueries({ queryKey: [k, tenantId] })
+    },
+  })
+
+  const dispatchAll = useMutation({
+    mutationFn: async (ids: string[]) => {
+      for (const id of ids) {
+        const { error } = await supabase.rpc('update_order', { p_order_id: id, p_status: 'dispatched' })
+        if (error) throw error
+      }
+    },
+    onSettled: () => {
+      for (const k of ['orders', 'orders-list']) queryClient.invalidateQueries({ queryKey: [k, tenantId] })
+    },
   })
 
   const all = (orders.data ?? []).filter((o) => !slot || o.slot_id === slot)
@@ -228,10 +271,26 @@ export function DispatchPage() {
           {zs.data?.slots.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
         </Select>
         {cancelled > 0 && <Badge variant="outline" className="self-center">{cancelled} cancelados</Badge>}
+        <div className="flex gap-1 rounded-md bg-input/60 p-1 sm:ml-auto" role="tablist" aria-label="Vista">
+          {([['status', 'Por estado'], ['drivers', 'Por chofer']] as const).map(([v, label]) => (
+            <button key={v} role="tab" aria-selected={view === v} onClick={() => chooseView(v)}
+              className={cn('h-9 rounded-sm px-3.5 text-[13px]', view === v ? 'bg-card font-bold text-foreground shadow-e1' : 'font-semibold text-muted-foreground hover:text-foreground')}>
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
 
-      <ErrorText>{move.isError ? toSpanishError(move.error) : orders.isError ? toSpanishError(orders.error) : null}</ErrorText>
+      <ErrorText>{move.isError ? toSpanishError(move.error) : dispatchAll.isError ? toSpanishError(dispatchAll.error) : orders.isError ? toSpanishError(orders.error) : null}</ErrorText>
 
+      {view === 'drivers' ? (
+        orders.isPending || drivers.isPending ? <Skeleton className="h-64" /> : (
+          <DriverBoard orders={all} drivers={drivers.data ?? []} zoneName={zoneName} slotName={slotName}
+            busy={move.isPending || dispatchAll.isPending}
+            onAssign={(id, driver) => move.mutate({ id, status: 'confirmed', driver })}
+            onDispatchAll={(_driver, ids) => dispatchAll.mutate(ids)} />
+        )
+      ) : (<>
       {/* Phone: one column at a time */}
       <div className="mb-3 grid grid-cols-4 gap-1 rounded-md bg-input/60 p-1 lg:hidden" role="tablist">
         {COLUMNS.map((c) => (
@@ -263,6 +322,7 @@ export function DispatchPage() {
           })}
         </div>
       )}
+      </>)}
 
       {creating && <StaffOrderDialog tenantId={tenantId} onClose={() => setCreating(false)} />}
       {cancelling && <CancelDialog order={cancelling} tenantId={tenantId} onClose={() => setCancelling(null)} />}

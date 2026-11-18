@@ -1,7 +1,7 @@
 import { Suspense, useState, type ReactNode } from 'react'
 import { NavLink, Outlet } from 'react-router'
 import type { LucideIcon } from 'lucide-react'
-import { ChevronRight, KeyRound, LogOut, Menu } from 'lucide-react'
+import { Building2, ChevronRight, KeyRound, LogOut, Menu } from 'lucide-react'
 import { useAuth, ROLE_LABELS } from '@/auth/context'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -90,6 +90,11 @@ export function AppShell({ nav, title }: { nav: NavItem[]; title?: string }) {
           ))}
         </nav>
         <div className="space-y-3 p-4">
+          {user?.is_platform_admin && title === undefined && (
+            <Button asChild variant="outline" size="sm" className="w-full">
+              <NavLink to="/plataforma"><Building2 aria-hidden /> Panel de plataforma</NavLink>
+            </Button>
+          )}
           <ThemeToggle />
           <div className="rounded-lg border p-3">
             <div className="flex items-center gap-2.5">
@@ -169,6 +174,7 @@ function moreHref(nav: NavItem[]) {
 
 /** Phone-only list of every section (for the items that do not fit the bottom bar). */
 export function MorePage({ nav }: { nav: NavItem[] }) {
+  const { user } = useAuth()
   const [changingPassword, setChangingPassword] = useState(false)
   return (
     <>
@@ -192,6 +198,12 @@ export function MorePage({ nav }: { nav: NavItem[] }) {
           </button>
         </li>
       </ul>
+      {user?.is_platform_admin && (
+        <NavLink to="/plataforma" className="mt-4 flex min-h-14 items-center gap-3 rounded-lg border bg-card px-4 text-[15px] font-semibold hover:bg-secondary">
+          <span className="flex size-9 items-center justify-center rounded-md bg-secondary text-muted-foreground"><Building2 className="size-4.5" aria-hidden /></span>
+          Panel de plataforma
+        </NavLink>
+      )}
       <section className="mt-4 rounded-lg border bg-card p-4">
         <h2 className="mb-2 text-sm font-bold">Tema de la pantalla</h2>
         <ThemeToggle />
