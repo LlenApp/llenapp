@@ -146,9 +146,8 @@ export function DispatchPage() {
           <p className="font-medium">
             <span className="font-mono text-xs text-muted-foreground">#{String(o.number).padStart(4, '0')}</span> {o.contact_name}
           </p>
-          <p className="truncate text-xs text-muted-foreground">
-            {[zoneName(o.zone_id), slotName(o.slot_id)].filter(Boolean).join(' · ')} · {o.address}
-          </p>
+          <p className="text-xs text-muted-foreground">{[zoneName(o.zone_id), slotName(o.slot_id)].filter(Boolean).join(' · ')}</p>
+          <p className="line-clamp-2 text-xs">{o.address}</p>
         </div>
         <span className="font-mono text-sm">{formatUsd(o.total_usd)}</span>
       </div>
@@ -170,7 +169,7 @@ export function DispatchPage() {
           {(o.status === 'new' || o.status === 'confirmed') && (
             <Select
               aria-label="Repartidor"
-              className="h-8 w-auto flex-1 text-xs"
+              className="h-8 w-full min-w-0 basis-full text-xs"
               value={o.driver_id ?? ''}
               onChange={(e) => move.mutate({ id: o.id, status: 'confirmed', driver: e.target.value })}
             >
@@ -238,7 +237,7 @@ export function DispatchPage() {
       {orders.isPending ? (
         <Skeleton className="h-64" />
       ) : (
-        <div className="grid gap-3 lg:grid-cols-4">
+        <div className="grid gap-3 lg:grid-cols-2 xl:grid-cols-4">
           {COLUMNS.map((c) => {
             const list = all.filter((o) => o.status === c)
             return (

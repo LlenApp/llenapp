@@ -1,9 +1,12 @@
+import { useState } from 'react'
 import { NavLink, Outlet } from 'react-router'
 import type { LucideIcon } from 'lucide-react'
-import { LogOut, Menu } from 'lucide-react'
+import { KeyRound, LogOut, Menu } from 'lucide-react'
 import { useAuth, ROLE_LABELS } from '@/auth/context'
 import { Button } from '@/components/ui/button'
 import { Logo } from '@/components/Logo'
+import { TenantSwitcher } from '@/components/TenantSwitcher'
+import { ChangePasswordDialog } from '@/components/ChangePasswordDialog'
 import { cn } from '@/lib/utils'
 
 export type NavItem = {
@@ -23,6 +26,7 @@ export function AppShell({ nav, title }: { nav: NavItem[]; title?: string }) {
   const { user, membership, signOut } = useAuth()
   const companyName = title ?? membership?.tenant_name
   const roleLabel = membership ? ROLE_LABELS[membership.role] : 'Plataforma'
+  const [changingPassword, setChangingPassword] = useState(false)
   const mobileNav = nav.filter((i) => i.mobile !== false)
   const overflow = nav.length > mobileNav.length
   const bottomNav: NavItem[] = overflow ? [...mobileNav, { to: moreHref(nav), label: 'Más', icon: Menu }] : mobileNav
@@ -33,6 +37,9 @@ export function AppShell({ nav, title }: { nav: NavItem[]; title?: string }) {
       <aside className="sticky top-0 hidden h-svh w-60 shrink-0 flex-col border-r bg-card md:flex">
         <div className="flex h-14 items-center border-b px-4">
           <Logo name={companyName} />
+        </div>
+        <div className="border-b px-3 py-2 empty:hidden">
+          <TenantSwitcher />
         </div>
         <nav className="flex-1 space-y-0.5 p-2" aria-label="Principal">
           {nav.map((item) => (
@@ -57,6 +64,10 @@ export function AppShell({ nav, title }: { nav: NavItem[]; title?: string }) {
             <p className="truncate text-sm font-medium">{user?.full_name || 'Usuario'}</p>
             <p className="text-xs text-muted-foreground">{roleLabel}</p>
           </div>
+          <Button variant="ghost" size="sm" className="w-full justify-start" onClick={() => setChangingPassword(true)}>
+            <KeyRound aria-hidden />
+            Cambiar contraseña
+          </Button>
           <Button variant="ghost" size="sm" className="w-full justify-start" onClick={signOut}>
             <LogOut aria-hidden />
             Salir
@@ -65,8 +76,11 @@ export function AppShell({ nav, title }: { nav: NavItem[]; title?: string }) {
       </aside>
 
       {/* Top bar (phone) */}
-      <header className="sticky top-0 z-10 flex h-14 items-center justify-between border-b bg-card px-4 md:hidden">
+      <header className="sticky top-0 z-10 flex h-14 items-center justify-between gap-2 border-b bg-card px-4 md:hidden">
         <Logo name={companyName} />
+        <div className="ml-auto max-w-40">
+          <TenantSwitcher />
+        </div>
         <Button variant="ghost" size="icon-sm" onClick={signOut} aria-label="Salir">
           <LogOut aria-hidden />
         </Button>
@@ -101,6 +115,8 @@ export function AppShell({ nav, title }: { nav: NavItem[]; title?: string }) {
           </NavLink>
         ))}
       </nav>
+
+      {changingPassword && <ChangePasswordDialog onClose={() => setChangingPassword(false)} />}
     </div>
   )
 }
@@ -113,6 +129,7 @@ function moreHref(nav: NavItem[]) {
 
 /** Phone-only list of every section (for the items that do not fit the bottom bar). */
 export function MorePage({ nav }: { nav: NavItem[] }) {
+  const [changingPassword, setChangingPassword] = useState(false)
   return (
     <>
       <PageHeader title="Más" />
@@ -125,7 +142,14 @@ export function MorePage({ nav }: { nav: NavItem[] }) {
             </NavLink>
           </li>
         ))}
+        <li>
+          <button type="button" onClick={() => setChangingPassword(true)} className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm">
+            <KeyRound className="size-4 text-muted-foreground" aria-hidden />
+            Cambiar contraseña
+          </button>
+        </li>
       </ul>
+      {changingPassword && <ChangePasswordDialog onClose={() => setChangingPassword(false)} />}
     </>
   )
 }

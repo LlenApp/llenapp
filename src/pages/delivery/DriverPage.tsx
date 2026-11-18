@@ -10,7 +10,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { ErrorText, Field } from '@/components/Field'
 import { Logo } from '@/components/Logo'
 import { noteSchema, noteUrl, noteWhatsAppText, whatsAppHref } from '@/components/DeliveryNote'
-import { formatQty, formatUsd, formatVes, PAYMENT_LABELS, round2, todayInCaracas } from '@/lib/format'
+import { formatQty, formatRate, formatUsd, formatVes, PAYMENT_LABELS, round2, todayInCaracas } from '@/lib/format'
 import { fillTemplate, formatPhone, orderTemplateValues, orderTrackUrl, useTemplates } from '@/lib/orders'
 import { useCurrentRate } from '@/lib/queries'
 import { supabase } from '@/lib/supabase'
@@ -121,7 +121,7 @@ function DriverOrders({ tenantId, registerId, shift }: { tenantId: string; regis
       <main className="mx-auto max-w-lg space-y-3 px-4 pt-4">
         <p className="text-sm text-muted-foreground">
           {pending.length === 0 ? 'No tienes pedidos pendientes.' : `${pending.length} pedido(s) por entregar`}
-          {rate.data ? ` · tasa ${rate.data.rate_ves}` : ''}
+          {rate.data ? ` · tasa ${formatRate(rate.data.rate_ves)}` : ''}
         </p>
         {orders.isPending && <Skeleton className="h-40" />}
         <ErrorText>{orders.isError ? toSpanishError(orders.error) : dispatch.isError ? toSpanishError(dispatch.error) : null}</ErrorText>

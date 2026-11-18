@@ -5,8 +5,10 @@ const rateFormat = new Intl.NumberFormat('es-VE', { minimumFractionDigits: 2, ma
 const litersFormat = new Intl.NumberFormat('es-VE', { maximumFractionDigits: 1 })
 const qtyFormat = new Intl.NumberFormat('es-VE', { maximumFractionDigits: 3 })
 
-export const formatUsd = (n: number) => `$${usdFormat.format(n)}`
-export const formatVes = (n: number) => `Bs ${vesFormat.format(n)}`
+// The sign goes before the currency: -$2,00 and -Bs 5,00 (never "-$0,00").
+const sign = (n: number) => (n < 0 && Math.abs(n) >= 0.005 ? '-' : '')
+export const formatUsd = (n: number) => `${sign(n)}$${usdFormat.format(Math.abs(n))}`
+export const formatVes = (n: number) => `${sign(n)}Bs ${vesFormat.format(Math.abs(n))}`
 export const formatRate = (n: number) => rateFormat.format(n)
 export const formatLiters = (n: number) => `${litersFormat.format(n)} L`
 export const formatQty = (n: number) => qtyFormat.format(n)

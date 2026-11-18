@@ -240,8 +240,10 @@ begin
   select v_tenant, code from public.modules where tier in ('base', 'pro');
 
   v_today := private.tenant_today(v_tenant);
+  -- Same rate for the whole demo (so every sale and payment adds up), dated
+  -- today too so the panel does not warn about an old rate.
   insert into public.exchange_rates (tenant_id, rate_date, rate_ves, source)
-  values (v_tenant, v_today - 20, v_rate, 'bcv');
+  values (v_tenant, v_today - 20, v_rate, 'bcv'), (v_tenant, v_today, v_rate, 'bcv');
 
   perform private.apply_water_template(v_tenant, true);
   update public.products set stock_qty = case name
@@ -308,7 +310,11 @@ begin
   where s.id = p.sale_id and p.tenant_id = v_tenant and p.method = 'mobile_payment'
     and s.created_at < (v_today - 2)::timestamp;
 
-  -- Realistic tank levels after all that selling.
+  -- Realistic stock and tank levels after all that selling.
+  update public.products set stock_qty = case name
+      when 'Hielo 1 kg' then 85 when 'Hielo 3,5 kg' then 32 when 'Hielo 7 kg' then 14
+      when 'Tubo hielo 1 kg' then 26 when 'Botellón nuevo 19 L' then 9 when 'Tapa' then 140 else stock_qty end
+  where tenant_id = v_tenant;
   update public.tanks set level_l = case name when 'Filtrado 1' then 720 when 'Filtrado 2' then 540 else level_l end
   where tenant_id = v_tenant and water_type = 'filtered';
 

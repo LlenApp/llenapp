@@ -77,6 +77,14 @@ export function ProductsPage() {
   const products = useProducts(tenantId, water)
   const [editing, setEditing] = useState<Product | 'new' | null>(null)
   const [adjusting, setAdjusting] = useState<Product | null>(null)
+  const queryClient = useQueryClient()
+  const template = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.rpc('apply_product_template', { p_tenant_id: tenantId, p_template: 'water_plant' })
+      if (error) throw error
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['products', tenantId] }),
+  })
 
   return (
     <>
@@ -120,7 +128,15 @@ export function ProductsPage() {
             </li>
           ))}
           {products.data?.length === 0 && (
-            <li className="px-4 py-6 text-center text-sm text-muted-foreground">Aún no hay productos.</li>
+            <li className="space-y-3 px-4 py-6 text-center text-sm text-muted-foreground">
+              <p>Aún no hay productos.</p>
+              {membership!.role === 'owner' && water && (
+                <Button variant="outline" disabled={template.isPending} onClick={() => template.mutate()}>
+                  Cargar productos típicos de planta de agua
+                </Button>
+              )}
+              <ErrorText>{template.isError ? toSpanishError(template.error) : null}</ErrorText>
+            </li>
           )}
         </ul>
       </section>
