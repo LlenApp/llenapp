@@ -1,4 +1,0 @@
-# Missing static assets right after a deploy return a real 404 (never HTML)
-# so index.html can retry cleanly; every SPA route (including /:slug) loads /.
-/assets/*        /404.html  404
-/*               /          200
