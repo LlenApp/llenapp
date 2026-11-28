@@ -44,7 +44,7 @@
 
 ### Supabase (Producción)
 - **Project ID**: `xoobhoqopxeeuikdvjco` (`https://xoobhoqopxeeuikdvjco.supabase.co`), proyecto renombrado a **`LlenApp`**.
-- **Organización**: **`LlenApp`** (ID: `xlbakboijhrmtqxddhcv`, renombrada desde `AguaLivery`). `startupllenapp@gmail.com` ya fue invitado como **Owner** (solo falta aceptar el correo de invitación).
+- **Organización**: **`LlenApp`** (ID: `xlbakboijhrmtqxddhcv`, renombrada desde `AguaLivery`). **`startupllenapp@gmail.com` ya es Owner activo** (invitación aceptada).
 - **Estado de datos**: **Base de datos limpia (`0` empresas)**. El piloto `Agualivery` fue eliminado intencionalmente (`control_delete_tenant`). **NO recrear datos demo** salvo petición explícita.
 
 ### GitHub y Respaldos en Google Drive
@@ -134,7 +134,6 @@
   - Organización Supabase renombrada de `AguaLivery` a **`LlenApp`**, proyecto renombrado de `AGUALIVERY ERP` a **`LlenApp`**, y `startupllenapp@gmail.com` invitado como **Owner**.
 
 ### Pendientes Inmediatos (próxima sesión)
-1. **Supabase**: Aceptar el correo de invitación como **Owner** en la bandeja de `startupllenapp@gmail.com` (y opcionalmente remover el correo personal después).
-2. **GitHub (opcional)**: Si creas cuenta/org de GitHub con `startupllenapp@gmail.com`, transferir `IamDalesso/llenapp` y actualizar `git remote origin`.
-3. **Respaldos en Google Drive**: Generar `rclone.conf` autenticado con el Google Drive de `startupllenapp@gmail.com`, guardarlo en el secreto `RCLONE_CONFIG` de GitHub Actions y ejecutar una prueba manual de `backup.yml`.
-4. **Opcional**: Dar de alta la primera planta cliente real desde `https://control.llenapp.com`.
+1. **GitHub (opcional)**: Si creas cuenta/org de GitHub con `startupllenapp@gmail.com`, transferir `IamDalesso/llenapp` y actualizar `git remote origin`. También limpiar la descripción del repo en GitHub (`"For AguaLivery Program"` → `"LlenApp — ERP para plantas purificadoras de agua"`).
+2. **Respaldos en Google Drive**: Generar `rclone.conf` autenticado con el Google Drive de `startupllenapp@gmail.com`, guardarlo en el secreto `RCLONE_CONFIG` de GitHub Actions y ejecutar una prueba manual de `backup.yml`.
+3. **Opcional**: Dar de alta la primera planta cliente real desde `https://control.llenapp.com`.
