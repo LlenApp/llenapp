@@ -29,19 +29,45 @@ const catalogSchema = z
   })
   .nullable()
 
-const formSchema = z.object({
+const baseSchema = z.object({
   phone: z
     .string()
     .transform((v) => v.replace(/\D/g, ''))
     .pipe(z.string().regex(/^(0?4(12|14|16|24|26|22)\d{7}|584(12|14|16|24|26|22)\d{7})$/, 'Escribe tu celular, por ejemplo 0412 123 4567')),
   name: z.string().trim().min(2, 'Escribe tu nombre').max(80),
   address: z.string().trim().min(5, 'Escribe la dirección completa').max(300),
-  zone: z.string().min(1, 'Elige la zona'),
-  slot: z.string().min(1, 'Elige el turno'),
+  zone: z.string(),
+  slot: z.string(),
   date: z.string().min(1),
 })
 
-type Errors = Partial<Record<keyof z.input<typeof formSchema> | 'items', string>>
+type SavedBuyer = { phone: string; name: string; address: string; zone: string }
+
+function readSavedBuyer(slug: string): SavedBuyer {
+  try {
+    const raw = localStorage.getItem(`llenapp-buyer-${slug.toLowerCase()}`)
+    if (!raw) return { phone: '', name: '', address: '', zone: '' }
+    const parsed = JSON.parse(raw) as Partial<SavedBuyer>
+    return {
+      phone: parsed.phone ?? '',
+      name: parsed.name ?? '',
+      address: parsed.address ?? '',
+      zone: parsed.zone ?? '',
+    }
+  } catch {
+    return { phone: '', name: '', address: '', zone: '' }
+  }
+}
+
+function writeSavedBuyer(slug: string, buyer: SavedBuyer) {
+  try {
+    localStorage.setItem(`llenapp-buyer-${slug.toLowerCase()}`, JSON.stringify(buyer))
+  } catch {
+    // Ignore private mode storage restriction
+  }
+}
+
+type Errors = Partial<Record<keyof z.input<typeof baseSchema> | 'items', string>>
 
 function addDays(iso: string, days: number) {
   const d = new Date(`${iso}T12:00:00Z`)
@@ -62,7 +88,13 @@ export function OrderPortalPage() {
   })
 
   const [qty, setQty] = useState<Record<string, number>>({})
-  const [form, setForm] = useState({ phone: '', name: '', address: '', zone: '', slot: '', date: '', payment: '', notes: '' })
+  const [form, setForm] = useState(() => ({
+    ...readSavedBuyer(slug),
+    slot: '',
+    date: '',
+    payment: '',
+    notes: '',
+  }))
   const [errors, setErrors] = useState<Errors>({})
   const [placed, setPlaced] = useState<PublicOrder | null>(null)
   const [reported, setReported] = useState(false)
@@ -71,8 +103,12 @@ export function OrderPortalPage() {
   const c = catalog.data
   const today = c?.today ?? ''
   useEffect(() => {
-    if (c?.name) document.title = `Pedidos · ${c.name}`
+    if (c?.name) document.title = `${c.name} · Pedidos | Llenapp`
   }, [c?.name])
+
+  const effectiveZone = c?.zones.length === 1 ? c.zones[0].id : c?.zones.some((z) => z.id === form.zone) ? form.zone : ''
+  const effectiveSlot = c?.slots.length === 1 ? c.slots[0].id : form.slot
+
   const dates = useMemo(() => (today ? [0, 1, 2].map((d) => addDays(today, d)) : []), [today])
   const totalUsd = round2((c?.products ?? []).reduce((s, p) => s + p.price_usd * (qty[p.id] ?? 0), 0))
 
@@ -83,8 +119,8 @@ export function OrderPortalPage() {
         p_phone: form.phone,
         p_name: form.name,
         p_address: form.address,
-        p_zone_id: form.zone,
-        p_slot_id: form.slot,
+        p_zone_id: effectiveZone || null,
+        p_slot_id: effectiveSlot || null,
         p_delivery_date: form.date || today,
         p_items: Object.entries(qty)
           .filter(([, q]) => q > 0)
@@ -95,14 +131,24 @@ export function OrderPortalPage() {
       if (error) throw error
       return publicOrderSchema.parse(data)
     },
-    onSuccess: setPlaced,
+    onSuccess: (res) => {
+      writeSavedBuyer(slug, { phone: form.phone, name: form.name, address: form.address, zone: effectiveZone })
+      setPlaced(res)
+    },
   })
 
   function onSubmit(e: FormEvent) {
     e.preventDefault()
-    const parsed = formSchema.safeParse({ ...form, date: form.date || today })
+    const parsed = baseSchema.safeParse({
+      ...form,
+      zone: effectiveZone,
+      slot: effectiveSlot,
+      date: form.date || today,
+    })
     const next: Errors = {}
     if (!parsed.success) for (const i of parsed.error.issues) next[i.path[0] as keyof Errors] ??= i.message
+    if ((c?.zones.length ?? 0) > 0 && !effectiveZone) next.zone = 'Elige la zona'
+    if ((c?.slots.length ?? 0) > 0 && !effectiveSlot) next.slot = 'Elige el turno'
     if (totalUsd <= 0) next.items = 'Elige al menos un producto'
     setErrors(next)
     if (Object.keys(next).length === 0) order.mutate()
@@ -121,9 +167,12 @@ export function OrderPortalPage() {
   if (catalog.isError || !c) {
     return (
       <main className="flex min-h-svh items-center justify-center px-4 text-center">
-        <div>
+        <div className="max-w-sm space-y-3">
           <h1 className="text-lg font-semibold">Pedidos no disponibles</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Esta empresa no está recibiendo pedidos por la web en este momento.</p>
+          <p className="text-sm text-muted-foreground">Esta empresa no existe o no está recibiendo pedidos por la web en este momento.</p>
+          <Button asChild variant="outline" size="sm">
+            <Link to="/">Conocer Llenapp</Link>
+          </Button>
         </div>
       </main>
     )
@@ -137,8 +186,8 @@ export function OrderPortalPage() {
         <div className="rounded-lg border bg-card p-6">
           <h1 className="text-lg font-semibold">¡Pedido recibido!</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Pedido N° <span className="tabular-nums">{String(placed.number).padStart(4, '0')}</span> para el {formatDate(placed.delivery_date)},
-            turno de la {placed.slot?.toLowerCase()}. Te avisaremos por WhatsApp.
+            Pedido N° <span className="tabular-nums">{String(placed.number).padStart(4, '0')}</span> para el {formatDate(placed.delivery_date)}
+            {placed.slot ? `, turno ${placed.slot.toLowerCase()}` : ''}. Te avisaremos por WhatsApp.
           </p>
           <p className="mt-4 text-xl font-semibold">{formatUsd(placed.total_usd)}</p>
           <p className="text-xs text-muted-foreground">Total aproximado. Se cobra al entregar con la tasa del día.</p>
@@ -219,24 +268,28 @@ export function OrderPortalPage() {
           <Field id="w-address" label="Dirección" error={errors.address} hint="Calle, casa o edificio, y un punto de referencia">
             <Input id="w-address" autoComplete="street-address" value={form.address} onChange={(e) => set('address', e.target.value)} aria-invalid={!!errors.address} />
           </Field>
-          <Field id="w-zone" label="Zona" error={errors.zone}>
-            <Select id="w-zone" value={form.zone} onChange={(e) => set('zone', e.target.value)} aria-invalid={!!errors.zone}>
-              <option value="">Elige…</option>
-              {c.zones.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}
-            </Select>
-          </Field>
-          <div className="grid grid-cols-2 gap-3">
+          {c.zones.length > 0 && (
+            <Field id="w-zone" label="Zona" error={errors.zone}>
+              <Select id="w-zone" value={effectiveZone} onChange={(e) => set('zone', e.target.value)} aria-invalid={!!errors.zone}>
+                {c.zones.length > 1 && <option value="">Elige…</option>}
+                {c.zones.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}
+              </Select>
+            </Field>
+          )}
+          <div className={cn('grid gap-3', c.slots.length > 0 ? 'grid-cols-2' : 'grid-cols-1')}>
             <Field id="w-date" label="Día">
               <Select id="w-date" value={form.date || today} onChange={(e) => set('date', e.target.value)}>
                 {dates.map((d, i) => <option key={d} value={d}>{i === 0 ? 'Hoy' : i === 1 ? 'Mañana' : formatDate(d)}</option>)}
               </Select>
             </Field>
-            <Field id="w-slot" label="Turno" error={errors.slot}>
-              <Select id="w-slot" value={form.slot} onChange={(e) => set('slot', e.target.value)} aria-invalid={!!errors.slot}>
-                <option value="">Elige…</option>
-                {c.slots.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-              </Select>
-            </Field>
+            {c.slots.length > 0 && (
+              <Field id="w-slot" label="Turno" error={errors.slot}>
+                <Select id="w-slot" value={effectiveSlot} onChange={(e) => set('slot', e.target.value)} aria-invalid={!!errors.slot}>
+                  {c.slots.length > 1 && <option value="">Elige…</option>}
+                  {c.slots.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                </Select>
+              </Field>
+            )}
           </div>
           <Field id="w-pay" label="¿Cómo vas a pagar? (opcional)">
             <Select id="w-pay" value={form.payment} onChange={(e) => set('payment', e.target.value)}>
@@ -254,6 +307,9 @@ export function OrderPortalPage() {
             ¿Dudas? Escríbenos al <span className="tabular-nums">{formatPhone(c.phone.replace(/^\+/, ''))}</span>
           </p>
         )}
+        <p className="text-center text-[11px] text-muted-foreground">
+          Pedidos en línea con <Link to="/" className="font-semibold hover:text-foreground">Llenapp</Link>
+        </p>
       </form>
 
       <div className="fixed inset-x-0 bottom-0 border-t bg-card px-4 pt-3 pb-[max(env(safe-area-inset-bottom),12px)]">

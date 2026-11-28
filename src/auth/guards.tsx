@@ -21,21 +21,16 @@ export function RequireRole({ roles }: { roles: Role[] }) {
   return <Outlet />
 }
 
-export function RequirePlatformAdmin() {
-  const { user } = useAuth()
-  if (!user?.is_platform_admin) return <Navigate to="/" replace />
-  return <Outlet />
-}
-
 /** Home route: each person lands on the screen that matches their role. */
 export function HomeRedirect() {
-  const { user, membership, error } = useAuth()
+  const { membership, error } = useAuth()
 
-  if (error && !user?.is_platform_admin) return <Navigate to="/sin-acceso" replace />
-  // The provider's own panel comes first; client companies are opened from it.
-  if (user?.is_platform_admin) return <Navigate to="/plataforma" replace />
+  if (error) return <Navigate to="/sin-acceso" replace />
   if (membership?.role === 'owner' || membership?.role === 'admin') {
     return <Navigate to="/panel" replace />
+  }
+  if (membership?.license.status === 'suspended') {
+    return <Navigate to="/sin-acceso" replace />
   }
   if (membership?.role === 'seller' && membership.can_dispatch && membership.modules.includes('delivery')) {
     return <Navigate to="/reparto" replace />

@@ -8,7 +8,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
-import { formatDate, formatRate, parseAmount, todayInCaracas } from '@/lib/format'
+import { formatDate, formatRate, isRateStale, parseAmount, todayInCaracas } from '@/lib/format'
 import { useCurrentRate } from '@/lib/queries'
 import { supabase } from '@/lib/supabase'
 import { toSpanishError } from '@/lib/errors'
@@ -72,7 +72,8 @@ export function RatePage() {
   }
 
   const today = todayInCaracas()
-  const stale = current.data && current.data.rate_date < today
+  const stale = current.data && isRateStale(current.data.rate_date, today)
+  const upcoming = history.data?.find((r) => r.rate_date > today && r.source === 'bcv')
 
   return (
     <>
@@ -91,6 +92,11 @@ export function RatePage() {
               {stale && (
                 <p className="mt-1 text-sm text-warning">
                   No hay tasa nueva para hoy. Se está usando la última disponible.
+                </p>
+              )}
+              {upcoming && (
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Próxima tasa BCV ya cargada: <span className="font-semibold tabular-nums">{formatRate(Number(upcoming.rate_ves))}</span> para el {formatDate(upcoming.rate_date)}.
                 </p>
               )}
             </div>

@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
-import { ArrowLeft, Download, MessageCircle, Pencil, Phone, Plus } from 'lucide-react'
+import { ArrowLeft, Download, MessageCircle, Pencil, Phone, Plus, Trash2 } from 'lucide-react'
 import { useAuth } from '@/auth/context'
 import { PageHeader } from '@/components/AppShell'
 import { whatsAppHref } from '@/components/DeliveryNote'
@@ -33,6 +33,7 @@ const customerSchema = z.object({
   reminder_days: num.nullable(),
   reminded_at: z.string().nullable(),
   created_at: z.string(),
+  is_active: z.boolean().optional().default(true),
   orders_count: num,
   open_orders: num,
   total_usd: num,
@@ -148,12 +149,17 @@ function CustomerBase({ tenantId }: { tenantId: string }) {
   const [search, setSearch] = useState('')
   const [zone, setZone] = useState('')
   const [onlyBottles, setOnlyBottles] = useState(false)
+  const [showArchived, setShowArchived] = useState(false)
   const [sort, setSort] = useState<Sort>('recent')
   const zoneName = (id: string | null) => zs.data?.zones.find((z) => z.id === id)?.name ?? ''
 
+  const rawAll = customers.data ?? []
+  const archivedCount = rawAll.filter((c) => !c.is_active).length
+  const all = rawAll.filter((c) => c.is_active)
+
   const q = search.trim().toLowerCase()
   const digits = q.replace(/\D/g, '')
-  const list = (customers.data ?? [])
+  const list = (showArchived ? rawAll : all)
     .filter((c) => !q || c.name.toLowerCase().includes(q) || (digits.length >= 3 && formatPhone(c.phone).replace(/\D/g, '').includes(digits))
       || (c.address ?? '').toLowerCase().includes(q))
     .filter((c) => !zone || c.zone_id === zone)
@@ -163,7 +169,6 @@ function CustomerBase({ tenantId }: { tenantId: string }) {
         : sort === 'name' ? a.name.localeCompare(b.name, 'es')
           : (b.last_activity ?? '').localeCompare(a.last_activity ?? ''))
 
-  const all = customers.data ?? []
   const totalBottles = all.reduce((s, c) => s + c.bottles_held, 0)
 
   function exportCsv() {
@@ -220,7 +225,8 @@ function CustomerBase({ tenantId }: { tenantId: string }) {
               <Link to={`/panel/clientes/${c.id}`} className="grid grid-cols-[1fr_auto] items-center gap-3 px-4 py-3 hover:bg-secondary md:grid-cols-[1fr_90px_110px_120px]">
                 <div className="min-w-0">
                   <p className="flex items-center gap-2 truncate text-sm font-medium">
-                    {c.name}
+                    <span className={cn(!c.is_active && 'text-muted-foreground line-through')}>{c.name}</span>
+                    {!c.is_active && <Badge variant="secondary">Archivado</Badge>}
                     {c.bottles_held > 0 && <Badge variant="warning">{c.bottles_held} bot.</Badge>}
                     {c.open_orders > 0 && <Badge variant="secondary">pedido en curso</Badge>}
                   </p>
@@ -243,6 +249,13 @@ function CustomerBase({ tenantId }: { tenantId: string }) {
           )}
         </ul>
       </section>
+      {archivedCount > 0 && (
+        <div className="mt-3">
+          <Button variant="ghost" size="sm" onClick={() => setShowArchived((s) => !s)}>
+            {showArchived ? 'Ocultar archivados' : `Ver archivados (${archivedCount})`}
+          </Button>
+        </div>
+      )}
     </>
   )
 }
@@ -268,6 +281,7 @@ function NotBuying({ tenantId }: { tenantId: string }) {
   const [hideReminded, setHideReminded] = useState(true)
 
   const list = (customers.data ?? [])
+    .filter((c) => c.is_active)
     .map((c) => ({ ...c, idle: daysSince(c.last_activity), remindedDays: daysSince(c.reminded_at) }))
     .filter((c) => c.open_orders === 0 && (c.idle === null || c.idle >= days))
     .filter((c) => !hideReminded || c.remindedDays === null || c.remindedDays >= 3)
@@ -371,6 +385,7 @@ const detailSchema = z.object({
     reminder_days: num.nullable(),
     reminded_at: z.string().nullable(),
     created_at: z.string(),
+    is_active: z.boolean().optional().default(true),
   }),
   orders: z.array(z.object({
     id: z.string(), number: num, status: z.string(), total_usd: num, delivery_date: z.string(), created_at: z.string(),
@@ -565,32 +580,37 @@ function EditCustomerDialog({
   tenantId,
   onClose,
 }: {
-  customer: Pick<Customer, 'id' | 'name' | 'phone' | 'address' | 'zone_id' | 'notes' | 'reminder_days' | 'bottles_held'>
+  customer: Pick<Customer, 'id' | 'name' | 'phone' | 'address' | 'zone_id' | 'notes' | 'reminder_days' | 'bottles_held' | 'is_active'>
   zones: { id: string; name: string }[]
   tenantId: string
   onClose: () => void
 }) {
   const queryClient = useQueryClient()
+  const navigate = useNavigate()
   const [f, setF] = useState({
     name: customer.name,
+    phone: formatPhone(customer.phone),
     address: customer.address ?? '',
     zone: customer.zone_id ?? '',
     notes: customer.notes ?? '',
     days: customer.reminder_days ? String(customer.reminder_days) : '',
+    bottles: String(customer.bottles_held ?? 0),
+    is_active: customer.is_active,
   })
   const [error, setError] = useState<string | null>(null)
   const save = useMutation({
     mutationFn: async () => {
-      const { error } = await supabase
-        .from('customers')
-        .update({
-          name: f.name.trim(),
-          address: f.address.trim() || null,
-          zone_id: f.zone || null,
-          notes: f.notes.trim() || null,
-          reminder_days: f.days ? Number(f.days) : null,
-        })
-        .eq('id', customer.id)
+      const { error } = await supabase.rpc('update_customer', {
+        p_customer_id: customer.id,
+        p_name: f.name.trim(),
+        p_phone: f.phone,
+        p_address: f.address.trim() || null,
+        p_zone_id: f.zone || null,
+        p_notes: f.notes.trim() || null,
+        p_reminder_days: f.days ? Number(f.days) : null,
+        p_bottles_held: Number(f.bottles || 0),
+        p_is_active: f.is_active,
+      })
       if (error) throw error
     },
     onSuccess: () => {
@@ -601,25 +621,44 @@ function EditCustomerDialog({
     },
   })
 
+  const remove = useMutation({
+    mutationFn: async () => {
+      const { data, error } = await supabase.rpc('delete_or_archive_customer', { p_customer_id: customer.id })
+      if (error) throw error
+      return data as string
+    },
+    onSuccess: (outcome) => {
+      queryClient.invalidateQueries({ queryKey: ['customers-db', tenantId] })
+      queryClient.invalidateQueries({ queryKey: ['reminders', tenantId] })
+      onClose()
+      if (outcome === 'deleted') navigate('/panel/clientes')
+      else queryClient.invalidateQueries({ queryKey: ['customer-detail', customer.id] })
+    },
+  })
+
   function onSubmit(e: FormEvent) {
     e.preventDefault()
     if (f.name.trim().length < 2) return setError('Escribe el nombre.')
+    if (!/^(0?4\d{9}|58\d{10})$/.test(f.phone.replace(/\D/g, ''))) return setError('Escribe un celular válido, por ejemplo 0412 123 4567.')
     if (f.days && !(Number(f.days) >= 1 && Number(f.days) <= 90)) return setError('Los días para recordar van de 1 a 90.')
+    const b = Number(f.bottles || 0)
+    if (!Number.isInteger(b) || b < 0 || b > 500) return setError('Los botellones van de 0 a 500.')
     setError(null)
     save.mutate()
   }
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent>
+      <DialogContent className="max-h-[90svh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{customer.name}</DialogTitle>
-          <DialogDescription>
-            <span className="tabular-nums">{formatPhone(customer.phone)}</span> · tiene {customer.bottles_held} botellón(es) nuestros
-          </DialogDescription>
+          <DialogTitle>Editar cliente</DialogTitle>
+          <DialogDescription>Actualiza sus datos, envases prestados o estado.</DialogDescription>
         </DialogHeader>
         <form onSubmit={onSubmit} noValidate className="space-y-3">
-          <Field id="cu-name" label="Nombre"><Input id="cu-name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field id="cu-name" label="Nombre"><Input id="cu-name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
+            <Field id="cu-phone" label="Celular"><Input id="cu-phone" inputMode="tel" className="tabular-nums" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></Field>
+          </div>
           <Field id="cu-address" label="Dirección"><Input id="cu-address" value={f.address} onChange={(e) => setF({ ...f, address: e.target.value })} /></Field>
           <div className="grid grid-cols-2 gap-3">
             <Field id="cu-zone" label="Zona">
@@ -628,15 +667,39 @@ function EditCustomerDialog({
                 {zones.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}
               </Select>
             </Field>
+            <Field id="cu-bottles" label="Botellones nuestros">
+              <Input id="cu-bottles" inputMode="numeric" className="tabular-nums" value={f.bottles} onChange={(e) => setF({ ...f, bottles: e.target.value.replace(/\D/g, '') })} />
+            </Field>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
             <Field id="cu-days" label="Recordar cada (días)" hint="Vacío = lo de la empresa">
               <Input id="cu-days" inputMode="numeric" className="tabular-nums" value={f.days} onChange={(e) => setF({ ...f, days: e.target.value.replace(/\D/g, '') })} />
             </Field>
+            <label className="flex items-end gap-2 pb-2 text-sm">
+              <input type="checkbox" checked={f.is_active} onChange={(e) => setF({ ...f, is_active: e.target.checked })} className="size-4 accent-primary" />
+              Cliente activo
+            </label>
           </div>
           <Field id="cu-notes" label="Nota"><Input id="cu-notes" value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} maxLength={300} /></Field>
-          <ErrorText>{error ?? (save.isError ? toSpanishError(save.error) : null)}</ErrorText>
-          <div className="flex justify-end gap-2">
-            <Button type="button" variant="outline" onClick={onClose}>Cancelar</Button>
-            <Button type="submit" disabled={save.isPending}>Guardar</Button>
+          <ErrorText>{error ?? (save.isError ? toSpanishError(save.error) : remove.isError ? toSpanishError(remove.error) : null)}</ErrorText>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <Button
+              type="button"
+              variant="destructive"
+              size="sm"
+              disabled={remove.isPending || save.isPending}
+              onClick={() => {
+                if (window.confirm(`¿Eliminar a "${customer.name}"? Si ya tiene compras o pedidos, se archivará conservando su historial.`)) {
+                  remove.mutate()
+                }
+              }}
+            >
+              <Trash2 aria-hidden /> Eliminar
+            </Button>
+            <div className="flex gap-2">
+              <Button type="button" variant="outline" onClick={onClose}>Cancelar</Button>
+              <Button type="submit" disabled={save.isPending || remove.isPending}>Guardar</Button>
+            </div>
           </div>
         </form>
       </DialogContent>

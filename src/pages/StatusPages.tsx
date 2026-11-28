@@ -15,11 +15,17 @@ function Centered({ title, text, children }: { title: string; text: string; chil
 }
 
 export function NoAccessPage() {
-  const { signOut, error } = useAuth()
+  const { signOut, error, membership } = useAuth()
+  const suspended = membership?.license.status === 'suspended'
   return (
     <Centered
-      title="Sin acceso"
-      text={error ?? 'Tu usuario no pertenece a ninguna empresa activa. Pide al dueño que te agregue.'}
+      title={suspended ? 'Servicio no disponible' : 'Sin acceso'}
+      text={
+        error ??
+        (suspended
+          ? 'El servicio de esta empresa está pausado temporalmente. Consulta con el dueño de la empresa.'
+          : 'Tu usuario no pertenece a ninguna empresa activa. Pide al dueño que te agregue.')
+      }
     >
       <Button variant="outline" onClick={() => window.location.reload()}>
         Reintentar

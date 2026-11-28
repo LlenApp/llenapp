@@ -33,7 +33,7 @@ end $$;
 
 grant execute on all functions in schema pg_temp to authenticated, anon;
 
--- Fixture: two companies, each with owner/admin/seller, plus a platform admin.
+-- Fixture: two companies, each with owner/admin/seller.
 create temp table ids (k text primary key, v uuid);
 grant select, insert on ids to authenticated;
 grant select on ids to anon;
@@ -50,14 +50,12 @@ create function pg_temp.id(p_k text) returns uuid language sql stable as
   $$ select v from ids where k = p_k $$;
 grant execute on function pg_temp.id(text) to authenticated, anon;
 
-insert into public.platform_admins values (pg_temp.id('super'));
-
--- Tenants are created through the RPC, as the platform admin.
-select pg_temp.login(pg_temp.id('super'));
+-- Tenants are created through the control API (server key only).
+select set_config('role', 'service_role', true);
 insert into ids values
-  ('tenant_a', public.create_tenant('Planta A', 'planta-a', pg_temp.id('a_owner'))),
-  ('tenant_b', public.create_tenant('Planta B', 'planta-b', pg_temp.id('b_owner')));
-select pg_temp.logout();
+  ('tenant_a', public.control_create_tenant('Planta A', 'planta-a', pg_temp.id('a_owner'), 'base')),
+  ('tenant_b', public.control_create_tenant('Planta B', 'planta-b', pg_temp.id('b_owner'), 'base'));
+select set_config('role', 'postgres', true);
 
 update public.tenant_members set pin_hash = extensions.crypt('1234', extensions.gen_salt('bf'))
 where user_id = pg_temp.id('a_owner');
@@ -167,7 +165,7 @@ select throws_ok(
   'Members cannot be inserted directly, only through the RPC'
 );
 select throws_ok(
-  $$ select public.create_tenant('X', 'xxx', pg_temp.id('a_owner')) $$,
+  $$ select public.control_create_tenant('X', 'xxx', pg_temp.id('a_owner'), 'base') $$,
   '42501', null,
   'Owner cannot create companies'
 );
@@ -261,17 +259,17 @@ select ok(
   'New companies get base modules only'
 );
 
-select pg_temp.login(pg_temp.id('super'));
+select set_config('role', 'service_role', true);
 select lives_ok(
-  $$ select public.set_tenant_module(pg_temp.id('tenant_a'), 'web_orders', true) $$,
-  'Platform admin can enable a module'
+  $$ select public.control_set_module(pg_temp.id('tenant_a'), 'web_orders', true) $$,
+  'The control API can enable a module'
 );
 select throws_ok(
-  $$ select public.set_tenant_module(pg_temp.id('tenant_a'), 'core', false) $$,
+  $$ select public.control_set_module(pg_temp.id('tenant_a'), 'core', false) $$,
   '23514', null,
   'Core module cannot be disabled'
 );
-select pg_temp.logout();
+select set_config('role', 'postgres', true);
 
 select ok(private.module_enabled(pg_temp.id('tenant_a'), 'web_orders'), 'Module is now enabled');
 

@@ -46,7 +46,7 @@ export function orderTrackUrl(id: string, signature: string) {
 }
 
 export function portalUrl(slug: string) {
-  return `${window.location.origin}/pedir/${slug}`
+  return `${window.location.origin}/${slug}`
 }
 
 export const ORDER_STATUS_LABELS: Record<string, string> = {

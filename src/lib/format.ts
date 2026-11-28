@@ -49,6 +49,22 @@ export function todayInCaracas() {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Caracas' }).format(new Date())
 }
 
+/**
+ * True when the active exchange rate is older than the official BCV business
+ * day in force (on weekends, Friday's rate legally governs Saturday & Sunday).
+ */
+export function isRateStale(rateDate: string, today = todayInCaracas()): boolean {
+  if (rateDate >= today) return false
+  const d = new Date(`${today}T12:00:00Z`)
+  const dow = d.getUTCDay()
+  if (dow === 6 || dow === 0) {
+    d.setUTCDate(d.getUTCDate() - (dow === 6 ? 1 : 2))
+    const friday = d.toISOString().slice(0, 10)
+    return rateDate < friday
+  }
+  return true
+}
+
 export const PAYMENT_LABELS: Record<string, string> = {
   card: 'Punto',
   mobile_payment: 'Pago móvil',

@@ -1,5 +1,5 @@
 import { lazy, Suspense, type ComponentType } from 'react'
-import { createBrowserRouter, Link, RouterProvider } from 'react-router'
+import { createBrowserRouter, Link, Navigate, RouterProvider, useParams } from 'react-router'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
   ArrowLeft, BarChart3, Building2, ClipboardList, Contact, DollarSign, Droplets, FlaskConical, History, Home, Package, Receipt,
@@ -7,11 +7,12 @@ import {
 } from 'lucide-react'
 import { AuthProvider } from '@/auth/AuthProvider'
 import { useAuth } from '@/auth/context'
-import { HomeRedirect, RequireAuth, RequirePlatformAdmin, RequireRole } from '@/auth/guards'
+import { HomeRedirect, RequireAuth, RequireRole } from '@/auth/guards'
 import { AppShell, MorePage, type NavItem } from '@/components/AppShell'
 import { FullPageLoading } from '@/components/FullPageLoading'
 import { OfflineBanner } from '@/components/OfflineBanner'
 import { LoginPage } from '@/pages/LoginPage'
+import { ResetPasswordPage } from '@/pages/ResetPasswordPage'
 import { NoAccessPage, NotFoundPage } from '@/pages/StatusPages'
 
 /**
@@ -22,6 +23,7 @@ function page<T extends Record<string, unknown>>(load: () => Promise<T>, name: k
   return lazy(() => load().then((m) => ({ default: m[name] as ComponentType })))
 }
 
+const LandingPage = page(() => import('@/pages/LandingPage'), 'LandingPage')
 const PublicNotePage = page(() => import('@/pages/PublicNotePage'), 'PublicNotePage')
 const OrderPortalPage = page(() => import('@/pages/public/OrderPortalPage'), 'OrderPortalPage')
 const OrderTrackPage = page(() => import('@/pages/public/OrderTrackPage'), 'OrderTrackPage')
@@ -46,13 +48,42 @@ const SaleDetailPage = page(() => import('@/pages/panel/SalesPage'), 'SaleDetail
 const TeamPage = page(() => import('@/pages/panel/TeamPage'), 'TeamPage')
 const WaterPage = page(() => import('@/pages/panel/WaterPage'), 'WaterPage')
 const PosPage = page(() => import('@/pages/pos/PosPage'), 'PosPage')
-const TenantsPage = page(() => import('@/pages/platform/TenantsPage'), 'TenantsPage')
 
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: { retry: 1, refetchOnWindowFocus: false },
   },
 })
+
+const RESERVED_SLUGS = new Set([
+  'login', 'entrar', 'recuperar', 'panel', 'pos', 'reparto', 'calidad', 'v',
+  'pedir', 'pedido', 'sin-acceso', 'plataforma', 'control', 'admin', 'api',
+  'assets', 'precios', 'privacidad', 'terminos', 'soporte', 'demo',
+])
+
+/** Root "/": signed-in staff go straight to their workspace; visitors see Llenapp's commercial page. */
+function RootEntry() {
+  const { status } = useAuth()
+  if (status === 'loading') return <FullPageLoading />
+  if (status === 'signed-in') return <HomeRedirect />
+  return <LandingPage />
+}
+
+/** Keeps old printed QR codes (/pedir/agualivery) working seamlessly -> /agualivery. */
+function LegacyPortalRedirect() {
+  const { slug = '' } = useParams()
+  return <Navigate to={`/${slug}`} replace />
+}
+
+/** Direct company portal: llenapp.com/agualivery */
+function DirectPortalRoute() {
+  const { slug = '' } = useParams()
+  const normalized = slug.trim().toLowerCase()
+  if (!/^[a-z0-9]([a-z0-9-]{1,38}[a-z0-9])$/.test(normalized) || RESERVED_SLUGS.has(normalized)) {
+    return <NotFoundPage />
+  }
+  return <OrderPortalPage />
+}
 
 /** Owner/admin sections, filtered by the modules the company has. */
 function usePanelNav(): NavItem[] {
@@ -95,7 +126,7 @@ function RequireModule({ module, children }: { module: string; children: React.R
 function StaffQuality() {
   return (
     <main className="mx-auto max-w-5xl px-4 py-5">
-      <Link to="/" className="mb-4 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+      <Link to="/entrar" className="mb-4 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeft className="size-4" aria-hidden /> Volver
       </Link>
       <QualityPage />
@@ -103,24 +134,23 @@ function StaffQuality() {
   )
 }
 
-const platformNav: NavItem[] = [{ to: '/plataforma', label: 'Empresas', icon: Building2, end: true }]
-
 const router = createBrowserRouter([
+  { path: '/', element: <RootEntry /> },
   { path: '/login', element: <LoginPage /> },
+  { path: '/recuperar', element: <ResetPasswordPage /> },
   { path: '/v/:saleId', element: <PublicNotePage /> },
-  { path: '/pedir/:slug', element: <OrderPortalPage /> },
+  { path: '/pedir/:slug', element: <LegacyPortalRedirect /> },
   { path: '/pedido/:orderId', element: <OrderTrackPage /> },
   {
-    path: '/',
     element: <RequireAuth />,
     children: [
-      { index: true, element: <HomeRedirect /> },
-      { path: 'sin-acceso', element: <NoAccessPage /> },
+      { path: '/entrar', element: <HomeRedirect /> },
+      { path: '/sin-acceso', element: <NoAccessPage /> },
       {
         element: <RequireRole roles={['owner', 'admin']} />,
         children: [
           {
-            path: 'panel',
+            path: '/panel',
             element: <PanelLayout />,
             children: [
               { index: true, element: <HomePage /> },
@@ -150,23 +180,14 @@ const router = createBrowserRouter([
       {
         element: <RequireRole roles={['owner', 'admin', 'seller', 'station']} />,
         children: [
-          { path: 'pos', element: <RequireModule module="pos"><PosPage /></RequireModule> },
-          { path: 'reparto', element: <DriverPage /> },
-          { path: 'calidad', element: <RequireModule module="quality"><StaffQuality /></RequireModule> },
-        ],
-      },
-      {
-        element: <RequirePlatformAdmin />,
-        children: [
-          {
-            path: 'plataforma',
-            element: <AppShell nav={platformNav} title="Plataforma" />,
-            children: [{ index: true, element: <TenantsPage /> }],
-          },
+          { path: '/pos', element: <RequireModule module="pos"><PosPage /></RequireModule> },
+          { path: '/reparto', element: <DriverPage /> },
+          { path: '/calidad', element: <RequireModule module="quality"><StaffQuality /></RequireModule> },
         ],
       },
     ],
   },
+  { path: '/:slug', element: <DirectPortalRoute /> },
   { path: '*', element: <NotFoundPage /> },
 ])
 

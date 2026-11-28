@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Loader2, Plus } from 'lucide-react'
+import { Loader2, Plus, Trash2 } from 'lucide-react'
 import { z } from 'zod'
 import { useAuth } from '@/auth/context'
 import { PageHeader } from '@/components/AppShell'
@@ -77,6 +77,7 @@ export function ProductsPage() {
   const products = useProducts(tenantId, water)
   const [editing, setEditing] = useState<Product | 'new' | null>(null)
   const [adjusting, setAdjusting] = useState<Product | null>(null)
+  const [showArchived, setShowArchived] = useState(false)
   const queryClient = useQueryClient()
   const template = useMutation({
     mutationFn: async () => {
@@ -85,6 +86,11 @@ export function ProductsPage() {
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['products', tenantId] }),
   })
+
+  const allProducts = products.data ?? []
+  const activeProducts = allProducts.filter((p) => p.is_active)
+  const archivedProducts = allProducts.filter((p) => !p.is_active)
+  const visibleProducts = showArchived ? allProducts : activeProducts
 
   return (
     <>
@@ -104,12 +110,14 @@ export function ProductsPage() {
                 <Skeleton className="h-5 w-2/3" />
               </li>
             ))}
-          {products.data?.map((p) => (
+          {visibleProducts.map((p) => (
             <li key={p.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3">
               <button type="button" className="min-w-0 flex-1 text-left" onClick={() => setEditing(p)}>
-                <span className="flex items-center gap-2">
-                  {p.shortcut && <kbd className="rounded border px-1 text-[11px] text-muted-foreground">F{p.shortcut}</kbd>}
+                <span className="flex flex-wrap items-center gap-2">
+                  {p.shortcut && p.is_active && <kbd className="rounded border px-1 text-[11px] text-muted-foreground">F{p.shortcut}</kbd>}
                   <span className={p.is_active ? 'font-medium' : 'text-muted-foreground line-through'}>{p.name}</span>
+                  {!p.is_active && <Badge variant="secondary">Archivado</Badge>}
+                  {p.is_active && p.web_enabled && <Badge variant="outline">Web</Badge>}
                 </span>
                 <span className="mt-0.5 block text-xs text-muted-foreground">
                   {p.recipe
@@ -127,10 +135,10 @@ export function ProductsPage() {
               <span className="w-20 text-right">{formatUsd(p.price_usd)}</span>
             </li>
           ))}
-          {products.data?.length === 0 && (
+          {products.data && visibleProducts.length === 0 && (
             <li className="space-y-3 px-4 py-6 text-center text-sm text-muted-foreground">
-              <p>Aún no hay productos.</p>
-              {membership!.role === 'owner' && water && (
+              <p>{archivedProducts.length > 0 ? 'No tienes productos activos.' : 'Aún no hay productos.'}</p>
+              {allProducts.length === 0 && membership!.role === 'owner' && water && (
                 <Button variant="outline" disabled={template.isPending} onClick={() => template.mutate()}>
                   Cargar productos típicos de planta de agua
                 </Button>
@@ -140,6 +148,14 @@ export function ProductsPage() {
           )}
         </ul>
       </section>
+
+      {archivedProducts.length > 0 && (
+        <div className="mt-3">
+          <Button variant="ghost" size="sm" onClick={() => setShowArchived((s) => !s)}>
+            {showArchived ? 'Ocultar archivados' : `Ver archivados (${archivedProducts.length})`}
+          </Button>
+        </div>
+      )}
 
       {editing && (
         <ProductDialog
@@ -180,12 +196,12 @@ function ProductDialog({
       const row = {
         name: v.name,
         price_usd: v.price_usd,
-        shortcut: v.shortcut,
+        shortcut: v.is_active ? v.shortcut : null,
         stock_mode: v.stock_mode,
         unit_label: v.unit_label,
         sort_order: v.sort_order,
         is_active: v.is_active,
-        web_enabled: v.web_enabled,
+        web_enabled: v.is_active && v.web_enabled,
       }
       let id = product?.id
       if (id) {
@@ -214,6 +230,17 @@ function ProductDialog({
           if (error) throw error
         }
       }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['products', tenantId] })
+      onClose()
+    },
+  })
+
+  const remove = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.rpc('delete_or_archive_product', { p_product_id: product!.id })
+      if (error) throw error
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['products', tenantId] })
@@ -346,15 +373,36 @@ function ProductDialog({
             Se puede pedir por la web
           </label>
 
-          <ErrorText>{save.isError ? toSpanishError(save.error) : null}</ErrorText>
-          <div className="flex justify-end gap-2">
-            <Button type="button" variant="outline" onClick={onClose}>
-              Cancelar
-            </Button>
-            <Button type="submit" disabled={save.isPending}>
-              {save.isPending && <Loader2 className="animate-spin" aria-hidden />}
-              Guardar
-            </Button>
+          <ErrorText>
+            {save.isError ? toSpanishError(save.error) : remove.isError ? toSpanishError(remove.error) : null}
+          </ErrorText>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            {product ? (
+              <Button
+                type="button"
+                variant="destructive"
+                size="sm"
+                disabled={remove.isPending || save.isPending}
+                onClick={() => {
+                  if (window.confirm(`¿Eliminar "${product.name}"? Si ya tiene ventas registradas, se archivará para no alterar tus reportes.`)) {
+                    remove.mutate()
+                  }
+                }}
+              >
+                <Trash2 aria-hidden /> Eliminar
+              </Button>
+            ) : (
+              <span />
+            )}
+            <div className="flex gap-2">
+              <Button type="button" variant="outline" onClick={onClose}>
+                Cancelar
+              </Button>
+              <Button type="submit" disabled={save.isPending || remove.isPending}>
+                {save.isPending && <Loader2 className="animate-spin" aria-hidden />}
+                Guardar
+              </Button>
+            </div>
           </div>
         </form>
       </DialogContent>

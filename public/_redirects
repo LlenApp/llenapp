@@ -1,15 +1,4 @@
-# SPA routes only. Anything else (for example a missing /assets/*.js during a
-# deploy) gets a real 404 instead of index.html.
-/                /  200
-/login           /  200
-/sin-acceso      /  200
-/pos             /  200
-/panel           /  200
-/panel/*         /  200
-/plataforma      /  200
-/plataforma/*    /  200
-/v/*             /  200
-/pedir/*         /  200
-/pedido/*        /  200
-/reparto         /  200
-/calidad         /  200
+# Missing static assets right after a deploy return a real 404 (never HTML)
+# so index.html can retry cleanly; every SPA route (including /:slug) loads /.
+/assets/*        /404.html  404
+/*               /          200

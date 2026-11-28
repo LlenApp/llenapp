@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, Navigate } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { LogOut, MapPin, MessageCircle, Phone, ShoppingCart, Truck } from 'lucide-react'
+import { LayoutDashboard, LogOut, MapPin, MessageCircle, Phone, ShoppingCart, Truck } from 'lucide-react'
 import { useAuth } from '@/auth/context'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -104,6 +104,11 @@ function DriverOrders({ tenantId, registerId, shift }: { tenantId: string; regis
       <header className="sticky top-0 z-10 flex h-14 items-center justify-between gap-2 border-b bg-card px-4">
         <Logo name="Reparto" />
         <div className="flex items-center gap-1">
+          {(membership!.role === 'owner' || membership!.role === 'admin') && (
+            <Button variant="ghost" size="sm" asChild>
+              <Link to="/panel"><LayoutDashboard aria-hidden /><span className="hidden sm:inline">Panel</span></Link>
+            </Button>
+          )}
           {membership!.role !== 'station' && (
             <Button variant="ghost" size="sm" asChild>
               <Link to="/pos"><ShoppingCart aria-hidden /><span className="hidden sm:inline">Punto de venta</span></Link>

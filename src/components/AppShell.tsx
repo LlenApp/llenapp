@@ -1,14 +1,16 @@
 import { Suspense, useState, type ReactNode } from 'react'
 import { NavLink, Outlet } from 'react-router'
 import type { LucideIcon } from 'lucide-react'
-import { Building2, ChevronRight, KeyRound, LogOut, Menu } from 'lucide-react'
+import { AlertTriangle, ChevronRight, KeyRound, LogOut, Menu } from 'lucide-react'
 import { useAuth, ROLE_LABELS } from '@/auth/context'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Logo } from '@/components/Logo'
 import { TenantSwitcher } from '@/components/TenantSwitcher'
 import { ChangePasswordDialog } from '@/components/ChangePasswordDialog'
+import { RealtimeOrdersNotifier } from '@/components/RealtimeOrdersNotifier'
 import { ThemeToggle } from '@/components/ThemeToggle'
+import { formatDate } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 /** Module color: identifies a section (icon, chip, highlighted card). Never text or status. */
@@ -90,11 +92,6 @@ export function AppShell({ nav, title }: { nav: NavItem[]; title?: string }) {
           ))}
         </nav>
         <div className="space-y-3 p-4">
-          {user?.is_platform_admin && title === undefined && (
-            <Button asChild variant="outline" size="sm" className="w-full">
-              <NavLink to="/plataforma"><Building2 aria-hidden /> Panel de plataforma</NavLink>
-            </Button>
-          )}
           <ThemeToggle />
           <div className="rounded-lg border p-3">
             <div className="flex items-center gap-2.5">
@@ -129,8 +126,10 @@ export function AppShell({ nav, title }: { nav: NavItem[]; title?: string }) {
         </Button>
       </header>
 
-      <main className="min-w-0 flex-1 px-4 pt-5 pb-28 md:px-8 md:pt-7 md:pb-12">
+      <main className="min-w-0 flex-1 px-4 pt-5 pb-[calc(7.5rem+env(safe-area-inset-bottom))] md:px-8 md:pt-7 md:pb-12">
         <div className="mx-auto max-w-6xl">
+          <LicenseBanner />
+          <RealtimeOrdersNotifier />
           <Suspense fallback={<Skeleton className="h-64" />}>
             <Outlet />
           </Suspense>
@@ -174,7 +173,6 @@ function moreHref(nav: NavItem[]) {
 
 /** Phone-only list of every section (for the items that do not fit the bottom bar). */
 export function MorePage({ nav }: { nav: NavItem[] }) {
-  const { user } = useAuth()
   const [changingPassword, setChangingPassword] = useState(false)
   return (
     <>
@@ -198,18 +196,48 @@ export function MorePage({ nav }: { nav: NavItem[] }) {
           </button>
         </li>
       </ul>
-      {user?.is_platform_admin && (
-        <NavLink to="/plataforma" className="mt-4 flex min-h-14 items-center gap-3 rounded-lg border bg-card px-4 text-[15px] font-semibold hover:bg-secondary">
-          <span className="flex size-9 items-center justify-center rounded-md bg-secondary text-muted-foreground"><Building2 className="size-4.5" aria-hidden /></span>
-          Panel de plataforma
-        </NavLink>
-      )}
       <section className="mt-4 rounded-lg border bg-card p-4">
         <h2 className="mb-2 text-sm font-bold">Tema de la pantalla</h2>
         <ThemeToggle />
       </section>
       {changingPassword && <ChangePasswordDialog onClose={() => setChangingPassword(false)} />}
     </>
+  )
+}
+
+/** Shows payment reminder (owner only) or suspension notice at the top of the panel. */
+function LicenseBanner() {
+  const { membership } = useAuth()
+  if (!membership || membership.license.status === 'active') return null
+
+  if (membership.license.status === 'suspended') {
+    const text =
+      membership.role === 'owner'
+        ? membership.license.message || 'Tu suscripción está vencida. Tus datos están seguros; al renovar vuelven a activarse todos los módulos.'
+        : 'El servicio de esta empresa está pausado temporalmente. Consulta con el dueño.'
+    return (
+      <div role="alert" className="mb-6 flex items-start gap-3 rounded-lg border border-destructive/30 bg-destructive-muted px-4 py-3 text-sm text-destructive">
+        <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
+        <div>
+          <p className="font-bold">Servicio suspendido</p>
+          <p className="mt-0.5">{text}</p>
+        </div>
+      </div>
+    )
+  }
+
+  if (membership.role !== 'owner') return null
+
+  return (
+    <div role="status" className="mb-6 flex items-start gap-3 rounded-lg bg-warning-muted px-4 py-3 text-sm text-warning">
+      <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
+      <div>
+        <p className="font-bold">
+          Aviso de suscripción{membership.license.due ? ` · vence el ${formatDate(membership.license.due)}` : ''}
+        </p>
+        {membership.license.message && <p className="mt-0.5">{membership.license.message}</p>}
+      </div>
+    </div>
   )
 }
 

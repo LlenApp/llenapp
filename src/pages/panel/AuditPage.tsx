@@ -10,16 +10,24 @@ import { toSpanishError } from '@/lib/errors'
 
 const TABLES: Record<string, string> = {
   sales: 'Ventas',
+  orders: 'Pedidos',
+  customers: 'Clientes',
   products: 'Productos',
   product_recipes: 'Recetas',
   tanks: 'Tanques',
   exchange_rates: 'Tasa',
+  cash_shifts: 'Turnos de caja',
+  cash_registers: 'Cajas',
+  sale_payments: 'Pagos de ventas',
+  order_payment_reports: 'Comprobantes de pedidos',
+  delivery_zones: 'Zonas de entrega',
+  delivery_slots: 'Turnos de entrega',
+  message_templates: 'Mensajes de WhatsApp',
+  maintenance_tasks: 'Tareas de mantenimiento',
+  quality_checks: 'Controles de calidad',
   tenant_members: 'Personal',
   tenants: 'Empresa',
   tenant_modules: 'Módulos',
-  cash_shifts: 'Turnos de caja',
-  cash_registers: 'Cajas',
-  sale_payments: 'Pagos',
 }
 
 const ACTIONS: Record<string, string> = { INSERT: 'creó', UPDATE: 'cambió', DELETE: 'borró' }

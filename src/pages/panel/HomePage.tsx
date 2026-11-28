@@ -2,9 +2,10 @@ import { Link } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { AlertTriangle, ChevronRight, ClipboardList, DollarSign, Smartphone } from 'lucide-react'
 import { KpiCard } from '@/components/KpiCard'
+import { SetupChecklist } from '@/components/SetupChecklist'
 import { useAuth, ROLE_LABELS } from '@/auth/context'
 import { PageHeader } from '@/components/AppShell'
-import { formatDate, formatLiters, formatQty, formatRate, formatUsd, formatVes, todayInCaracas } from '@/lib/format'
+import { formatDate, formatLiters, formatQty, formatRate, formatUsd, formatVes, isRateStale, todayInCaracas } from '@/lib/format'
 import { useCurrentRate, useDueReminders, useMaintenanceTasks, useProducts, useTanks } from '@/lib/queries'
 import { supabase } from '@/lib/supabase'
 import { dueInfo } from '@/lib/quality'
@@ -98,7 +99,7 @@ export function HomePage() {
 
   const alerts: { text: string; to: string }[] = []
   if (rate.isSuccess && !rate.data) alerts.push({ text: 'No hay tasa cargada: no se puede vender.', to: '/panel/tasa' })
-  if (rate.data && rate.data.rate_date < todayInCaracas())
+  if (rate.data && isRateStale(rate.data.rate_date))
     alerts.push({ text: `La tasa es del ${formatDate(rate.data.rate_date)}. Revisa si hay una nueva.`, to: '/panel/tasa' })
   if (filtered.some((t) => t.level_l < 0)) alerts.push({ text: 'Hay tanques filtrados en negativo: mide y ajusta.', to: '/panel/agua' })
   else if (cap(filtered) > 0 && filteredPct < 20) alerts.push({ text: 'Queda poca agua filtrada.', to: '/panel/agua' })
@@ -121,6 +122,8 @@ export function HomePage() {
         title={firstName ? `Hola, ${firstName}` : 'Inicio'}
         description={`${membership!.tenant_name} · ${ROLE_LABELS[membership!.role]}`}
       />
+
+      <SetupChecklist />
 
       {pos && (
         <section aria-label="Pulso del día" className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5 xl:grid-cols-4">

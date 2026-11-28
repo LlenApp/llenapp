@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { ArrowLeftRight, FlaskConical, Lock, LogOut, Minus, Plus, Trash2, Truck, Vault } from 'lucide-react'
+import { ArrowLeftRight, FlaskConical, LayoutDashboard, Lock, LogOut, Minus, Plus, Trash2, Truck, Vault } from 'lucide-react'
 import { Link } from 'react-router'
 import { useAuth } from '@/auth/context'
 import { Button } from '@/components/ui/button'
@@ -75,11 +75,34 @@ export function PosPage() {
       )
     }
     if (!register) {
+      const canConfigure = membership!.role === 'owner' || membership!.role === 'admin'
       return (
-        <div className="flex min-h-svh items-center justify-center p-6 text-center">
-          <p className="max-w-sm text-sm text-muted-foreground">
-            No hay ninguna caja activa. El dueño debe crear o activar una en Panel → Caja.
-          </p>
+        <div className="flex min-h-svh flex-col">
+          <header className="flex h-14 items-center justify-between border-b bg-card px-4">
+            <Logo name={membership!.tenant_name} />
+            <div className="flex items-center gap-2">
+              {canConfigure && (
+                <Button variant="outline" size="sm" asChild>
+                  <Link to="/panel/caja">Ir a Caja</Link>
+                </Button>
+              )}
+              <Button variant="ghost" size="sm" onClick={signOut}>
+                <LogOut aria-hidden /> Salir
+              </Button>
+            </div>
+          </header>
+          <div className="flex flex-1 items-center justify-center p-6 text-center">
+            <div className="max-w-sm space-y-4">
+              <p className="text-sm text-muted-foreground">
+                No hay ninguna caja activa. {canConfigure ? 'Crea o activa una caja para empezar a vender.' : 'El dueño debe crear o activar una en Panel → Caja.'}
+              </p>
+              {canConfigure && (
+                <Button asChild>
+                  <Link to="/panel/caja">Configurar caja</Link>
+                </Button>
+              )}
+            </div>
+          </div>
         </div>
       )
     }
@@ -217,6 +240,8 @@ function SaleScreen({
       p_change_usd: payment.changeUsd,
       p_change_ves: payment.changeVes,
       p_pos_token: posToken ?? undefined,
+      p_customer_name: payment.customerName,
+      p_customer_phone: payment.customerPhone,
       p_register_id: registerId ?? undefined,
     })
 
@@ -257,6 +282,11 @@ function SaleScreen({
       </div>
       <div className="flex items-center gap-2">
         <span className="hidden text-sm text-muted-foreground sm:inline">{sellerName}</span>
+        {!posToken && (membership?.role === 'owner' || membership?.role === 'admin') && (
+          <Button variant="ghost" size="sm" asChild>
+            <Link to="/panel"><LayoutDashboard aria-hidden /><span className="hidden sm:inline">Panel</span></Link>
+          </Button>
+        )}
         {!posToken && membership?.role === 'seller' && hasModule('quality') && (
           <Button variant="ghost" size="sm" asChild>
             <Link to="/calidad"><FlaskConical aria-hidden /><span className="hidden sm:inline">Calidad</span></Link>

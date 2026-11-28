@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowRightLeft, Droplets, Pencil, Plus, Snowflake, Truck } from 'lucide-react'
+import { ArrowRightLeft, Droplets, Pencil, Plus, Snowflake, Trash2, Truck } from 'lucide-react'
 import { useAuth } from '@/auth/context'
 import { PageHeader } from '@/components/AppShell'
 import { ErrorText, Field, Select } from '@/components/Field'
@@ -36,6 +36,7 @@ export function WaterPage() {
   const tenantId = membership!.tenant_id
   const tanks = useTanks(tenantId)
   const [action, setAction] = useState<Action | null>(null)
+  const [showArchived, setShowArchived] = useState(false)
 
   const movements = useQuery({
     queryKey: ['water-movements', tenantId],
@@ -52,6 +53,7 @@ export function WaterPage() {
   })
 
   const active = (tanks.data ?? []).filter((t) => t.is_active)
+  const archived = (tanks.data ?? []).filter((t) => !t.is_active)
   const filtered = active.filter((t) => t.water_type === 'filtered')
   const raw = active.filter((t) => t.water_type === 'raw')
   const sum = (list: Tank[], k: 'level_l' | 'capacity_l') => list.reduce((s, t) => s + t[k], 0)
@@ -95,6 +97,25 @@ export function WaterPage() {
             onEdit={(tank) => setAction({ kind: 'tank', tank })}
             onAdjust={(tank) => setAction({ kind: 'adjust', tank })}
           />
+          {archived.length > 0 && (
+            <div>
+              <Button variant="ghost" size="sm" onClick={() => setShowArchived((s) => !s)}>
+                {showArchived ? 'Ocultar tanques fuera de uso' : `Ver tanques fuera de uso (${archived.length})`}
+              </Button>
+              {showArchived && (
+                <div className="mt-2">
+                  <TankGroup
+                    title="Fuera de uso"
+                    level={sum(archived, 'level_l')}
+                    capacity={sum(archived, 'capacity_l')}
+                    tanks={archived}
+                    onEdit={(tank) => setAction({ kind: 'tank', tank })}
+                    onAdjust={(tank) => setAction({ kind: 'adjust', tank })}
+                  />
+                </div>
+              )}
+            </div>
+          )}
         </div>
       )}
 
@@ -248,6 +269,17 @@ function ActionDialog({
     },
   })
 
+  const remove = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.rpc('delete_or_archive_tank', { p_tank_id: editTank!.id })
+      if (error) throw error
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['tanks', tenantId] })
+      onClose()
+    },
+  })
+
   function onSubmit(e: FormEvent) {
     e.preventDefault()
     if (action.kind === 'tank') {
@@ -347,14 +379,35 @@ function ActionDialog({
               <Input id="w-note" value={text} onChange={(e) => setText(e.target.value)} maxLength={200} />
             </Field>
           )}
-          <ErrorText>{error ?? (save.isError ? toSpanishError(save.error) : null)}</ErrorText>
-          <div className="flex justify-end gap-2">
-            <Button type="button" variant="outline" onClick={onClose}>
-              Cancelar
-            </Button>
-            <Button type="submit" disabled={save.isPending}>
-              Guardar
-            </Button>
+          <ErrorText>
+            {error ?? (save.isError ? toSpanishError(save.error) : remove.isError ? toSpanishError(remove.error) : null)}
+          </ErrorText>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            {editTank ? (
+              <Button
+                type="button"
+                variant="destructive"
+                size="sm"
+                disabled={remove.isPending || save.isPending}
+                onClick={() => {
+                  if (window.confirm(`¿Eliminar el tanque "${editTank.name}"? Si ya tiene movimientos de agua, quedará fuera de uso.`)) {
+                    remove.mutate()
+                  }
+                }}
+              >
+                <Trash2 aria-hidden /> Eliminar
+              </Button>
+            ) : (
+              <span />
+            )}
+            <div className="flex gap-2">
+              <Button type="button" variant="outline" onClick={onClose}>
+                Cancelar
+              </Button>
+              <Button type="submit" disabled={save.isPending || remove.isPending}>
+                Guardar
+              </Button>
+            </div>
           </div>
         </form>
       </DialogContent>

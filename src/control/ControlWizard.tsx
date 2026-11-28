@@ -6,16 +6,19 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { ErrorText, Field } from '@/components/Field'
-import { portalUrl } from '@/lib/orders'
-import { supabase } from '@/lib/supabase'
-import { toSpanishError } from '@/lib/errors'
 import { cn } from '@/lib/utils'
+import { callControl, type ControlCredentials } from './api'
 
-/** "nombre de la planta" -> "nombre-de-la-planta" */
-export function slugify(text: string) {
+const RESERVED_SLUGS = new Set([
+  'login', 'panel', 'pos', 'reparto', 'calidad', 'v', 'pedir', 'pedido',
+  'sin-acceso', 'plataforma', 'control', 'admin', 'api', 'assets', 'precios',
+  'privacidad', 'terminos', 'soporte', 'demo',
+])
+
+function slugify(text: string) {
   return text
     .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
+    .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
@@ -24,10 +27,14 @@ export function slugify(text: string) {
 
 const companySchema = z.object({
   name: z.string().trim().min(2, 'Escribe el nombre de la empresa'),
-  slug: z.string().regex(/^[a-z0-9]([a-z0-9-]{1,38}[a-z0-9])$/, 'Solo minúsculas, números y guiones (3 a 40)'),
+  slug: z
+    .string()
+    .regex(/^[a-z0-9]([a-z0-9-]{1,38}[a-z0-9])$/, 'Solo minúsculas, números y guiones (3 a 40)')
+    .refine((s) => !RESERVED_SLUGS.has(s), 'Esa dirección web está reservada por Llenapp'),
   tax_id: z.union([z.literal(''), z.string().trim().toUpperCase().regex(/^[JVEGPC]-?\d{8}-?\d$/, 'Formato de RIF: J-12345678-9')]),
   phone: z.union([z.literal(''), z.string().transform((v) => v.replace(/[\s()-]/g, '')).pipe(z.string().regex(/^\+?\d{7,15}$/, 'Teléfono no válido'))]),
 })
+
 const ownerSchema = z.object({
   full_name: z.string().trim().min(2, 'Escribe el nombre del dueño'),
   email: z.string().trim().email('Correo no válido'),
@@ -36,8 +43,15 @@ const ownerSchema = z.object({
 
 const STEPS = ['Empresa', 'Dueño', 'Plan', 'Listo'] as const
 
-/** Step-by-step onboarding of a new company and its owner. */
-export function OnboardingWizard({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
+export function ControlWizard({
+  creds,
+  onClose,
+  onDone,
+}: {
+  creds: ControlCredentials
+  onClose: () => void
+  onDone: () => void
+}) {
   const [step, setStep] = useState(0)
   const [company, setCompany] = useState({ name: '', slug: '', legal_name: '', tax_id: '', phone: '', address: '' })
   const [slugTouched, setSlugTouched] = useState(false)
@@ -48,23 +62,14 @@ export function OnboardingWizard({ onClose, onDone }: { onClose: () => void; onD
   const [copied, setCopied] = useState(false)
 
   const create = useMutation({
-    mutationFn: async () => {
-      const { data, error } = await supabase.functions.invoke<{ tenant_id?: string; error?: string }>('onboard-tenant', {
-        body: {
-          company: Object.fromEntries(Object.entries(company).filter(([, v]) => v.trim() !== '')),
-          owner,
-          plan,
-          template: template ? 'water_plant' : 'none',
-        },
-      })
-      if (error) {
-        const ctx = (error as { context?: Response }).context
-        const body = ctx && typeof ctx.json === 'function' ? ((await ctx.json().catch(() => null)) as { error?: string } | null) : null
-        throw new Error(body?.error ?? toSpanishError(error))
-      }
-      if (!data?.tenant_id) throw new Error(data?.error ?? 'No se pudo crear la empresa')
-      return data.tenant_id
-    },
+    mutationFn: () =>
+      callControl<{ tenant_id: string }>(creds, {
+        action: 'create_tenant',
+        company: Object.fromEntries(Object.entries(company).filter(([, v]) => v.trim() !== '')),
+        owner,
+        plan,
+        template: template ? 'water_plant' : 'none',
+      }),
     onSuccess: () => {
       setStep(3)
       onDone()
@@ -84,8 +89,8 @@ export function OnboardingWizard({ onClose, onDone }: { onClose: () => void; onD
     else setStep(step + 1)
   }
 
-  const loginUrl = `${window.location.origin}/login`
-  const summary = `Acceso al sistema de ${company.name}\nEntrar: ${loginUrl}\nUsuario: ${owner.email}\nContraseña temporal: la que te dimos aparte (cámbiala).${plan === 'pro' ? `\nPedidos de clientes: ${portalUrl(company.slug)}` : ''}`
+  const base = creds.clientOrigin.replace(/\/+$/, '')
+  const summary = `Acceso a Llenapp · ${company.name}\nEntrar al panel: ${base}/login\nUsuario: ${owner.email}\nContraseña temporal: la que te enviamos aparte (cámbiala al entrar).${plan === 'pro' ? `\nEnlace de pedidos para tus clientes: ${base}/${company.slug}` : ''}`
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -109,13 +114,26 @@ export function OnboardingWizard({ onClose, onDone }: { onClose: () => void; onD
         {step === 0 && (
           <div className="space-y-3">
             <Field id="ob-name" label="Nombre comercial" error={errors.name}>
-              <Input id="ob-name" value={company.name} autoFocus onChange={(e) => {
-                const name = e.target.value
-                setCompany((c) => ({ ...c, name, slug: slugTouched ? c.slug : slugify(name) }))
-              }} />
+              <Input
+                id="ob-name"
+                value={company.name}
+                autoFocus
+                onChange={(e) => {
+                  const name = e.target.value
+                  setCompany((c) => ({ ...c, name, slug: slugTouched ? c.slug : slugify(name) }))
+                }}
+              />
             </Field>
-            <Field id="ob-slug" label="Dirección web" error={errors.slug} hint={`Portal: /pedir/${company.slug || '…'}`}>
-              <Input id="ob-slug" className="font-mono" value={company.slug} onChange={(e) => { setSlugTouched(true); setCompany((c) => ({ ...c, slug: slugify(e.target.value) })) }} />
+            <Field id="ob-slug" label="Dirección web corta" error={errors.slug} hint={`Portal público: ${base}/${company.slug || 'empresa'}`}>
+              <Input
+                id="ob-slug"
+                className="font-mono"
+                value={company.slug}
+                onChange={(e) => {
+                  setSlugTouched(true)
+                  setCompany((c) => ({ ...c, slug: slugify(e.target.value) }))
+                }}
+              />
             </Field>
             <div className="grid grid-cols-2 gap-3">
               <Field id="ob-rif" label="RIF (opcional)" error={errors.tax_id}>
@@ -142,7 +160,7 @@ export function OnboardingWizard({ onClose, onDone }: { onClose: () => void; onD
             <Field id="ob-email" label="Correo del dueño" error={errors.email}>
               <Input id="ob-email" type="email" autoComplete="off" value={owner.email} onChange={(e) => setOwner((o) => ({ ...o, email: e.target.value }))} />
             </Field>
-            <Field id="ob-pass" label="Contraseña temporal" error={errors.password} hint="Dásela al dueño por un medio privado; que la cambie al entrar.">
+            <Field id="ob-pass" label="Contraseña temporal" error={errors.password} hint="Envíala aparte; el dueño puede cambiarla en su panel.">
               <Input id="ob-pass" type="password" autoComplete="new-password" value={owner.password} onChange={(e) => setOwner((o) => ({ ...o, password: e.target.value }))} />
             </Field>
           </div>
@@ -155,8 +173,13 @@ export function OnboardingWizard({ onClose, onDone }: { onClose: () => void; onD
                 ['base', 'Base', 'Punto de venta, inventario de agua, caja y reportes.'],
                 ['pro', 'Pro', 'Todo lo Base + pedidos web, despacho, clientes y calidad.'],
               ] as const).map(([value, title, text]) => (
-                <button key={value} type="button" onClick={() => setPlan(value)} aria-pressed={plan === value}
-                  className={cn('rounded-lg border p-3 text-left', plan === value ? 'border-primary bg-accent' : 'hover:bg-secondary')}>
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => setPlan(value)}
+                  aria-pressed={plan === value}
+                  className={cn('rounded-lg border p-3 text-left', plan === value ? 'border-primary bg-accent' : 'hover:bg-secondary')}
+                >
                   <p className="text-sm font-semibold">{title}</p>
                   <p className="mt-1 text-xs text-muted-foreground">{text}</p>
                 </button>
@@ -165,8 +188,8 @@ export function OnboardingWizard({ onClose, onDone }: { onClose: () => void; onD
             <label className="flex items-start gap-2 text-sm">
               <input type="checkbox" checked={template} onChange={(e) => setTemplate(e.target.checked)} className="mt-0.5 size-4 accent-primary" />
               <span>
-                Cargar productos típicos de planta de agua
-                <span className="block text-xs text-muted-foreground">Recargas, hielo, botellón y tapas con sus litros. Quedan inactivos hasta que el dueño ponga precios.</span>
+                Cargar catálogo base de planta de agua
+                <span className="block text-xs text-muted-foreground">Recargas, hielo, botellón y tapas con sus litros listos para ponerles precio.</span>
               </span>
             </label>
             <div className="rounded-md border bg-secondary/40 p-3 text-sm">
@@ -179,7 +202,7 @@ export function OnboardingWizard({ onClose, onDone }: { onClose: () => void; onD
 
         {step === 3 && (
           <div className="space-y-3">
-            <p className="text-sm">Empresa creada. Envía estos datos al dueño (la contraseña, por otro medio):</p>
+            <p className="text-sm">Empresa lista. Comparte este acceso con el dueño:</p>
             <pre className="rounded-md border bg-secondary/40 p-3 text-xs whitespace-pre-wrap">{summary}</pre>
             <Button variant="outline" onClick={() => navigator.clipboard.writeText(summary).then(() => setCopied(true))}>
               <Copy aria-hidden /> {copied ? 'Copiado' : 'Copiar mensaje'}

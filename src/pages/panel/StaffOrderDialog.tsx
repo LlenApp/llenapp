@@ -30,7 +30,7 @@ const schema = z.object({
   phone: z.string().transform((v) => v.replace(/\D/g, '')).pipe(z.string().min(10, 'Escribe el celular del cliente')),
   name: z.string().trim().min(2, 'Escribe el nombre'),
   address: z.string().trim().min(5, 'Escribe la dirección'),
-  slot: z.string().min(1, 'Elige el turno'),
+  slot: z.string(),
 })
 
 /** Order taken by phone or in person (any active product, no hourly limit). */
@@ -44,6 +44,8 @@ export function StaffOrderDialog({ tenantId, onClose }: { tenantId: string; onCl
   const set = (k: keyof typeof f, v: string) => setF((s) => ({ ...s, [k]: v }))
 
   const active = (products.data ?? []).filter((p) => p.is_active)
+  const activeSlots = (zs.data?.slots ?? []).filter((s) => s.is_active)
+  const effectiveSlot = activeSlots.length === 1 ? activeSlots[0].id : f.slot
   const total = round2(active.reduce((s, p) => s + p.price_usd * (qty[p.id] ?? 0), 0))
 
   const save = useMutation({
@@ -53,8 +55,8 @@ export function StaffOrderDialog({ tenantId, onClose }: { tenantId: string; onCl
         p_phone: f.phone,
         p_name: f.name,
         p_address: f.address,
-        p_zone_id: (f.zone || null) as string, // zone is optional for staff orders
-        p_slot_id: f.slot,
+        p_zone_id: f.zone || null,
+        p_slot_id: effectiveSlot || null,
         p_delivery_date: f.date,
         p_items: Object.entries(qty).filter(([, q]) => q > 0).map(([product_id, q]) => ({ product_id, qty: q })),
         p_payment_hint: f.payment || undefined,
@@ -64,15 +66,17 @@ export function StaffOrderDialog({ tenantId, onClose }: { tenantId: string; onCl
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['orders', tenantId] })
+      queryClient.invalidateQueries({ queryKey: ['orders-list', tenantId] })
       onClose()
     },
   })
 
   function onSubmit(e: FormEvent) {
     e.preventDefault()
-    const parsed = schema.safeParse(f)
+    const parsed = schema.safeParse({ ...f, slot: effectiveSlot })
     const next: Record<string, string> = {}
     if (!parsed.success) for (const i of parsed.error.issues) next[String(i.path[0])] ??= i.message
+    if (activeSlots.length > 0 && !effectiveSlot) next.slot = 'Elige el turno'
     if (total <= 0) next.items = 'Agrega al menos un producto'
     setErrors(next)
     if (Object.keys(next).length === 0) save.mutate()
@@ -97,7 +101,7 @@ export function StaffOrderDialog({ tenantId, onClose }: { tenantId: string; onCl
           <Field id="so-address" label="Dirección" error={errors.address}>
             <Input id="so-address" value={f.address} onChange={(e) => set('address', e.target.value)} />
           </Field>
-          <div className="grid grid-cols-3 gap-3">
+          <div className={activeSlots.length > 0 ? 'grid grid-cols-3 gap-3' : 'grid grid-cols-2 gap-3'}>
             <Field id="so-zone" label="Zona">
               <Select id="so-zone" value={f.zone} onChange={(e) => set('zone', e.target.value)}>
                 <option value="">—</option>
@@ -107,12 +111,14 @@ export function StaffOrderDialog({ tenantId, onClose }: { tenantId: string; onCl
             <Field id="so-date" label="Día">
               <Input id="so-date" type="date" className="tabular-nums" value={f.date} min={todayInCaracas()} onChange={(e) => set('date', e.target.value)} />
             </Field>
-            <Field id="so-slot" label="Turno" error={errors.slot}>
-              <Select id="so-slot" value={f.slot} onChange={(e) => set('slot', e.target.value)}>
-                <option value="">—</option>
-                {zs.data?.slots.filter((s) => s.is_active).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-              </Select>
-            </Field>
+            {activeSlots.length > 0 && (
+              <Field id="so-slot" label="Turno" error={errors.slot}>
+                <Select id="so-slot" value={effectiveSlot} onChange={(e) => set('slot', e.target.value)}>
+                  {activeSlots.length > 1 && <option value="">—</option>}
+                  {activeSlots.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                </Select>
+              </Field>
+            )}
           </div>
           <fieldset className="rounded-md border">
             <legend className="ml-3 px-1 text-sm font-medium">Productos</legend>

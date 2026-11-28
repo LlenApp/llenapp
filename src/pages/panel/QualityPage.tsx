@@ -1,15 +1,16 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Check, Plus } from 'lucide-react'
+import { Check, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useAuth } from '@/auth/context'
 import { PageHeader } from '@/components/AppShell'
 import { ErrorText, Field } from '@/components/Field'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { formatDate, formatDateTime, parseAmount } from '@/lib/format'
-import { useMaintenanceTasks } from '@/lib/queries'
+import { useMaintenanceTasks, type MaintenanceTask } from '@/lib/queries'
 import { supabase } from '@/lib/supabase'
 import { toSpanishError } from '@/lib/errors'
 import { cn } from '@/lib/utils'
@@ -42,6 +43,8 @@ export function QualityPage() {
   })
 
   const tasks = useMaintenanceTasks(tenantId)
+  const [editingTask, setEditingTask] = useState<MaintenanceTask | null>(null)
+  const [showArchived, setShowArchived] = useState(false)
 
   const done = useMutation({
     mutationFn: async (taskId: string) => {
@@ -51,9 +54,19 @@ export function QualityPage() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['maintenance', tenantId] }),
   })
 
-  const active = (tasks.data ?? []).filter((t) => t.is_active)
+  const deleteCheck = useMutation({
+    mutationFn: async (checkId: number) => {
+      const { error } = await supabase.rpc('delete_quality_check', { p_check_id: checkId })
+      if (error) throw error
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['quality-checks', tenantId] }),
+  })
+
+  const allTasks = tasks.data ?? []
+  const active = allTasks.filter((t) => t.is_active)
+  const archived = allTasks.filter((t) => !t.is_active)
   // Fixed order on purpose: re-sorting after a tap could put another task under the finger.
-  const sorted = active
+  const sorted = showArchived ? allTasks : active
 
   return (
     <>
@@ -79,7 +92,22 @@ export function QualityPage() {
                   <li key={c.id} className="px-4 py-3 text-sm">
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-medium">{c.point}</span>
-                      {alerts.length ? <Badge variant="warning">{alerts.join(' · ')}</Badge> : <Badge variant="success">Bien</Badge>}
+                      <div className="flex items-center gap-1.5">
+                        {alerts.length ? <Badge variant="warning">{alerts.join(' · ')}</Badge> : <Badge variant="success">Bien</Badge>}
+                        {canManage && (
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label="Eliminar control"
+                            disabled={deleteCheck.isPending}
+                            onClick={() => {
+                              if (window.confirm('¿Eliminar este registro de control?')) deleteCheck.mutate(Number(c.id))
+                            }}
+                          >
+                            <Trash2 />
+                          </Button>
+                        )}
+                      </div>
                     </div>
                     <p className="text-xs text-muted-foreground">
                       {[tds !== null && `TDS ${dec(tds)} ppm`, ph !== null && `pH ${dec(ph)}`, cl !== null && `Cloro ${dec(cl)} ppm`].filter(Boolean).join(' · ')}
@@ -105,27 +133,45 @@ export function QualityPage() {
               {sorted.map((t) => {
                 const due = dueInfo(t.last_done_at, t.every_days)
                 return (
-                  <li key={t.id} className="flex items-center gap-3 px-4 py-3">
+                  <li key={t.id} className="flex items-center gap-2 px-4 py-3">
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium">{t.equipment}</p>
+                      <p className={cn('text-sm font-medium', !t.is_active && 'text-muted-foreground line-through')}>
+                        {t.equipment} {!t.is_active && <Badge variant="secondary" className="ml-1">Archivada</Badge>}
+                      </p>
                       <p className="text-xs text-muted-foreground">
                         {t.task} · cada {t.every_days} días
                         {t.last_done_at ? ` · última ${formatDate(t.last_done_at.slice(0, 10))}` : ''}
                       </p>
-                      <p className={cn('text-xs', due.overdue ? 'text-warning' : 'text-muted-foreground')}>{due.label}</p>
+                      {t.is_active && <p className={cn('text-xs', due.overdue ? 'text-warning' : 'text-muted-foreground')}>{due.label}</p>}
                     </div>
-                    <Button size="sm" variant={due.overdue ? 'default' : 'outline'} disabled={done.isPending}
-                      onClick={() => done.mutate(t.id)}>
-                      <Check aria-hidden /> Hecho
-                    </Button>
+                    {canManage && (
+                      <Button variant="ghost" size="icon-sm" aria-label={`Editar ${t.equipment}`} onClick={() => setEditingTask(t)}>
+                        <Pencil />
+                      </Button>
+                    )}
+                    {t.is_active && (
+                      <Button size="sm" variant={due.overdue ? 'default' : 'outline'} disabled={done.isPending}
+                        onClick={() => done.mutate(t.id)}>
+                        <Check aria-hidden /> Hecho
+                      </Button>
+                    )}
                   </li>
                 )
               })}
+              {tasks.data && sorted.length === 0 && (
+                <li className="px-4 py-6 text-center text-sm text-muted-foreground">No hay tareas activas.</li>
+              )}
             </ul>
           </div>
+          {archived.length > 0 && (
+            <Button variant="ghost" size="sm" onClick={() => setShowArchived((s) => !s)}>
+              {showArchived ? 'Ocultar archivadas' : `Ver tareas archivadas (${archived.length})`}
+            </Button>
+          )}
           {canManage && <AddTask tenantId={tenantId} />}
         </section>
       </div>
+      {editingTask && <EditTaskDialog tenantId={tenantId} task={editingTask} onClose={() => setEditingTask(null)} />}
     </>
   )
 }
@@ -213,5 +259,99 @@ function AddTask({ tenantId }: { tenantId: string }) {
       <ErrorText>{save.isError ? toSpanishError(save.error) : null}</ErrorText>
       <Button type="submit" variant="outline" size="sm" disabled={!valid || save.isPending}><Plus aria-hidden /> Agregar</Button>
     </form>
+  )
+}
+
+function EditTaskDialog({ tenantId, task, onClose }: { tenantId: string; task: MaintenanceTask; onClose: () => void }) {
+  const queryClient = useQueryClient()
+  const [f, setF] = useState({
+    equipment: task.equipment,
+    task: task.task,
+    days: String(task.every_days),
+    is_active: task.is_active,
+  })
+  const [error, setError] = useState<string | null>(null)
+
+  const save = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase
+        .from('maintenance_tasks')
+        .update({
+          equipment: f.equipment.trim(),
+          task: f.task.trim(),
+          every_days: Number(f.days),
+          is_active: f.is_active,
+        })
+        .eq('id', task.id)
+      if (error) throw error
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['maintenance', tenantId] })
+      onClose()
+    },
+  })
+
+  const remove = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.rpc('delete_or_archive_maintenance_task', { p_task_id: task.id })
+      if (error) throw error
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['maintenance', tenantId] })
+      onClose()
+    },
+  })
+
+  function onSubmit(e: FormEvent) {
+    e.preventDefault()
+    if (f.equipment.trim().length < 2 || f.task.trim().length < 2) return setError('Completa el equipo y la tarea.')
+    const d = Number(f.days)
+    if (!Number.isInteger(d) || d < 1 || d > 730) return setError('Los días van de 1 a 730.')
+    setError(null)
+    save.mutate()
+  }
+
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Editar tarea</DialogTitle>
+          <DialogDescription>Ajusta su frecuencia o elimínala si ya no aplica.</DialogDescription>
+        </DialogHeader>
+        <form onSubmit={onSubmit} noValidate className="space-y-3">
+          <Field id="et-eq" label="Equipo"><Input id="et-eq" value={f.equipment} onChange={(e) => setF({ ...f, equipment: e.target.value })} maxLength={60} /></Field>
+          <Field id="et-tk" label="Tarea"><Input id="et-tk" value={f.task} onChange={(e) => setF({ ...f, task: e.target.value })} maxLength={120} /></Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field id="et-dy" label="Cada cuántos días">
+              <Input id="et-dy" inputMode="numeric" className="tabular-nums" value={f.days} onChange={(e) => setF({ ...f, days: e.target.value.replace(/\D/g, '') })} />
+            </Field>
+            <label className="flex items-end gap-2 pb-2 text-sm">
+              <input type="checkbox" checked={f.is_active} onChange={(e) => setF({ ...f, is_active: e.target.checked })} className="size-4 accent-primary" />
+              Tarea activa
+            </label>
+          </div>
+          <ErrorText>{error ?? (save.isError ? toSpanishError(save.error) : remove.isError ? toSpanishError(remove.error) : null)}</ErrorText>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <Button
+              type="button"
+              variant="destructive"
+              size="sm"
+              disabled={remove.isPending || save.isPending}
+              onClick={() => {
+                if (window.confirm(`¿Eliminar la tarea "${task.equipment}"? Si ya tiene mantenimientos registrados, quedará archivada.`)) {
+                  remove.mutate()
+                }
+              }}
+            >
+              <Trash2 aria-hidden /> Eliminar
+            </Button>
+            <div className="flex gap-2">
+              <Button type="button" variant="outline" onClick={onClose}>Cancelar</Button>
+              <Button type="submit" disabled={save.isPending || remove.isPending}>Guardar</Button>
+            </div>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
   )
 }

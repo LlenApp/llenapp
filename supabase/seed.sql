@@ -3,7 +3,6 @@
 -- Runs automatically on `npx supabase db reset`.
 --
 -- Test users (password for all: local-dev-2026):
---   superadmin@local.test          platform admin
 --   dueno@agualivery.test        owner of Agualivery
 --   vendedor@agualivery.test     seller (can_dispatch)
 --   estacion@agualivery.test     station (plant laptop: POS only)
@@ -34,12 +33,9 @@ as $$
   );
 $$;
 
-select pg_temp.seed_user('00000000-0000-4000-a000-000000000001', 'superadmin@local.test', 'Administrador Plataforma');
 select pg_temp.seed_user('00000000-0000-4000-a000-000000000002', 'dueno@agualivery.test', 'Dueño Agualivery');
 select pg_temp.seed_user('00000000-0000-4000-a000-000000000003', 'vendedor@agualivery.test', 'Vendedor Planta');
 select pg_temp.seed_user('00000000-0000-4000-a000-000000000004', 'estacion@agualivery.test', 'Laptop Planta');
-
-insert into public.platform_admins (user_id) values ('00000000-0000-4000-a000-000000000001');
 
 insert into public.tenants (id, name, slug, legal_name, phone, address)
 values (

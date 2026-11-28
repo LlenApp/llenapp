@@ -169,6 +169,7 @@ export function DeliveryNote({ note, link, className }: { note: Note; link?: str
       )}
 
       <p className="mt-4 text-center text-xs font-semibold tracking-wide uppercase">Documento no fiscal</p>
+      <p className="mt-1 text-center text-[10px] text-muted-foreground">Tecnología Llenapp</p>
     </article>
   )
 }

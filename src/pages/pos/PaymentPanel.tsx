@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Loader2, X } from 'lucide-react'
+import { Loader2, UserRound, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { formatRate, formatUsd, formatVes, parseAmount, round2 } from '@/lib/format'
@@ -10,6 +10,8 @@ export type PaymentResult = {
   payments: { method: Method; amount: number; reference?: string }[]
   changeUsd: number
   changeVes: number
+  customerName?: string
+  customerPhone?: string
 }
 
 /**
@@ -34,6 +36,9 @@ export function PaymentPanel({
   const nextId = useRef(1)
   const [rows, setRows] = useState<PaymentRow[]>([])
   const [changeUsdText, setChangeUsdText] = useState<string | null>(null)
+  const [showCustomer, setShowCustomer] = useState(false)
+  const [customerPhone, setCustomerPhone] = useState('')
+  const [customerName, setCustomerName] = useState('')
   const amountRefs = useRef(new Map<number, HTMLInputElement>())
 
   const summary = useMemo(() => summarize(rows, totalUsd, rate), [rows, totalUsd, rate])
@@ -44,12 +49,17 @@ export function PaymentPanel({
     changeUsdText !== null ? parseAmount(changeUsdText) || 0 : paidCashUsd ? Math.floor(summary.excessUsd) : 0
   const change = splitChange(summary.excessUsd, changeUsdWanted, rate)
 
+  const rawDigits = customerPhone.replace(/\D/g, '')
+  const normalizedPhone = rawDigits.startsWith('0') ? `58${rawDigits.slice(1)}` : rawDigits.length === 10 && rawDigits.startsWith('4') ? `58${rawDigits}` : rawDigits
+  const invalidPhone = rawDigits.length > 0 && !/^584(12|14|16|24|26|22)\d{7}$/.test(normalizedPhone)
+
   const problems: string[] = []
   if (rows.length === 0) problems.push('Elige cómo paga el cliente.')
   if (summary.invalidAmount) problems.push('Revisa los montos.')
   if (summary.remainingUsd > 0) problems.push(`Falta ${formatUsd(summary.remainingUsd)} (${formatVes(round2(summary.remainingUsd * rate))}).`)
   if (summary.missingReference) problems.push('Escribe la referencia del pago móvil.')
   if (summary.excessUsd > 0 && !summary.hasCash) problems.push('Solo se da vuelto cuando pagan en efectivo.')
+  if (invalidPhone) problems.push('El celular del cliente no es válido (ej: 0412 123 4567).')
   const canConfirm = problems.length === 0 && !busy
 
   function addMethod(method: Method) {
@@ -75,6 +85,8 @@ export function PaymentPanel({
       })),
       changeUsd: change.usd,
       changeVes: change.ves,
+      customerName: customerName.trim() || undefined,
+      customerPhone: normalizedPhone || undefined,
     })
   }
 
@@ -189,6 +201,51 @@ export function PaymentPanel({
             </p>
           </div>
         )}
+
+        <div>
+          {!showCustomer ? (
+            <Button type="button" variant="ghost" size="sm" className="w-full justify-start text-muted-foreground" onClick={() => setShowCustomer(true)}>
+              <UserRound aria-hidden /> Asociar cliente a la nota (opcional)
+            </Button>
+          ) : (
+            <div className="space-y-2 rounded-md border bg-card p-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-muted-foreground">Cliente (opcional)</span>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label="Quitar cliente"
+                  onClick={() => {
+                    setCustomerPhone('')
+                    setCustomerName('')
+                    setShowCustomer(false)
+                  }}
+                >
+                  <X />
+                </Button>
+              </div>
+              <div className="grid gap-2 sm:grid-cols-2">
+                <Input
+                  inputMode="tel"
+                  placeholder="Celular (0412...)"
+                  aria-label="Celular del cliente"
+                  className="h-9 tabular-nums"
+                  value={customerPhone}
+                  onChange={(e) => setCustomerPhone(e.target.value)}
+                />
+                <Input
+                  placeholder="Nombre"
+                  aria-label="Nombre del cliente"
+                  className="h-9"
+                  maxLength={80}
+                  value={customerName}
+                  onChange={(e) => setCustomerName(e.target.value)}
+                />
+              </div>
+            </div>
+          )}
+        </div>
       </div>
 
       <div className="space-y-3 border-t bg-card p-4">

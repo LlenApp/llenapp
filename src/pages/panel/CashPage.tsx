@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Plus } from 'lucide-react'
+import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { useAuth } from '@/auth/context'
 import { PageHeader } from '@/components/AppShell'
 import { ErrorText, Field } from '@/components/Field'
@@ -63,7 +63,8 @@ export function CashPage() {
   const { membership } = useAuth()
   const tenantId = membership!.tenant_id
   const [detail, setDetail] = useState<ShiftRow | null>(null)
-  const [adding, setAdding] = useState(false)
+  const [editingReg, setEditingReg] = useState<{ id: string; name: string; is_active: boolean } | 'new' | null>(null)
+  const [showInactive, setShowInactive] = useState(false)
 
   const data = useQuery({
     queryKey: ['cash', tenantId],
@@ -93,38 +94,52 @@ export function CashPage() {
     <>
       <div className="mb-6 flex items-start justify-between gap-4">
         <PageHeader title="Caja" description="Turnos de cada caja: lo que se esperaba, lo que se contó y la diferencia." />
-        <Button variant="outline" onClick={() => setAdding(true)}>
+        <Button variant="outline" onClick={() => setEditingReg('new')}>
           <Plus aria-hidden /> Caja
         </Button>
       </div>
 
       {data.isError && <ErrorText>{toSpanishError(data.error)}</ErrorText>}
 
-      <div className="mb-6 grid gap-2 sm:grid-cols-2">
+      <div className="mb-4 grid gap-2 sm:grid-cols-2">
         {data.isPending && <Skeleton className="h-16" />}
-        {data.data?.registers.map((r) => {
-          const open = data.data.shifts.find((s) => s.register_id === r.id && s.status === 'open')
-          return (
-            <div key={r.id} className="rounded-lg border bg-card px-4 py-3">
-              <div className="flex items-center justify-between">
-                <p className="text-sm font-medium">{r.name}</p>
-                {!r.is_active ? (
-                  <Badge variant="outline">Inactiva</Badge>
-                ) : open ? (
-                  <Badge variant="success">Abierta</Badge>
-                ) : (
-                  <Badge variant="secondary">Cerrada</Badge>
+        {(data.data?.registers ?? [])
+          .filter((r) => showInactive || r.is_active)
+          .map((r) => {
+            const open = data.data!.shifts.find((s) => s.register_id === r.id && s.status === 'open')
+            return (
+              <div key={r.id} className="rounded-lg border bg-card px-4 py-3">
+                <div className="flex items-center justify-between gap-2">
+                  <p className={cn('truncate text-sm font-medium', !r.is_active && 'text-muted-foreground line-through')}>{r.name}</p>
+                  <div className="flex items-center gap-1.5">
+                    {!r.is_active ? (
+                      <Badge variant="outline">Inactiva</Badge>
+                    ) : open ? (
+                      <Badge variant="success">Abierta</Badge>
+                    ) : (
+                      <Badge variant="secondary">Cerrada</Badge>
+                    )}
+                    <Button variant="ghost" size="icon-sm" aria-label={`Editar ${r.name}`} onClick={() => setEditingReg(r)}>
+                      <Pencil />
+                    </Button>
+                  </div>
+                </div>
+                {open && (
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {person(open.opened_by)} · desde {formatDateTime(open.opened_at)}
+                  </p>
                 )}
               </div>
-              {open && (
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {person(open.opened_by)} · desde {formatDateTime(open.opened_at)}
-                </p>
-              )}
-            </div>
-          )
-        })}
+            )
+          })}
       </div>
+      {(data.data?.registers ?? []).some((r) => !r.is_active) && (
+        <div className="mb-4">
+          <Button variant="ghost" size="sm" onClick={() => setShowInactive((s) => !s)}>
+            {showInactive ? 'Ocultar cajas inactivas' : `Ver cajas inactivas (${data.data!.registers.filter((r) => !r.is_active).length})`}
+          </Button>
+        </div>
+      )}
 
       <section className="rounded-lg border bg-card">
         <h2 className="border-b px-4 py-3 text-base font-bold">Turnos</h2>
@@ -163,7 +178,13 @@ export function CashPage() {
       {detail && (
         <ShiftDetail shift={detail} register={regName(detail.register_id)} person={person} onClose={() => setDetail(null)} />
       )}
-      {adding && <AddRegisterDialog tenantId={tenantId} onClose={() => setAdding(false)} />}
+      {editingReg && (
+        <RegisterDialog
+          tenantId={tenantId}
+          register={editingReg === 'new' ? null : editingReg}
+          onClose={() => setEditingReg(null)}
+        />
+      )}
     </>
   )
 }
@@ -260,25 +281,53 @@ function ShiftDetail({
   )
 }
 
-function AddRegisterDialog({ tenantId, onClose }: { tenantId: string; onClose: () => void }) {
+function RegisterDialog({
+  tenantId,
+  register,
+  onClose,
+}: {
+  tenantId: string
+  register: { id: string; name: string; is_active: boolean } | null
+  onClose: () => void
+}) {
   const queryClient = useQueryClient()
-  const [name, setName] = useState('')
+  const [name, setName] = useState(register?.name ?? '')
+  const [active, setActive] = useState(register?.is_active ?? true)
   const [error, setError] = useState<string | null>(null)
+
+  const invalidate = () => {
+    queryClient.invalidateQueries({ queryKey: ['cash', tenantId] })
+    queryClient.invalidateQueries({ queryKey: ['registers', tenantId] })
+    queryClient.invalidateQueries({ queryKey: ['setup-registers', tenantId] })
+  }
+
   const save = useMutation({
     mutationFn: async () => {
-      const { error } = await supabase.from('cash_registers').insert({ tenant_id: tenantId, name: name.trim() })
+      const res = register
+        ? await supabase.from('cash_registers').update({ name: name.trim(), is_active: active }).eq('id', register.id)
+        : await supabase.from('cash_registers').insert({ tenant_id: tenantId, name: name.trim() })
+      if (res.error) throw res.error
+    },
+    onSuccess: () => {
+      invalidate()
+      onClose()
+    },
+  })
+
+  const remove = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.rpc('delete_or_archive_register', { p_register_id: register!.id })
       if (error) throw error
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['cash', tenantId] })
-      queryClient.invalidateQueries({ queryKey: ['registers', tenantId] })
+      invalidate()
       onClose()
     },
   })
 
   function onSubmit(e: FormEvent) {
     e.preventDefault()
-    if (name.trim().length < 2) return setError('Ponle un nombre, por ejemplo "Moto 1".')
+    if (name.trim().length < 2) return setError('Ponle un nombre, por ejemplo "Caja principal" o "Moto 1".')
     setError(null)
     save.mutate()
   }
@@ -287,21 +336,46 @@ function AddRegisterDialog({ tenantId, onClose }: { tenantId: string; onClose: (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Nueva caja</DialogTitle>
+          <DialogTitle>{register ? 'Editar caja' : 'Nueva caja'}</DialogTitle>
           <DialogDescription>Una caja por cada lugar donde se guarda dinero (la planta, cada moto).</DialogDescription>
         </DialogHeader>
         <form onSubmit={onSubmit} noValidate className="space-y-4">
           <Field id="reg-name" label="Nombre">
             <Input id="reg-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={40} autoFocus />
           </Field>
-          <ErrorText>{error ?? (save.isError ? toSpanishError(save.error) : null)}</ErrorText>
-          <div className="flex justify-end gap-2">
-            <Button type="button" variant="outline" onClick={onClose}>
-              Cancelar
-            </Button>
-            <Button type="submit" disabled={save.isPending}>
-              Crear
-            </Button>
+          {register && (
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} className="size-4 accent-primary" />
+              Activa (disponible para abrir turnos)
+            </label>
+          )}
+          <ErrorText>{error ?? (save.isError ? toSpanishError(save.error) : remove.isError ? toSpanishError(remove.error) : null)}</ErrorText>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            {register ? (
+              <Button
+                type="button"
+                variant="destructive"
+                size="sm"
+                disabled={remove.isPending || save.isPending}
+                onClick={() => {
+                  if (window.confirm(`¿Eliminar la caja "${register.name}"? Si ya tuvo turnos cerrados, quedará inactiva para conservar el historial.`)) {
+                    remove.mutate()
+                  }
+                }}
+              >
+                <Trash2 aria-hidden /> Eliminar
+              </Button>
+            ) : (
+              <span />
+            )}
+            <div className="flex gap-2">
+              <Button type="button" variant="outline" onClick={onClose}>
+                Cancelar
+              </Button>
+              <Button type="submit" disabled={save.isPending || remove.isPending}>
+                {register ? 'Guardar' : 'Crear'}
+              </Button>
+            </div>
           </div>
         </form>
       </DialogContent>

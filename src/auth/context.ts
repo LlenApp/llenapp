@@ -5,12 +5,20 @@ import { z } from 'zod'
 export const roleSchema = z.enum(['owner', 'admin', 'seller', 'station'])
 export type Role = z.infer<typeof roleSchema>
 
+export const licenseSchema = z.object({
+  status: z.enum(['active', 'warning', 'suspended']),
+  message: z.string().nullable().optional(),
+  due: z.string().nullable().optional(),
+})
+export type LicenseInfo = z.infer<typeof licenseSchema>
+
 const membershipSchema = z.object({
   tenant_id: z.string().uuid(),
   tenant_name: z.string(),
   tenant_slug: z.string(),
   role: roleSchema,
   can_dispatch: z.boolean(),
+  license: licenseSchema.optional().default({ status: 'active' }),
   modules: z.array(z.string()),
 })
 export type Membership = z.infer<typeof membershipSchema>
@@ -19,7 +27,6 @@ export type Membership = z.infer<typeof membershipSchema>
 export const userContextSchema = z.object({
   user_id: z.string().uuid(),
   full_name: z.string().nullable(),
-  is_platform_admin: z.boolean(),
   memberships: z.array(membershipSchema),
 })
 export type UserContext = z.infer<typeof userContextSchema>

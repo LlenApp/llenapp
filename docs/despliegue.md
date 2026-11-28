@@ -66,20 +66,34 @@ select id from auth.users where email = 'tu-correo@ejemplo.com';
 
 Este es el único cambio manual permitido, porque son datos y no esquema.
 
-## 3. Cloudflare Pages (hosting gratis con uso comercial)
+## 3. Cloudflare Pages (`llenapp.com` y `control.llenapp.com`)
 
-1. dash.cloudflare.com → **Workers & Pages → Create → Pages → Connect to Git** y elige `agua-erp`.
+El sistema compila **dos sitios estáticos independientes** desde este mismo repositorio para que tus clientes nunca descarguen ni vean tu panel de proveedor:
+
+### 3.1 Sitio principal de clientes (`llenapp.com`)
+1. dash.cloudflare.com → **Workers & Pages → Create → Pages → Connect to Git** y elige el repositorio.
 2. Configuración de compilación:
    - Framework preset: **React (Vite)**
    - Build command: `npm run build`
    - Build output directory: `dist`
-3. **Environment variables:** no hace falta ninguna. La URL y la clave pública están en
-   `.env.production`. Si agregas `VITE_SUPABASE_URL` en Cloudflare, debe ser solo el dominio
-   (`https://<ref>.supabase.co`), **sin** `/rest/v1/`: las variables de Cloudflare pesan más que el archivo.
-4. Deploy. Cada `git push` a `main` publica solo.
+3. **Custom domains:** agrega `llenapp.com` y `www.llenapp.com` (si compras el dominio en **Cloudflare Registrar**, el DNS y SSL quedan listos automáticamente).
+   - `llenapp.com` mostrará la landing comercial (o llevará al panel si el usuario ya inició sesión).
+   - `llenapp.com/agualivery` abrirá directo el portal de pedidos de esa empresa (`/pedir/agualivery` redirige automáticamente a `/agualivery`).
+4. En **Supabase → Authentication → URL Configuration**, actualiza **Site URL** a `https://llenapp.com` y agrega `https://llenapp.com/recuperar` en **Redirect URLs**.
 
-Los archivos `public/_redirects` (para que funcionen las rutas de la SPA) y
-`public/_headers` (cabeceras de seguridad) ya están listos.
+### 3.2 Tu portal privado de proveedor (`control.llenapp.com`)
+1. En Supabase (una sola vez), define tu clave maestra secreta (mínimo 16 caracteres) y despliega las funciones:
+   ```bash
+   npx.cmd supabase secrets set CONTROL_SECRET="una-frase-larga-y-secreta-solo-tuya"
+   npx.cmd supabase functions deploy control --use-api
+   npx.cmd supabase functions deploy create-staff --use-api
+   npx.cmd supabase functions deploy report-payment --use-api
+   ```
+2. En Cloudflare Pages crea un **segundo proyecto** conectado al mismo repositorio:
+   - Build command: `npm run build:control`
+   - Build output directory: `dist-control`
+   - Custom domain: `control.llenapp.com`
+3. Opcional recomendado (gratis): en Cloudflare **Zero Trust → Access → Applications**, protege `control.llenapp.com` con una política de correo (One-Time PIN a tu email) para doble capa de seguridad.
 
 ## 4. Tasa BCV automática
 

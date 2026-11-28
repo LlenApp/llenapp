@@ -1,7 +1,7 @@
 {
-  "name": "Pedidos de agua",
-  "short_name": "Agua",
-  "description": "Pide agua y hielo a domicilio y sigue tu pedido.",
+  "name": "Llenapp",
+  "short_name": "Llenapp",
+  "description": "Punto de venta, control de agua, caja BCV y pedidos a domicilio para plantas purificadoras.",
   "display": "standalone",
   "background_color": "#F3F5F9",
   "theme_color": "#2450E6",

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Copy, Plus } from 'lucide-react'
+import { Copy, Loader2, Plus, RotateCcw, Trash2 } from 'lucide-react'
 import QRCode from 'qrcode'
 import { useAuth } from '@/auth/context'
 import { ErrorText, Field } from '@/components/Field'
@@ -166,7 +166,10 @@ function ListEditor({
   const zs = useZonesSlots(tenantId)
   const rows = table === 'delivery_zones' ? zs.data?.zones : zs.data?.slots
   const [name, setName] = useState('')
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ['zones-slots', tenantId] })
+  const refresh = () => {
+    queryClient.invalidateQueries({ queryKey: ['zones-slots', tenantId] })
+    queryClient.invalidateQueries({ queryKey: ['setup-zones-slots', tenantId] })
+  }
 
   const add = useMutation({
     mutationFn: async () => {
@@ -186,13 +189,20 @@ function ListEditor({
     },
     onSuccess: refresh,
   })
+  const remove = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from(table).delete().eq('id', id)
+      if (error) throw error
+    },
+    onSuccess: refresh,
+  })
 
   return (
     <section className="max-w-xl rounded-lg border bg-card">
       <h2 className="border-b px-4 py-3 text-base font-bold">{title}</h2>
       <ul className="divide-y">
         {rows?.map((r) => (
-          <li key={r.id} className="flex items-center gap-3 px-4 py-2">
+          <li key={r.id} className="flex items-center gap-2 px-4 py-2">
             <Input
               aria-label={`Nombre de ${r.name}`}
               defaultValue={r.name}
@@ -203,13 +213,30 @@ function ListEditor({
                 if (v.length >= 2 && v !== r.name) update.mutate({ id: r.id, name: v })
               }}
             />
-            <label className="flex items-center gap-2 text-sm">
+            <label className="flex items-center gap-1.5 text-sm">
               <input type="checkbox" className="size-4 accent-primary" checked={r.is_active} disabled={!canEdit}
                 onChange={(e) => update.mutate({ id: r.id, is_active: e.target.checked })} />
               Activo
             </label>
+            {canEdit && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label={`Eliminar ${r.name}`}
+                disabled={remove.isPending}
+                onClick={() => {
+                  if (window.confirm(`¿Eliminar "${r.name}"?`)) remove.mutate(r.id)
+                }}
+              >
+                <Trash2 />
+              </Button>
+            )}
           </li>
         ))}
+        {rows?.length === 0 && (
+          <li className="px-4 py-3 text-sm text-muted-foreground">Aún no hay opciones creadas.</li>
+        )}
       </ul>
       {canEdit && (
         <form
@@ -226,7 +253,9 @@ function ListEditor({
         </form>
       )}
       <div className="px-4 pb-2">
-        <ErrorText>{add.isError ? toSpanishError(add.error) : update.isError ? toSpanishError(update.error) : null}</ErrorText>
+        <ErrorText>
+          {add.isError ? toSpanishError(add.error) : update.isError ? toSpanishError(update.error) : remove.isError ? toSpanishError(remove.error) : null}
+        </ErrorText>
       </div>
     </section>
   )
@@ -235,41 +264,93 @@ function ListEditor({
 function TemplatesEditor({ tenantId, canEdit }: { tenantId: string; canEdit: boolean }) {
   const queryClient = useQueryClient()
   const templates = useTemplates(tenantId)
-  const save = useMutation({
-    mutationFn: async (v: { key: TemplateKey; body: string }) => {
-      const { error } = await supabase.from('message_templates').update({ body: v.body }).eq('tenant_id', tenantId).eq('key', v.key)
+  const [draft, setDraft] = useState<Partial<Record<TemplateKey, string>> | null>(null)
+  const values = draft ?? templates.data ?? {}
+
+  const saveAll = useMutation({
+    mutationFn: async () => {
+      const rows = (Object.keys(TEMPLATE_LABELS) as TemplateKey[])
+        .map((key) => ({ tenant_id: tenantId, key, body: (values[key] ?? '').trim() }))
+        .filter((r) => r.body.length >= 5)
+      if (rows.length === 0) throw new Error('Escribe al menos un mensaje de 5 o más letras, o pulsa "Restaurar sugeridos".')
+      const { error } = await supabase.from('message_templates').upsert(rows, { onConflict: 'tenant_id,key' })
       if (error) throw error
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['templates', tenantId] }),
+    onSuccess: () => {
+      setDraft(null)
+      queryClient.invalidateQueries({ queryKey: ['templates', tenantId] })
+    },
+  })
+
+  const restore = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.rpc('restore_default_templates', { p_tenant_id: tenantId })
+      if (error) throw error
+    },
+    onSuccess: () => {
+      setDraft(null)
+      queryClient.invalidateQueries({ queryKey: ['templates', tenantId] })
+    },
   })
 
   return (
     <section className="max-w-xl rounded-lg border bg-card p-4 md:p-6">
-      <h2 className="text-base font-bold">Mensajes de WhatsApp</h2>
-      <p className="mt-1 text-xs text-muted-foreground">
-        Se abren en tu WhatsApp ya escritos; tú decides enviarlos. Puedes usar: <span className="tabular-nums">{TEMPLATE_VARIABLES.join(' ')}</span>
-      </p>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <h2 className="text-base font-bold">Mensajes de WhatsApp</h2>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Se abren en tu WhatsApp ya escritos; tú decides enviarlos. Variables: <span className="tabular-nums">{TEMPLATE_VARIABLES.join(' ')}</span>
+          </p>
+        </div>
+        {canEdit && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={restore.isPending || saveAll.isPending}
+            onClick={() => {
+              if (window.confirm('¿Restaurar los 4 mensajes sugeridos por defecto?')) restore.mutate()
+            }}
+          >
+            <RotateCcw aria-hidden /> Restaurar sugeridos
+          </Button>
+        )}
+      </div>
       <div className="mt-4 space-y-4">
         {(Object.keys(TEMPLATE_LABELS) as TemplateKey[]).map((key) => (
           <Field key={key} id={`tpl-${key}`} label={TEMPLATE_LABELS[key]}>
             <textarea
               id={`tpl-${key}`}
-              key={templates.data?.[key] ?? ''}
-              defaultValue={templates.data?.[key] ?? ''}
+              value={values[key] ?? ''}
               disabled={!canEdit}
               rows={3}
               maxLength={600}
+              onChange={(e) => setDraft({ ...(draft ?? templates.data ?? {}), [key]: e.target.value })}
               className="w-full rounded-md border border-input bg-card px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
-              onBlur={(e) => {
-                const body = e.target.value.trim()
-                if (body.length >= 5 && body !== templates.data?.[key]) save.mutate({ key, body })
-              }}
             />
           </Field>
         ))}
       </div>
-      <ErrorText>{save.isError ? toSpanishError(save.error) : null}</ErrorText>
-      {save.isSuccess && <p role="status" className="mt-2 text-sm text-muted-foreground">Guardado.</p>}
+      <ErrorText>
+        {saveAll.isError
+          ? saveAll.error instanceof Error && !('code' in saveAll.error)
+            ? saveAll.error.message
+            : toSpanishError(saveAll.error)
+          : restore.isError
+            ? toSpanishError(restore.error)
+            : null}
+      </ErrorText>
+      {canEdit && (
+        <div className="mt-4 flex items-center gap-3">
+          <Button size="sm" onClick={() => saveAll.mutate()} disabled={!draft || saveAll.isPending || restore.isPending}>
+            {saveAll.isPending && <Loader2 className="animate-spin" aria-hidden />}
+            Guardar mensajes
+          </Button>
+          {(saveAll.isSuccess || restore.isSuccess) && !draft && (
+            <span role="status" className="text-sm text-muted-foreground">Mensajes guardados.</span>
+          )}
+        </div>
+      )}
     </section>
   )
 }

@@ -777,13 +777,31 @@ isOneToOne: false
 { Args: { "p_change_usd"?: number,"p_change_ves"?: number,"p_customer_name"?: string,"p_customer_phone"?: string,"p_items": Json,"p_payments": Json,"p_pos_token"?: string,"p_register_id"?: string,"p_sale_id": string,"p_tenant_id": string }; Returns: Json
                            },
 "create_staff_order":
-{ Args: { "p_address": string,"p_delivery_date": string,"p_items": Json,"p_name": string,"p_notes"?: string,"p_payment_hint"?: string,"p_phone": string,"p_slot_id": string,"p_tenant_id": string,"p_zone_id": string }; Returns: Json
+{ Args: { "p_address": string,"p_delivery_date": string,"p_items": Json,"p_name": string,"p_notes"?: string,"p_payment_hint"?: string,"p_phone": string,"p_slot_id"?: string | null,"p_tenant_id": string,"p_zone_id"?: string | null }; Returns: Json
                            },
 "create_tenant":
 { Args: { "p_name": string,"p_owner_user_id": string,"p_slug": string }; Returns: string
                            },
 "deliver_order":
 { Args: { "p_bottles_collected": number,"p_bottles_delivered": number,"p_change_usd": number,"p_change_ves": number,"p_order_id": string,"p_payments": Json,"p_register_id": string }; Returns: Json
+                           },
+"delete_or_archive_customer":
+{ Args: { "p_customer_id": string }; Returns: string
+                           },
+"delete_or_archive_maintenance_task":
+{ Args: { "p_task_id": string }; Returns: string
+                           },
+"delete_or_archive_product":
+{ Args: { "p_product_id": string }; Returns: string
+                           },
+"delete_or_archive_register":
+{ Args: { "p_register_id": string }; Returns: string
+                           },
+"delete_or_archive_tank":
+{ Args: { "p_tank_id": string }; Returns: string
+                           },
+"delete_quality_check":
+{ Args: { "p_check_id": number }; Returns: undefined
                            },
 "get_current_rate":
 { Args: { "p_tenant_id": string }; Returns: Json
@@ -831,7 +849,7 @@ isOneToOne: false
 { Args: { "p_opening_usd": number,"p_opening_ves": number,"p_pos_token"?: string,"p_register_id": string,"p_tenant_id": string }; Returns: string
                            },
 "place_web_order":
-{ Args: { "p_address": string,"p_delivery_date": string,"p_items": Json,"p_name": string,"p_notes"?: string,"p_payment_hint"?: string,"p_phone": string,"p_slot_id": string,"p_slug": string,"p_zone_id": string }; Returns: Json
+{ Args: { "p_address": string,"p_delivery_date": string,"p_items": Json,"p_name": string,"p_notes"?: string,"p_payment_hint"?: string,"p_phone": string,"p_slot_id"?: string | null,"p_slug": string,"p_zone_id"?: string | null }; Returns: Json
                            },
 "platform_delete_tenant":
 { Args: { "p_confirm_slug": string,"p_tenant_id": string }; Returns: Json
@@ -869,6 +887,12 @@ isOneToOne: false
 "record_production":
 { Args: { "p_note"?: string,"p_product_id": string,"p_qty": number }; Returns: Json
                            },
+"remove_staff_member":
+{ Args: { "p_tenant_id": string,"p_user_id": string }; Returns: undefined
+                           },
+"restore_default_templates":
+{ Args: { "p_tenant_id": string }; Returns: undefined
+                           },
 "review_payment_report":
 { Args: { "p_accept": boolean,"p_note"?: string,"p_report_id": number }; Returns: undefined
                            },
@@ -887,8 +911,14 @@ isOneToOne: false
 "submit_payment_report":
 { Args: { "p_amount": number,"p_method": string,"p_order_id": string,"p_proof_path": string,"p_reference": string,"p_signature": string }; Returns: number
                            },
+"update_customer":
+{ Args: { "p_address"?: string | null,"p_bottles_held"?: number | null,"p_customer_id": string,"p_is_active"?: boolean,"p_name": string,"p_notes"?: string | null,"p_phone": string,"p_reminder_days"?: number | null,"p_zone_id"?: string | null }; Returns: undefined
+                           },
 "update_order":
 { Args: { "p_delivery_date"?: string,"p_driver_id"?: string,"p_order_id": string,"p_slot_id"?: string,"p_status": string }; Returns: undefined
+                           },
+"update_staff_member":
+{ Args: { "p_can_dispatch": boolean,"p_full_name": string,"p_is_active": boolean,"p_role": Database["public"]['Enums']["app_role"],"p_tenant_id": string,"p_user_id": string }; Returns: undefined
                            },
 "upsert_tenant_member":
 { Args: { "p_can_dispatch"?: boolean,"p_is_active"?: boolean,"p_role": Database["public"]['Enums']["app_role"],"p_tenant_id": string,"p_user_id": string }; Returns: undefined

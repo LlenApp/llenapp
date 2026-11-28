@@ -1,11 +1,13 @@
 {
-  "name": "agua-erp",
+  "name": "llenapp",
   "private": true,
-  "version": "0.0.0",
+  "version": "0.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:control": "vite --config vite.control.config.ts",
     "build": "tsc -b && vite build",
+    "build:control": "tsc -b && vite build --config vite.control.config.ts",
     "preview": "vite preview",
     "lint": "oxlint",
     "typecheck": "tsc -b",
