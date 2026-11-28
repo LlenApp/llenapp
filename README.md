@@ -1,6 +1,6 @@
 # ERP para plantas de agua
 
-Sistema web multiempresa para plantas purificadoras de agua (piloto: Agualivery).
+Sistema web multiempresa para plantas purificadoras de agua.
 Las reglas del proyecto están en [CLAUDE.md](CLAUDE.md), el despliegue en [docs/despliegue.md](docs/despliegue.md)
 y cómo dar de alta un cliente nuevo en [docs/alta-cliente.md](docs/alta-cliente.md).
 
