@@ -6,9 +6,9 @@ const KEY = 'theme'
 function read(): ThemeChoice {
   try {
     const v = localStorage.getItem(KEY)
-    return v === 'light' || v === 'dark' ? v : 'system'
+    return v === 'light' || v === 'dark' || v === 'system' ? v : 'dark'
   } catch {
-    return 'system'
+    return 'dark'
   }
 }
 
@@ -16,10 +16,10 @@ function read(): ThemeChoice {
 export function applyTheme(choice: ThemeChoice) {
   const dark = choice === 'dark' || (choice === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
   document.documentElement.classList.toggle('dark', dark)
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0B0D12' : '#FFFFFF')
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#14161A' : '#F5F3EC')
 }
 
-/** Light (default for office/PC), dark (plant, night) or follow the device. Saved per device. */
+/** Tinta (#14161A) by default per Brand Manual v1.0, Marfil (#F5F3EC), or follow the device. */
 export function useTheme() {
   const [choice, setChoice] = useState<ThemeChoice>(read)
 
@@ -35,8 +35,7 @@ export function useTheme() {
   const set = (next: ThemeChoice) => {
     setChoice(next)
     try {
-      if (next === 'system') localStorage.removeItem(KEY)
-      else localStorage.setItem(KEY, next)
+      localStorage.setItem(KEY, next)
     } catch {
       // preference only
     }

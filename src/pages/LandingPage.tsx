@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import { Check, ClipboardList, DollarSign, Droplets, FlaskConical, Receipt, ShieldCheck, Smartphone, Truck, Vault } from 'lucide-react'
-import { Logo } from '@/components/Logo'
+import { LlenappWordmark, Logo } from '@/components/Logo'
+import { InstallAppButton } from '@/components/InstallAppButton'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -70,10 +71,11 @@ export function LandingPage() {
       <header className="sticky top-0 z-10 border-b bg-card">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 md:px-8">
           <Logo name="Llenapp" />
-          <div className="flex items-center gap-3">
-            <div className="hidden sm:block">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <div className="hidden md:block">
               <ThemeToggle />
             </div>
+            <InstallAppButton variant="outline" size="sm" label="Instalar" />
             <Button asChild size="sm">
               <Link to="/login">Entrar al sistema</Link>
             </Button>
@@ -84,18 +86,19 @@ export function LandingPage() {
       <main className="mx-auto max-w-6xl px-4 py-12 md:px-8 md:py-20">
         {/* Hero */}
         <section className="max-w-3xl space-y-5">
-          <Badge variant="info">Software para plantas purificadoras en Venezuela</Badge>
-          <h1 className="text-3xl leading-tight font-extrabold tracking-tight md:text-5xl md:leading-[1.1]">
-            Controla cada litro, cada botellón y cada bolívar de tu planta de agua.
+          <Badge variant="info">ERP para embotelladoras y plantas purificadoras</Badge>
+          <h1 className="font-display text-3xl leading-tight font-extrabold tracking-tight md:text-5xl md:leading-[1.08]">
+            Controla cada litro, cada botellón y cada bolívar de tu planta.
           </h1>
           <p className="max-w-2xl text-base text-muted-foreground md:text-lg">
-            Punto de venta rápido para el llenadero, inventario real de tanques, cierres de caja multimoneda con tasa BCV y portal propio para pedidos a domicilio desde el teléfono.
+            Instálalo como programa en la laptop del llenadero y en tu teléfono. Funciona aún cuando falla el internet, calcula con tasa BCV y recibe pedidos a domicilio en una sola pantalla.
           </p>
           <div className="flex flex-wrap items-center gap-3 pt-2">
             <Button asChild size="lg">
               <a href="#planes">Ver planes</a>
             </Button>
-            <Button asChild variant="outline" size="lg">
+            <InstallAppButton variant="outline" size="lg" label="Instalar en este equipo" />
+            <Button asChild variant="ghost" size="lg">
               <Link to="/login">Ya tengo cuenta</Link>
             </Button>
           </div>
@@ -228,8 +231,11 @@ export function LandingPage() {
 
       <footer className="border-t bg-card py-6">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 text-xs text-muted-foreground md:px-8">
-          <span>© {CURRENT_YEAR} Llenapp · Gestión para plantas purificadoras</span>
-          <div className="sm:hidden">
+          <span className="inline-flex items-center gap-2">
+            <LlenappWordmark size="sm" className="text-foreground" />
+            <span>· © {CURRENT_YEAR} ERP para embotelladoras</span>
+          </span>
+          <div className="md:hidden">
             <ThemeToggle />
           </div>
         </div>

@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { ArrowLeftRight, FlaskConical, LayoutDashboard, Lock, LogOut, Minus, Plus, Trash2, Truck, Vault } from 'lucide-react'
+import { ArrowLeftRight, CloudOff, FlaskConical, LayoutDashboard, Lock, LogOut, Minus, Plus, RefreshCw, Trash2, Truck, Vault } from 'lucide-react'
 import { Link } from 'react-router'
 import { useAuth } from '@/auth/context'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { InstallAppButton } from '@/components/InstallAppButton'
 import { Logo } from '@/components/Logo'
 import { WarningBox } from '@/components/Field'
 import { noteSchema, type Note } from '@/components/DeliveryNote'
@@ -16,6 +17,7 @@ import { cn } from '@/lib/utils'
 import { PinLock, type PosSession } from './PinLock'
 import { PaymentPanel, type PaymentResult } from './PaymentPanel'
 import { NoteScreen } from './NoteScreen'
+import { enqueueOfflineSale, readOfflineQueue, readPosSnapshot, removeQueuedSale, savePosSnapshot, type QueuedSale } from './offlinePos'
 import { CashMovementDialog, CloseShiftDialog, OpenShiftScreen, useRegister, useShift, type Shift } from './ShiftControls'
 
 type CartLine = { product: Product; qty: number }
@@ -170,18 +172,80 @@ function SaleScreen({
   const [cashDialog, setCashDialog] = useState<'close' | 'movement' | null>(null)
   const rate = useCurrentRate(tenantId)
   const products = useProducts(tenantId, false)
+  const snapshot = useMemo(() => readPosSnapshot(tenantId), [tenantId])
+
+  useEffect(() => {
+    if (products.data) savePosSnapshot(tenantId, { products: products.data })
+  }, [tenantId, products.data])
+
+  useEffect(() => {
+    if (rate.data !== undefined) savePosSnapshot(tenantId, { rate: rate.data })
+  }, [tenantId, rate.data])
+
+  const [queued, setQueued] = useState<QueuedSale[]>(() => readOfflineQueue(tenantId))
+  const [syncing, setSyncing] = useState(false)
+
+  const syncOfflineQueue = useCallback(async () => {
+    const pending = readOfflineQueue(tenantId)
+    if (pending.length === 0) return
+    setSyncing(true)
+    for (const item of pending) {
+      const { error: err } = await supabase.rpc('create_sale', {
+        p_tenant_id: item.tenantId,
+        p_sale_id: item.saleId,
+        p_items: item.items.map((l) => ({ product_id: l.product_id, qty: l.qty })),
+        p_payments: item.payments,
+        p_change_usd: item.changeUsd,
+        p_change_ves: item.changeVes,
+        p_pos_token: item.posToken ?? undefined,
+        p_customer_name: item.customerName,
+        p_customer_phone: item.customerPhone,
+        p_register_id: item.registerId ?? undefined,
+      })
+      if (!err) {
+        setQueued(removeQueuedSale(tenantId, item.saleId))
+      } else if (isNetworkError(err)) {
+        break
+      } else {
+        // Business error (e.g. expired PIN): keep it until user unlocks and retries.
+        break
+      }
+    }
+    setSyncing(false)
+    queryClient.invalidateQueries({ queryKey: ['products', tenantId] })
+  }, [tenantId, queryClient])
+
+  useEffect(() => {
+    const onOnline = () => {
+      void syncOfflineQueue()
+    }
+    window.addEventListener('online', onOnline)
+    let timer: ReturnType<typeof setTimeout> | undefined
+    if (navigator.onLine && queued.length > 0) {
+      timer = setTimeout(() => {
+        void syncOfflineQueue()
+      }, 0)
+    }
+    return () => {
+      window.removeEventListener('online', onOnline)
+      if (timer) clearTimeout(timer)
+    }
+  }, [queued.length, syncOfflineQueue])
 
   const [cart, setCart] = useState<CartLine[]>([])
   const [step, setStep] = useState<'cart' | 'pay' | 'done'>('cart')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [done, setDone] = useState<{ note: Note; warning: boolean } | null>(null)
+  const [done, setDone] = useState<{ note: Note; warning: boolean; offline?: boolean } | null>(null)
   // Same id on every retry of the same cart: the server never duplicates a sale.
   const saleId = useRef(crypto.randomUUID())
 
-  const active = useMemo(() => (products.data ?? []).filter((p) => p.is_active), [products.data])
+  const effectiveProducts = products.data ?? snapshot?.products ?? []
+  const effectiveRate = rate.data ?? snapshot?.rate ?? null
+
+  const active = useMemo(() => effectiveProducts.filter((p) => p.is_active), [effectiveProducts])
   const totalUsd = round2(cart.reduce((sum, l) => sum + round2(l.product.price_usd * l.qty), 0))
-  const rateValue = rate.data?.rate_ves ?? 0
+  const rateValue = effectiveRate?.rate_ves ?? 0
 
   const add = useCallback((product: Product, delta = 1) => {
     setCart((current) => {
@@ -247,12 +311,71 @@ function SaleScreen({
 
     if (rpcError) {
       setBusy(false)
-      const offline = isNetworkError(rpcError)
-      const message = offline
-        ? 'Sin conexión: la venta NO se registró. Cuando vuelva el internet pulsa Confirmar otra vez; no se va a duplicar.'
-        : toSpanishError(rpcError)
+      if (isNetworkError(rpcError) && effectiveRate) {
+        const totalVes = round2(totalUsd * effectiveRate.rate_ves)
+        const nowIso = new Date().toISOString()
+        const items = cart.map((l) => ({
+          product_id: l.product.id,
+          name: l.product.name,
+          qty: l.qty,
+          unit_price_usd: l.product.price_usd,
+          line_total_usd: round2(l.product.price_usd * l.qty),
+        }))
+        const nextQueue = enqueueOfflineSale({
+          saleId: saleId.current,
+          tenantId,
+          createdAt: nowIso,
+          sellerName,
+          posToken,
+          registerId,
+          rateVes: effectiveRate.rate_ves,
+          rateDate: effectiveRate.rate_date,
+          totalUsd,
+          totalVes,
+          items,
+          payments: payment.payments,
+          changeUsd: payment.changeUsd,
+          changeVes: payment.changeVes,
+          customerName: payment.customerName,
+          customerPhone: payment.customerPhone,
+        })
+        setQueued(nextQueue)
+        const paidUsd = round2(
+          payment.payments.reduce(
+            (sum, p) => sum + (p.method === 'cash_usd' || p.method === 'usdt' ? p.amount : p.amount / effectiveRate.rate_ves),
+            0,
+          ),
+        )
+        const offlineNote: Note = {
+          id: saleId.current,
+          number: 0,
+          status: 'completed',
+          created_at: nowIso,
+          timezone: 'America/Caracas',
+          company: { name: companyName, legal_name: null, tax_id: null, phone: null, address: null },
+          seller: sellerName || 'Vendedor',
+          customer_name: payment.customerName ?? null,
+          rate_ves: effectiveRate.rate_ves,
+          rate_date: effectiveRate.rate_date,
+          total_usd: totalUsd,
+          total_ves: totalVes,
+          paid_usd: paidUsd,
+          change_usd: payment.changeUsd,
+          change_ves: payment.changeVes,
+          voided_at: null,
+          items: items.map((i) => ({ name: i.name, qty: i.qty, unit_price_usd: i.unit_price_usd, line_total_usd: i.line_total_usd })),
+          payments: payment.payments.map((p) => ({
+            method: p.method,
+            currency: p.method === 'cash_usd' || p.method === 'usdt' ? 'USD' : 'VES',
+            amount: p.amount,
+          })),
+        }
+        setDone({ note: offlineNote, warning: false, offline: true })
+        setStep('done')
+        return
+      }
+      const message = toSpanishError(rpcError)
       if (/expiró|Ingresa tu PIN/.test(message)) onSessionExpired()
-      // Someone closed the shift from another device: go back to "open shift".
       if (/turno de caja abierto/.test(message)) queryClient.invalidateQueries({ queryKey: ['shift', tenantId] })
       setError(message)
       return
@@ -281,6 +404,13 @@ function SaleScreen({
         )}
       </div>
       <div className="flex items-center gap-2">
+        {queued.length > 0 && (
+          <Button variant="outline" size="sm" onClick={syncOfflineQueue} disabled={syncing} title="Ventas guardadas sin internet">
+            {syncing ? <RefreshCw className="animate-spin" aria-hidden /> : <CloudOff className="text-warning" aria-hidden />}
+            <span className="tabular-nums">{queued.length} en cola</span>
+          </Button>
+        )}
+        <InstallAppButton variant="ghost" size="sm" label="Instalar" className="hidden md:inline-flex" />
         <span className="hidden text-sm text-muted-foreground sm:inline">{sellerName}</span>
         {!posToken && (membership?.role === 'owner' || membership?.role === 'admin') && (
           <Button variant="ghost" size="sm" asChild>
@@ -349,12 +479,17 @@ function SaleScreen({
       <div className="flex min-h-svh flex-col">
         {cashDialogs}
         {header}
+        {done.offline && (
+          <div className="mx-auto mt-3 max-w-[22rem] px-4">
+            <WarningBox>Venta guardada en este equipo sin internet. Se enviará sola apenas vuelva la conexión.</WarningBox>
+          </div>
+        )}
         <NoteScreen note={done.note} warning={done.warning} onNewSale={newSale} />
       </div>
     )
   }
 
-  const noRate = rate.isSuccess && !rate.data
+  const noRate = !effectiveRate && rate.isSuccess
 
   return (
     <div className="flex h-svh flex-col">
@@ -370,7 +505,7 @@ function SaleScreen({
             </div>
           )}
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
-            {products.isPending &&
+            {products.isPending && effectiveProducts.length === 0 &&
               Array.from({ length: 9 }, (_, i) => <Skeleton key={i} className="h-24" />)}
             {active.map((p) => {
               const inCart = cart.find((l) => l.product.id === p.id)?.qty ?? 0
@@ -462,9 +597,9 @@ function SaleScreen({
                 </div>
                 <div className="flex items-baseline justify-between text-sm">
                   <span className="text-muted-foreground">
-                    {rate.data ? `Tasa ${formatRate(rate.data.rate_ves)}` : 'Sin tasa'}
+                    {effectiveRate ? `Tasa ${formatRate(effectiveRate.rate_ves)}` : 'Sin tasa'}
                   </span>
-                  <span className="tabular-nums">{rate.data ? formatVes(round2(totalUsd * rate.data.rate_ves)) : '—'}</span>
+                  <span className="tabular-nums">{effectiveRate ? formatVes(round2(totalUsd * effectiveRate.rate_ves)) : '—'}</span>
                 </div>
                 <div className="flex gap-2">
                   <Button
@@ -480,7 +615,7 @@ function SaleScreen({
                   <Button
                     size="pos"
                     className="h-14 flex-1"
-                    disabled={cart.length === 0 || !rate.data}
+                    disabled={cart.length === 0 || !effectiveRate}
                     onClick={() => {
                       setError(null)
                       setStep('pay')

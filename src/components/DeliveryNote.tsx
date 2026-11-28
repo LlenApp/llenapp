@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import QRCode from 'qrcode'
 import { z } from 'zod'
 import { formatDateTime, formatQty, formatRate, formatUsd, formatVes, PAYMENT_LABELS } from '@/lib/format'
+import { LlenappWordmark } from '@/components/Logo'
 import { cn } from '@/lib/utils'
 
 const num = z.coerce.number()
@@ -169,7 +170,10 @@ export function DeliveryNote({ note, link, className }: { note: Note; link?: str
       )}
 
       <p className="mt-4 text-center text-xs font-semibold tracking-wide uppercase">Documento no fiscal</p>
-      <p className="mt-1 text-center text-[10px] text-muted-foreground">Tecnología Llenapp</p>
+      <p className="mt-1.5 flex items-center justify-center gap-1.5 text-[10px] text-muted-foreground">
+        <span>Con tecnología</span>
+        <LlenappWordmark size="sm" mono className="text-foreground" />
+      </p>
     </article>
   )
 }

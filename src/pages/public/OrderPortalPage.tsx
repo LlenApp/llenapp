@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ErrorText, Field, Select } from '@/components/Field'
-import { Logo } from '@/components/Logo'
+import { LlenappWordmark, Logo } from '@/components/Logo'
 import { formatDate, formatUsd, formatVes, PAYMENT_LABELS, round2 } from '@/lib/format'
 import { formatPhone, orderTrackUrl, publicOrderSchema, type PublicOrder } from '@/lib/orders'
 import { supabase } from '@/lib/supabase'
@@ -231,23 +231,33 @@ export function OrderPortalPage() {
             {c.products.map((p) => {
               const q = qty[p.id] ?? 0
               return (
-                <li key={p.id} className="flex items-center gap-3 px-4 py-3">
+                <li key={p.id} className="flex items-center gap-3 px-4 py-3.5">
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-medium">{p.name}</p>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-sm font-semibold">{p.name}</p>
+                    <p className="text-xs text-muted-foreground tabular-nums">
                       {formatUsd(p.price_usd)}
                       {c.rate_ves ? ` · ${formatVes(round2(p.price_usd * c.rate_ves))}` : ''}
                     </p>
                   </div>
-                  <Button type="button" variant="outline" size="icon" aria-label={`Quitar ${p.name}`} disabled={q === 0}
-                    onClick={() => setQty((s) => ({ ...s, [p.id]: Math.max(0, q - 1) }))}>
-                    <Minus />
-                  </Button>
-                  <span className="w-6 text-center" aria-live="polite">{q}</span>
-                  <Button type="button" variant="outline" size="icon" aria-label={`Agregar ${p.name}`} disabled={q >= 50}
-                    onClick={() => setQty((s) => ({ ...s, [p.id]: q + 1 }))}>
-                    <Plus />
-                  </Button>
+                  <button
+                    type="button"
+                    aria-label={`Quitar ${p.name}`}
+                    disabled={q === 0}
+                    onClick={() => setQty((s) => ({ ...s, [p.id]: Math.max(0, q - 1) }))}
+                    className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-border text-foreground transition-opacity hover:opacity-90 disabled:opacity-40"
+                  >
+                    <Minus className="size-4" aria-hidden />
+                  </button>
+                  <span className="w-6 text-center text-sm font-semibold tabular-nums" aria-live="polite">{q}</span>
+                  <button
+                    type="button"
+                    aria-label={`Agregar ${p.name}`}
+                    disabled={q >= 50}
+                    onClick={() => setQty((s) => ({ ...s, [p.id]: q + 1 }))}
+                    className="inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-primary bg-primary/10 text-primary transition-colors hover:bg-primary hover:text-primary-foreground disabled:opacity-40"
+                  >
+                    <Plus className="size-4" aria-hidden />
+                  </button>
                 </li>
               )
             })}
@@ -307,20 +317,23 @@ export function OrderPortalPage() {
             ¿Dudas? Escríbenos al <span className="tabular-nums">{formatPhone(c.phone.replace(/^\+/, ''))}</span>
           </p>
         )}
-        <p className="text-center text-[11px] text-muted-foreground">
-          Pedidos en línea con <Link to="/" className="font-semibold hover:text-foreground">Llenapp</Link>
+        <p className="flex items-center justify-center gap-1.5 pt-2 text-xs text-muted-foreground">
+          <span>Con tecnología</span>
+          <Link to="/" className="text-foreground hover:opacity-90">
+            <LlenappWordmark size="sm" />
+          </Link>
         </p>
       </form>
 
-      <div className="fixed inset-x-0 bottom-0 border-t bg-card px-4 pt-3 pb-[max(env(safe-area-inset-bottom),12px)]">
+      <div className="fixed inset-x-0 bottom-0 border-t bg-background/95 px-4 pt-3 pb-[max(env(safe-area-inset-bottom),12px)]">
         <div className="mx-auto max-w-lg space-y-2">
           <ErrorText>{order.isError ? toSpanishError(order.error) : null}</ErrorText>
           <div className="flex items-center gap-3">
             <div className="flex-1">
-              <p className="text-lg font-semibold">{formatUsd(totalUsd)}</p>
-              {c.rate_ves ? <p className={cn('text-xs text-muted-foreground')}>{formatVes(round2(totalUsd * c.rate_ves))}</p> : null}
+              <p className="font-display text-xl font-extrabold tabular-nums">{formatUsd(totalUsd)}</p>
+              {c.rate_ves ? <p className={cn('text-xs text-muted-foreground tabular-nums')}>{formatVes(round2(totalUsd * c.rate_ves))}</p> : null}
             </div>
-            <Button type="submit" form="order-form" size="pos" className="h-12 px-6" disabled={order.isPending}>
+            <Button type="submit" form="order-form" size="pos" className="h-12 rounded-xl px-6 font-bold" disabled={order.isPending}>
               {order.isPending && <Loader2 className="animate-spin" aria-hidden />}
               Hacer pedido
             </Button>

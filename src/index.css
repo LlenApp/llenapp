@@ -1,124 +1,133 @@
 @import 'tailwindcss';
 @source '.';
-@import '@fontsource-variable/plus-jakarta-sans';
+@import '@fontsource-variable/bricolage-grotesque';
+@import '@fontsource-variable/inter';
 @import '@fontsource-variable/jetbrains-mono';
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * Design tokens: "ERP Agualivery · Sistema de diseño v1.0".
- * Code uses the token names, never raw values. Light is the default (PC,
- * office); dark is for the plant and night use. One primary action color,
- * module colors only identify (icon, chip, highlighted card), status
- * colors always come with text or an icon. No gradients, no glass.
+ * LlenApp · Manual de marca v1.0 (Noviembre 2026)
+ *
+ * Official palette:
+ *   - Tinta:         #14161A  (main dark surface, text on light, logo stroke)
+ *   - Marfil:        #F5F3EC  (light surface, text on Tinta)
+ *   - Azul llenado:  #2F7DFF  (liquid & primary action on dark; button text in Tinta)
+ *   - Azul profundo: #1553D6  (liquid, primary action & links on light)
+ *   - Piedra:        #B9B7AE  (secondary text on Tinta)
+ *
+ * Official typography:
+ *   - Bricolage Grotesque ExtraBold (800): headlines & wordmark
+ *   - Inter Regular (400) & SemiBold (600): body & interface
  */
 :root {
-  --background: #f3f5f9; /* --bg: app background */
-  --foreground: #0e1525; /* --text: titles */
-  --card: #ffffff; /* --surface: cards */
-  --card-foreground: #0e1525;
+  --background: #f5f3ec; /* Marfil */
+  --foreground: #14161a; /* Tinta */
+  --card: #ffffff;
+  --card-foreground: #14161a;
   --popover: #ffffff;
-  --popover-foreground: #0e1525;
-  --secondary: #f7f8fb; /* --surface-2: rows, inputs */
-  --secondary-foreground: #0e1525;
-  --muted: #f7f8fb;
-  --muted-foreground: #4a5468; /* --text-2: secondary text */
-  --border: #e3e7ef;
-  --border-subtle: #eef1f6; /* row separators */
-  --input: #e3e7ef;
-  --skeleton: #e9edf3;
+  --popover-foreground: #14161a;
+  --secondary: #ece9df;
+  --secondary-foreground: #14161a;
+  --muted: #ece9df;
+  --muted-foreground: #5c5a52; /* Darkened Piedra for AA contrast on Marfil */
+  --border: #dcd8cc;
+  --border-subtle: #e7e4da;
+  --input: #dcd8cc;
+  --skeleton: #e4e1d6;
 
-  --primary: #2450e6; /* main action */
-  --primary-hover: #1a3bb0;
-  --primary-foreground: #ffffff;
-  --accent: #e8eeff; /* --primary-soft: selection */
-  --accent-foreground: #1d44c8;
-  --ring: #2450e6;
-  --focus: #a9bdff;
+  --primary: #1553d6; /* Azul profundo */
+  --primary-hover: #1043b0;
+  --primary-foreground: #f5f3ec;
+  --accent: #e4ecfc;
+  --accent-foreground: #1553d6;
+  --ring: #1553d6;
+  --focus: #8eb4ff;
 
-  /* Status: success / pending / error / in progress */
-  --success: #1a7a44;
-  --success-muted: #e3f5ea;
+  /* Status */
+  --success: #18794e;
+  --success-muted: #dff3e8;
   --warning: #8a5200;
   --warning-foreground: #ffffff;
-  --warning-muted: #fff1dc;
+  --warning-muted: #fcefda;
   --destructive: #b42328;
   --destructive-foreground: #ffffff;
-  --destructive-muted: #fde7e7;
-  --info: #1d44c8;
-  --info-muted: #e8eeff;
+  --destructive-muted: #fbe4e5;
+  --info: #1553d6;
+  --info-muted: #e4ecfc;
 
-  /* Module colors (identify only) */
-  --mod-ventas: #2450e6;
-  --mod-ventas-soft: #e8eeff;
+  /* Module identification accents */
+  --mod-ventas: #1553d6;
+  --mod-ventas-soft: #e4ecfc;
   --mod-pedidos: #0e7c86;
-  --mod-pedidos-soft: #e0f4f1;
-  --mod-inventario: #6b4fd8;
-  --mod-inventario-soft: #efebff;
-  --mod-clientes: #be2f6e;
-  --mod-clientes-soft: #fce8f1;
-  --mod-caja: #3f4a5e;
-  --mod-caja-soft: #eceff4;
+  --mod-pedidos-soft: #dff2f0;
+  --mod-inventario: #1553d6;
+  --mod-inventario-soft: #e4ecfc;
+  --mod-clientes: #9e3362;
+  --mod-clientes-soft: #f9e6ee;
+  --mod-caja: #3d434d;
+  --mod-caja-soft: #e8eaee;
 
-  --shadow-e1: 0 1px 2px rgb(14 21 37 / 0.06), 0 1px 3px rgb(14 21 37 / 0.04);
-  --shadow-e2: 0 12px 32px rgb(14 21 37 / 0.12);
+  --shadow-e1: 0 1px 2px rgb(20 22 26 / 0.04);
+  --shadow-e2: 0 12px 32px rgb(20 22 26 / 0.14);
   color-scheme: light;
 }
 
 .dark {
-  --background: #0b0d12;
-  --foreground: #f2f4f8;
-  --card: #14171f;
-  --card-foreground: #f2f4f8;
-  --popover: #14171f;
-  --popover-foreground: #f2f4f8;
-  --secondary: #1b1f29;
-  --secondary-foreground: #f2f4f8;
-  --muted: #1b1f29;
-  --muted-foreground: #a9b0bf;
-  --border: #262b36;
-  --border-subtle: #1f232d;
-  --input: #2c3240;
-  --skeleton: #1f2430;
+  --background: #14161a; /* Tinta (Page 9: Fondo · #14161A) */
+  --foreground: #f5f3ec; /* Marfil (Page 9: Texto · #F5F3EC) */
+  --card: #1b1e24; /* Page 9: Tarjeta · #1B1E24 */
+  --card-foreground: #f5f3ec;
+  --popover: #1b1e24;
+  --popover-foreground: #f5f3ec;
+  --secondary: #22262e;
+  --secondary-foreground: #f5f3ec;
+  --muted: #22262e;
+  --muted-foreground: #b9b7ae; /* Piedra (Page 9: Texto suave · #B9B7AE) */
+  --border: #2b2f37; /* Page 9: Borde y botón − · #2B2F37 */
+  --border-subtle: #23272f;
+  --input: #2b2f37;
+  --skeleton: #23272f;
 
-  --primary: #5b82ff;
-  --primary-hover: #7d9cff;
-  --primary-foreground: #0b0d12;
-  --accent: #1c2747;
-  --accent-foreground: #a9bdff;
-  --ring: #5b82ff;
-  --focus: #3a5bd0;
+  --primary: #2f7dff; /* Azul llenado (Page 9: Acción · #2F7DFF) */
+  --primary-hover: #5494ff;
+  --primary-foreground: #14161a; /* Page 9 Rule 2: El texto del botón va en tinta */
+  --accent: #1d2a44;
+  --accent-foreground: #6da4ff;
+  --ring: #2f7dff;
+  --focus: #2f7dff;
 
   --success: #5fd08a;
-  --success-muted: #12291c;
+  --success-muted: #152a1e;
   --warning: #f2b45a;
-  --warning-foreground: #1a1206;
-  --warning-muted: #2b2010;
+  --warning-foreground: #14161a;
+  --warning-muted: #2b2214;
   --destructive: #ff7a7a;
-  --destructive-foreground: #1a0806;
-  --destructive-muted: #2e1416;
-  --info: #8fa9ff;
-  --info-muted: #1c2747;
+  --destructive-foreground: #14161a;
+  --destructive-muted: #2e1719;
+  --info: #2f7dff;
+  --info-muted: #1d2a44;
 
-  /* On dark, modules use their light tone over the surface. */
-  --mod-ventas: #8fa9ff;
-  --mod-ventas-soft: #1c2747;
+  --mod-ventas: #2f7dff;
+  --mod-ventas-soft: #1d2a44;
   --mod-pedidos: #5cc8c0;
-  --mod-pedidos-soft: #10302e;
-  --mod-inventario: #b3a2ff;
-  --mod-inventario-soft: #251f45;
-  --mod-clientes: #f28db7;
-  --mod-clientes-soft: #3a1a29;
-  --mod-caja: #b6bfcf;
-  --mod-caja-soft: #222733;
+  --mod-pedidos-soft: #152e2d;
+  --mod-inventario: #6da4ff;
+  --mod-inventario-soft: #1d2a44;
+  --mod-clientes: #e895b8;
+  --mod-clientes-soft: #2e1d26;
+  --mod-caja: #b9b7ae;
+  --mod-caja-soft: #23272f;
 
-  --shadow-e1: 0 1px 2px rgb(0 0 0 / 0.4);
-  --shadow-e2: 0 12px 32px rgb(0 0 0 / 0.5);
+  /* Page 9 Rule 1: Las tarjetas se separan con un borde fino, sin sombras */
+  --shadow-e1: none;
+  --shadow-e2: 0 12px 32px rgb(0 0 0 / 0.55);
   color-scheme: dark;
 }
 
 @theme inline {
-  --font-sans: 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Bricolage Grotesque Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'JetBrains Mono Variable', ui-monospace, 'Cascadia Mono', monospace;
 
   --color-background: var(--background);
@@ -164,7 +173,6 @@
   --color-mod-caja: var(--mod-caja);
   --color-mod-caja-soft: var(--mod-caja-soft);
 
-  /* Radii: sm chips/cells, md buttons/inputs, lg cards, xl panels/sheets. */
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
@@ -187,7 +195,12 @@
   html {
     -webkit-text-size-adjust: 100%;
   }
-  h1, h2, h3 {
+  h1, h2 {
+    font-family: var(--font-display);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  h3 {
     letter-spacing: -0.01em;
   }
   body {
@@ -196,7 +209,6 @@
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
   }
-  /* Every number lines up: prices, totals, liters. */
   body,
   input,
   table {
@@ -206,7 +218,6 @@
     outline: 3px solid var(--color-focus);
     outline-offset: 2px;
   }
-  /* Animations capped at 150ms. */
   *,
   *::before,
   *::after {
@@ -222,10 +233,6 @@
   }
 }
 
-/*
- * Printing the delivery note: only the note is printed. Thermal printers
- * use 58 or 80 mm roll paper; "Guardar como PDF" uses the same layout.
- */
 @media print {
   @page {
     margin: 4mm;
@@ -237,7 +244,6 @@
   .delivery-note * {
     visibility: visible;
   }
-  /* Route manifest: print the page without the app chrome. */
   body:has(.manifest) aside,
   body:has(.manifest) header,
   body:has(.manifest) nav {
@@ -246,7 +252,6 @@
   body:has(.manifest) main {
     padding: 0 !important;
   }
-  /* The route sheet prints on a landscape page (named page, Chrome/Edge). */
   @page manifest {
     size: landscape;
     margin: 8mm;

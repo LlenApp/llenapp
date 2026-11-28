@@ -1,14 +1,40 @@
 {
-  "name": "Llenapp",
-  "short_name": "Llenapp",
-  "description": "Punto de venta, control de agua, caja BCV y pedidos a domicilio para plantas purificadoras.",
+  "id": "/",
+  "name": "LlenApp",
+  "short_name": "LlenApp",
+  "description": "ERP para embotelladoras y plantas de agua: POS, tanques, caja BCV y pedidos.",
+  "start_url": "/",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#F3F5F9",
-  "theme_color": "#2450E6",
+  "display_override": ["window-controls-overlay", "standalone"],
+  "background_color": "#14161A",
+  "theme_color": "#14161A",
   "lang": "es",
+  "categories": ["business", "productivity", "finance"],
   "icons": [
-    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
     { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    {
+      "name": "Punto de venta",
+      "short_name": "POS",
+      "url": "/pos",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Panel de planta",
+      "short_name": "Panel",
+      "url": "/panel",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Despacho",
+      "short_name": "Despacho",
+      "url": "/panel/despacho",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
   ]
 }

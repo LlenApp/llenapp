@@ -6,18 +6,21 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/icon-192.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#FFFFFF" />
-    <meta name="description" content="Llenapp: punto de venta, control de tanques de agua, caja en dólares y bolívares, y pedidos a domicilio para plantas purificadoras." />
-    <title>Llenapp · Gestión para plantas de agua</title>
+    <meta name="theme-color" content="#14161A" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="description" content="LlenApp: ERP para embotelladoras y plantas purificadoras. Punto de venta, tanques, caja BCV y pedidos." />
+    <title>LlenApp · ERP para embotelladoras</title>
     <script>
-      // Theme before first paint (light by default; "dark" or the device's choice).
+      // Theme before first paint: Tinta (#14161A) by default per Brand Manual v1.0.
       (function () {
         var t = null
         try { t = localStorage.getItem('theme') } catch (e) {}
-        var dark = t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
+        var dark = t ? (t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)) : true
         if (dark) {
           document.documentElement.classList.add('dark')
-          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#0B0D12')
+        } else {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#F5F3EC')
         }
       })()
     </script>

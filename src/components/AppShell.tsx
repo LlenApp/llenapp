@@ -8,6 +8,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Logo } from '@/components/Logo'
 import { TenantSwitcher } from '@/components/TenantSwitcher'
 import { ChangePasswordDialog } from '@/components/ChangePasswordDialog'
+import { InstallAppButton } from '@/components/InstallAppButton'
 import { RealtimeOrdersNotifier } from '@/components/RealtimeOrdersNotifier'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { formatDate } from '@/lib/format'
@@ -91,7 +92,8 @@ export function AppShell({ nav, title }: { nav: NavItem[]; title?: string }) {
             </NavLink>
           ))}
         </nav>
-        <div className="space-y-3 p-4">
+        <div className="space-y-2.5 p-4">
+          <InstallAppButton className="w-full" />
           <ThemeToggle />
           <div className="rounded-lg border p-3">
             <div className="flex items-center gap-2.5">
@@ -196,9 +198,12 @@ export function MorePage({ nav }: { nav: NavItem[] }) {
           </button>
         </li>
       </ul>
-      <section className="mt-4 rounded-lg border bg-card p-4">
-        <h2 className="mb-2 text-sm font-bold">Tema de la pantalla</h2>
-        <ThemeToggle />
+      <section className="mt-4 space-y-3 rounded-lg border bg-card p-4">
+        <InstallAppButton className="w-full" />
+        <div>
+          <h2 className="mb-2 text-sm font-bold">Tema de la pantalla</h2>
+          <ThemeToggle />
+        </div>
       </section>
       {changingPassword && <ChangePasswordDialog onClose={() => setChangingPassword(false)} />}
     </>
