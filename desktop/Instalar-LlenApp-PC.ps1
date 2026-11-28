@@ -1,5 +1,5 @@
 param(
-  [string]$AppUrl = "https://agua-erp.pages.dev"
+  [string]$AppUrl = "https://llenapp.pages.dev"
 )
 
 $ErrorActionPreference = "Stop"
