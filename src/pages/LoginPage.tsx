@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link, Navigate } from 'react-router'
 import { ArrowLeft, Loader2 } from 'lucide-react'
 import { z } from 'zod'
@@ -27,6 +27,10 @@ export function LoginPage() {
   const [formError, setFormError] = useState<string | null>(null)
   const [recoverSent, setRecoverSent] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+
+  useEffect(() => {
+    document.title = mode === 'recover' ? 'Recuperar contraseña · Llenapp' : 'Iniciar sesión · Llenapp'
+  }, [mode])
 
   if (status === 'signed-in') return <Navigate to="/entrar" replace />
 

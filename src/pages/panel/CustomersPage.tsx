@@ -149,11 +149,19 @@ type Sort = 'recent' | 'spent' | 'name'
 function CustomerBase({ tenantId }: { tenantId: string }) {
   const customers = useCustomersDb(tenantId)
   const zs = useZonesSlots(tenantId)
+  const queryClient = useQueryClient()
   const [search, setSearch] = useState('')
   const [zone, setZone] = useState('')
   const [onlyBottles, setOnlyBottles] = useState(false)
   const [showArchived, setShowArchived] = useState(false)
   const [sort, setSort] = useState<Sort>('recent')
+  const quickRemove = useMutation({
+    mutationFn: (c: Customer) => smartDeleteCustomer(c),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['customers-db', tenantId] })
+      queryClient.invalidateQueries({ queryKey: ['reminders', tenantId] })
+    },
+  })
   const zoneName = (id: string | null) => zs.data?.zones.find((z) => z.id === id)?.name ?? ''
 
   const rawAll = customers.data ?? []
@@ -227,8 +235,8 @@ function CustomerBase({ tenantId }: { tenantId: string }) {
         <ul className="divide-y">
           {customers.isPending && <li className="space-y-2 p-4"><Skeleton className="h-10" /><Skeleton className="h-10" /></li>}
           {list.map((c) => (
-            <li key={c.id}>
-              <Link to={`/panel/clientes/${c.id}`} className="grid grid-cols-[1fr_auto] items-center gap-3 px-4 py-3 hover:bg-secondary md:grid-cols-[1fr_90px_110px_120px]">
+            <li key={c.id} className="flex items-center">
+              <Link to={`/panel/clientes/${c.id}`} className="grid min-w-0 flex-1 grid-cols-[1fr_auto] items-center gap-3 px-4 py-3 hover:bg-secondary md:grid-cols-[1fr_90px_110px_120px]">
                 <div className="min-w-0">
                   <p className="flex items-center gap-2 truncate text-sm font-medium">
                     <span className={cn(!c.is_active && 'text-muted-foreground line-through')}>{c.name}</span>
@@ -246,6 +254,28 @@ function CustomerBase({ tenantId }: { tenantId: string }) {
                 <span className="text-right text-sm">{formatUsd(c.total_usd)}</span>
                 <span className="hidden text-right text-xs text-muted-foreground md:block">{agoText(daysSince(c.last_activity))}</span>
               </Link>
+              <div className="pr-3">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-xs"
+                  className="text-muted-foreground hover:text-destructive"
+                  disabled={quickRemove.isPending}
+                  aria-label={`Eliminar ${c.name}`}
+                  title={c.is_active ? 'Eliminar o archivar cliente' : 'Eliminar cliente'}
+                  onClick={() => {
+                    if (
+                      window.confirm(
+                        `¿Eliminar a "${c.name}"? Si ya tiene compras o pedidos, se archivará automáticamente para conservar tu historial.`,
+                      )
+                    ) {
+                      quickRemove.mutate(c)
+                    }
+                  }}
+                >
+                  <Trash2 className="size-3.5" aria-hidden />
+                </Button>
+              </div>
             </li>
           ))}
           {customers.data && list.length === 0 && (

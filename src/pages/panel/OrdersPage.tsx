@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  ArrowLeft, Ban, Check, Copy, Download, ExternalLink, FileText, Link2, MessageCircle, Phone, Plus, Receipt, Truck, Vault, X,
+  ArrowLeft, Ban, Check, Copy, Download, ExternalLink, FileText, Link2, MessageCircle, Phone, Plus, Receipt, Trash2, Truck, Vault, X,
 } from 'lucide-react'
 import { useAuth } from '@/auth/context'
 import { PageHeader } from '@/components/AppShell'
@@ -29,6 +29,7 @@ import {
   type TemplateKey,
 } from '@/lib/orders'
 import { useCurrentRate } from '@/lib/queries'
+import { smartDeleteCancelledOrder } from '@/lib/smart-delete'
 import { supabase } from '@/lib/supabase'
 import { toSpanishError } from '@/lib/errors'
 import { cn } from '@/lib/utils'
@@ -85,6 +86,14 @@ export function OrdersPage() {
   const [search, setSearch] = useState('')
   const [creating, setCreating] = useState(false)
   const orders = useOrdersList(tenantId)
+  const queryClient = useQueryClient()
+  const removeOrder = useMutation({
+    mutationFn: (id: string) => smartDeleteCancelledOrder(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['orders-list', tenantId] })
+      queryClient.invalidateQueries({ queryKey: ['orders', tenantId] })
+    },
+  })
 
   const all = orders.data ?? []
   const open = (s: string) => s === 'new' || s === 'confirmed' || s === 'dispatched'
@@ -159,8 +168,8 @@ export function OrdersPage() {
         <ul className="divide-y">
           {orders.isPending && <li className="space-y-2 p-4"><Skeleton className="h-10" /><Skeleton className="h-10" /></li>}
           {list.map((o) => (
-            <li key={o.id}>
-              <Link to={`/panel/pedidos/${o.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-secondary">
+            <li key={o.id} className="flex items-center">
+              <Link to={`/panel/pedidos/${o.id}`} className="flex min-w-0 flex-1 items-center gap-3 px-4 py-3 hover:bg-secondary">
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">
                     <span className="text-xs text-muted-foreground">#{pad(o.number)}</span> {o.contact_name}
@@ -180,6 +189,26 @@ export function OrdersPage() {
                 </div>
                 <span className="w-20 text-right text-sm">{formatUsd(o.total_usd)}</span>
               </Link>
+              {o.status === 'cancelled' && (
+                <div className="pr-3">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-xs"
+                    className="text-muted-foreground hover:text-destructive"
+                    disabled={removeOrder.isPending}
+                    aria-label={`Eliminar pedido #${pad(o.number)}`}
+                    title="Eliminar pedido cancelado"
+                    onClick={() => {
+                      if (window.confirm(`¿Eliminar definitivamente el pedido cancelado #${pad(o.number)} de ${o.contact_name}?`)) {
+                        removeOrder.mutate(o.id)
+                      }
+                    }}
+                  >
+                    <Trash2 className="size-3.5" aria-hidden />
+                  </Button>
+                </div>
+              )}
             </li>
           ))}
           {orders.data && list.length === 0 && (

@@ -6,13 +6,48 @@
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 import { z } from 'npm:zod@4'
 
-const cors = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-control-timestamp, x-control-signature',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+const CONTROL_ORIGIN_RE =
+  /^https:\/\/([a-z0-9-]+\.)?(llenapp-control\.pages\.dev|control\.llenapp\.com)$|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i
+
+function corsHeaders(req: Request) {
+  const origin = req.headers.get('origin') ?? ''
+  const allow = CONTROL_ORIGIN_RE.test(origin) ? origin : 'https://llenapp-control.pages.dev'
+  return {
+    'Access-Control-Allow-Origin': allow,
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-control-timestamp, x-control-signature',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    Vary: 'Origin',
+  }
 }
 
 const MAX_SKEW_MS = 5 * 60_000
+const FAIL_WINDOW_MS = 5 * 60_000
+const MAX_FAILS_PER_WINDOW = 8
+const failedByIp = new Map<string, { count: number; resetAt: number }>()
+
+function getClientIp(req: Request) {
+  return (req.headers.get('cf-connecting-ip') ?? req.headers.get('x-forwarded-for') ?? 'unknown').split(',')[0].trim()
+}
+
+function isRateLimited(ip: string): boolean {
+  const entry = failedByIp.get(ip)
+  if (!entry) return false
+  if (Date.now() > entry.resetAt) {
+    failedByIp.delete(ip)
+    return false
+  }
+  return entry.count >= MAX_FAILS_PER_WINDOW
+}
+
+function recordFailure(ip: string) {
+  const now = Date.now()
+  const entry = failedByIp.get(ip)
+  if (!entry || now > entry.resetAt) {
+    failedByIp.set(ip, { count: 1, resetAt: now + FAIL_WINDOW_MS })
+  } else {
+    entry.count += 1
+  }
+}
 
 const RESERVED_SLUGS = new Set([
   'login', 'entrar', 'recuperar', 'panel', 'pos', 'reparto', 'calidad', 'v', 'pedir', 'pedido',
@@ -87,8 +122,8 @@ const actionSchema = z.discriminatedUnion('action', [
   }),
 ])
 
-function json(status: number, body: unknown) {
-  return new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } })
+function json(req: Request, status: number, body: unknown) {
+  return new Response(JSON.stringify(body), { status, headers: { ...corsHeaders(req), 'Content-Type': 'application/json' } })
 }
 
 function fromHex(hex: string): Uint8Array | null {
@@ -110,12 +145,17 @@ async function verifyHmac(secret: string, timestamp: string, rawBody: string, si
 }
 
 Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
-  if (req.method !== 'POST') return json(405, { error: 'Método no permitido' })
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders(req) })
+  if (req.method !== 'POST') return json(req, 405, { error: 'Método no permitido' })
+
+  const ip = getClientIp(req)
+  if (isRateLimited(ip)) {
+    return json(req, 429, { error: 'Demasiados intentos fallidos. Espera 5 minutos.' })
+  }
 
   const secret = Deno.env.get('CONTROL_SECRET')
   if (!secret || secret.length < 16) {
-    return json(500, { error: 'Falta configurar CONTROL_SECRET (mínimo 16 caracteres) en los secretos de Supabase.' })
+    return json(req, 500, { error: 'Falta configurar CONTROL_SECRET (mínimo 16 caracteres) en los secretos de Supabase.' })
   }
 
   const ts = req.headers.get('x-control-timestamp') ?? ''
@@ -123,20 +163,22 @@ Deno.serve(async (req) => {
   const rawBody = await req.text()
 
   if (!(await verifyHmac(secret, ts, rawBody, sig))) {
-    return json(401, { error: 'Clave maestra incorrecta o reloj desincronizado.' })
+    recordFailure(ip)
+    return json(req, 401, { error: 'Clave maestra incorrecta o reloj desincronizado.' })
   }
+  failedByIp.delete(ip)
 
   let rawJson: unknown = null
   try {
     rawJson = JSON.parse(rawBody)
   } catch {
-    return json(400, { error: 'JSON inválido' })
+    return json(req, 400, { error: 'JSON inválido' })
   }
 
   const parsed = actionSchema.safeParse(rawJson)
   if (!parsed.success) {
     const first = parsed.error.issues[0]?.message ?? 'Datos inválidos'
-    return json(400, { error: first })
+    return json(req, 400, { error: first })
   }
   const body = parsed.data
 
@@ -147,24 +189,24 @@ Deno.serve(async (req) => {
   switch (body.action) {
     case 'overview': {
       const [ov, mods] = await Promise.all([admin.rpc('control_overview'), admin.rpc('control_modules')])
-      if (ov.error) return json(400, { error: ov.error.message })
-      if (mods.error) return json(400, { error: mods.error.message })
-      return json(200, { tenants: ov.data ?? [], modules: mods.data ?? [] })
+      if (ov.error) return json(req, 400, { error: ov.error.message })
+      if (mods.error) return json(req, 400, { error: mods.error.message })
+      return json(req, 200, { tenants: ov.data ?? [], modules: mods.data ?? [] })
     }
     case 'db_health': {
       const { data, error } = await admin.rpc('control_db_health')
-      if (error) return json(400, { error: error.message })
-      return json(200, data)
+      if (error) return json(req, 400, { error: error.message })
+      return json(req, 200, data)
     }
     case 'stats': {
       const { data, error } = await admin.rpc('control_stats', { p_tenant_id: body.tenant_id, p_days: body.days ?? 30 })
-      if (error) return json(400, { error: error.message })
-      return json(200, data)
+      if (error) return json(req, 400, { error: error.message })
+      return json(req, 200, data)
     }
     case 'members': {
       const { data, error } = await admin.rpc('control_tenant_members', { p_tenant_id: body.tenant_id })
-      if (error) return json(400, { error: error.message })
-      return json(200, { members: data ?? [] })
+      if (error) return json(req, 400, { error: error.message })
+      return json(req, 200, { members: data ?? [] })
     }
     case 'set_module': {
       const { error } = await admin.rpc('control_set_module', {
@@ -172,8 +214,8 @@ Deno.serve(async (req) => {
         p_module_code: body.module_code,
         enabled: body.enabled,
       })
-      if (error) return json(400, { error: error.message })
-      return json(200, { ok: true })
+      if (error) return json(req, 400, { error: error.message })
+      return json(req, 200, { ok: true })
     }
     case 'set_license': {
       const { error } = await admin.rpc('control_set_license', {
@@ -182,8 +224,8 @@ Deno.serve(async (req) => {
         p_message: body.message ?? null,
         p_due: body.due ?? null,
       })
-      if (error) return json(400, { error: error.message })
-      return json(200, { ok: true })
+      if (error) return json(req, 400, { error: error.message })
+      return json(req, 200, { ok: true })
     }
     case 'create_tenant': {
       const { data: created, error: createError } = await admin.auth.admin.createUser({
@@ -194,7 +236,7 @@ Deno.serve(async (req) => {
       })
       if (createError || !created.user) {
         const taken = createError?.message?.toLowerCase().includes('already')
-        return json(400, { error: taken ? 'Ese correo ya tiene una cuenta. Usa otro para el dueño.' : 'No se pudo crear la cuenta del dueño' })
+        return json(req, 400, { error: taken ? 'Ese correo ya tiene una cuenta. Usa otro para el dueño.' : 'No se pudo crear la cuenta del dueño' })
       }
       const { data: tenantId, error: rpcError } = await admin.rpc('control_create_tenant', {
         p_name: body.company.name,
@@ -209,9 +251,9 @@ Deno.serve(async (req) => {
       })
       if (rpcError) {
         await admin.auth.admin.deleteUser(created.user.id)
-        return json(400, { error: rpcError.message })
+        return json(req, 400, { error: rpcError.message })
       }
-      return json(200, { tenant_id: tenantId, owner_id: created.user.id })
+      return json(req, 200, { tenant_id: tenantId, owner_id: created.user.id })
     }
     case 'add_owner': {
       const { data: created, error: createError } = await admin.auth.admin.createUser({
@@ -222,7 +264,7 @@ Deno.serve(async (req) => {
       })
       if (createError || !created.user) {
         const taken = createError?.message?.toLowerCase().includes('already')
-        return json(400, { error: taken ? 'Ese correo ya tiene una cuenta. Usa otro.' : 'No se pudo crear la cuenta' })
+        return json(req, 400, { error: taken ? 'Ese correo ya tiene una cuenta. Usa otro.' : 'No se pudo crear la cuenta' })
       }
       const { error: rpcError } = await admin.rpc('control_set_owner', {
         p_tenant_id: body.tenant_id,
@@ -230,27 +272,27 @@ Deno.serve(async (req) => {
       })
       if (rpcError) {
         await admin.auth.admin.deleteUser(created.user.id)
-        return json(400, { error: rpcError.message })
+        return json(req, 400, { error: rpcError.message })
       }
-      return json(200, { owner_id: created.user.id })
+      return json(req, 200, { owner_id: created.user.id })
     }
     case 'remove_member': {
       const { error } = await admin.rpc('control_remove_member', {
         p_tenant_id: body.tenant_id,
         p_user_id: body.user_id,
       })
-      if (error) return json(400, { error: error.message })
-      return json(200, { ok: true })
+      if (error) return json(req, 400, { error: error.message })
+      return json(req, 200, { ok: true })
     }
     case 'reset_tenant':
     case 'delete_tenant': {
-      const { data: row } = await admin.from('tenants').select('slug').eq('id', body.tenant_id).maybeSingle()
+      const { data: row } = await admin.from('tenants').select('slug, settings').eq('id', body.tenant_id).maybeSingle()
       if (!row || row.slug !== body.confirm_slug) {
-        return json(400, { error: 'La dirección web escrita no coincide con la empresa.' })
+        return json(req, 400, { error: 'La dirección web escrita no coincide con la empresa.' })
       }
       const fn = body.action === 'reset_tenant' ? 'control_reset_tenant' : 'control_delete_tenant'
       const { data, error } = await admin.rpc(fn, { p_tenant_id: body.tenant_id })
-      if (error) return json(400, { error: error.message })
+      if (error) return json(req, 400, { error: error.message })
 
       if (body.action === 'reset_tenant') {
         // Guarantee starter defaults exist even if an older purge_tenant ran
@@ -265,8 +307,14 @@ Deno.serve(async (req) => {
             { tenant_id: body.tenant_id, name: 'Tarde', sort_order: 2 },
           ])
         }
+        // Mark clean go-live cutoff so AuditPage opens at 0 records for the new client
+        const nextSettings = {
+          ...((row.settings as Record<string, unknown> | null) ?? {}),
+          audit_reset_at: new Date().toISOString(),
+        }
+        await admin.from('tenants').update({ settings: nextSettings }).eq('id', body.tenant_id)
       }
-      return json(200, { removed: data })
+      return json(req, 200, { removed: data })
     }
   }
 })

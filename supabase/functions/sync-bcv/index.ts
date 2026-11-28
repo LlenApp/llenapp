@@ -4,16 +4,24 @@
 // BCV's origin blocks foreign cloud IPs or serves an incomplete TLS chain.
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 
-const cors = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+const ALLOWED_ORIGIN_RE =
+  /^https:\/\/([a-z0-9-]+\.)?(llenapp\.pages\.dev|llenapp\.com)$|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i
+
+function corsHeaders(req: Request) {
+  const origin = req.headers.get('origin') ?? ''
+  const allow = ALLOWED_ORIGIN_RE.test(origin) ? origin : 'https://llenapp.pages.dev'
+  return {
+    'Access-Control-Allow-Origin': allow,
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    Vary: 'Origin',
+  }
 }
 
-function json(status: number, body: unknown) {
+function json(req: Request, status: number, body: unknown) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { ...cors, 'Content-Type': 'application/json' },
+    headers: { ...corsHeaders(req), 'Content-Type': 'application/json' },
   })
 }
 
@@ -76,11 +84,11 @@ async function fetchOfficialRate(): Promise<{ rateDate: string; rate: number }[]
 }
 
 Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
-  if (req.method !== 'POST') return json(405, { error: 'Método no permitido' })
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders(req) })
+  if (req.method !== 'POST') return json(req, 405, { error: 'Método no permitido' })
 
   const authHeader = req.headers.get('Authorization')
-  if (!authHeader) return json(401, { error: 'Inicia sesión de nuevo' })
+  if (!authHeader) return json(req, 401, { error: 'Inicia sesión de nuevo' })
 
   const url = Deno.env.get('SUPABASE_URL')!
   const anonKey = Deno.env.get('SUPABASE_ANON_KEY')!
@@ -91,7 +99,7 @@ Deno.serve(async (req) => {
     auth: { persistSession: false },
   })
   const { data: caller, error: callerErr } = await asCaller.auth.getUser()
-  if (callerErr || !caller.user) return json(401, { error: 'Inicia sesión de nuevo' })
+  if (callerErr || !caller.user) return json(req, 401, { error: 'Inicia sesión de nuevo' })
 
   const { data: memberships } = await asCaller
     .from('tenant_members')
@@ -99,7 +107,7 @@ Deno.serve(async (req) => {
     .eq('user_id', caller.user.id)
     .eq('is_active', true)
   if (!memberships?.some((m) => m.role === 'owner' || m.role === 'admin')) {
-    return json(403, { error: 'Solo el dueño o un administrador puede sincronizar la tasa.' })
+    return json(req, 403, { error: 'Solo el dueño o un administrador puede sincronizar la tasa.' })
   }
 
   try {
@@ -110,11 +118,11 @@ Deno.serve(async (req) => {
         p_rate_date: r.rateDate,
         p_rate_ves: r.rate,
       })
-      if (error) return json(400, { error: error.message })
+      if (error) return json(req, 400, { error: error.message })
     }
     const latest = rates.sort((a, b) => b.rateDate.localeCompare(a.rateDate))[0]
-    return json(200, { synced: rates.length, latest })
+    return json(req, 200, { synced: rates.length, latest })
   } catch (err) {
-    return json(502, { error: (err as Error).message })
+    return json(req, 502, { error: (err as Error).message })
   }
 })

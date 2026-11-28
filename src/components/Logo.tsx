@@ -52,14 +52,14 @@ export function LlenappWordmark({
     lg: 'h-8 text-[30px]',
   }[size]
   const tubeSizes = {
-    sm: 'h-[15px] w-[14px]',
-    md: 'h-[22px] w-[20px]',
-    lg: 'h-[30px] w-[27px]',
+    sm: 'h-[15px] w-[13px]',
+    md: 'h-[22px] w-[19px]',
+    lg: 'h-[30px] w-[26px]',
   }[size]
 
   return (
-    <span className={cn('inline-flex items-baseline gap-[1.5px] leading-none select-none', heights, className)} aria-label="LlenApp">
-      <svg viewBox="0 0 28 32" fill="none" aria-hidden className={cn('shrink-0 self-center', tubeSizes)}>
+    <span className={cn('inline-flex items-baseline gap-0 leading-none select-none', heights, className)} aria-label="LlenApp">
+      <svg viewBox="0.7 0.7 25.6 30.6" fill="none" aria-hidden className={cn('shrink-0 self-center', tubeSizes)}>
         <defs>
           <clipPath id={`${id}-wl`}>
             <rect x="2" y="2" width="9.5" height="28" rx="4.75" />
@@ -89,7 +89,7 @@ export function LlenappWordmark({
         </g>
         <rect x="15.5" y="2" width="9.5" height="28" rx="4.75" stroke="currentColor" strokeWidth="2.6" />
       </svg>
-      <span className="font-display font-extrabold tracking-[-0.03em]">enapp</span>
+      <span className="-ml-[1.5px] font-display font-extrabold tracking-[-0.03em]">enapp</span>
     </span>
   )
 }

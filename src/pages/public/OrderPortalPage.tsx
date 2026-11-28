@@ -136,6 +136,7 @@ export function OrderPortalPage() {
   const [qty, setQty] = useState<Record<string, number>>({})
   const [form, setForm] = useState(() => ({
     ...readSavedBuyer(slug),
+    otherZone: '',
     slot: '',
     date: '',
     payment: '',
@@ -204,7 +205,14 @@ export function OrderPortalPage() {
     if (c?.name) document.title = `${c.name} · Pedidos | Llenapp`
   }, [c?.name])
 
-  const effectiveZone = c?.zones.length === 1 ? c.zones[0].id : c?.zones.some((z) => z.id === form.zone) ? form.zone : ''
+  const isOtherZone = form.zone === '__other__'
+  const effectiveZone = isOtherZone
+    ? '__other__'
+    : c?.zones.length === 1
+      ? c.zones[0].id
+      : c?.zones.some((z) => z.id === form.zone)
+        ? form.zone
+        : ''
   const effectiveSlot = c?.slots.length === 1 ? c.slots[0].id : form.slot
   const effectiveDate = form.date || today
 
@@ -215,7 +223,8 @@ export function OrderPortalPage() {
   const phoneValid = isValidVePhone(form.phone)
   const nameValid = isValidPersonName(form.name)
   const addressValid = form.address.trim().length >= 5
-  const zoneValid = (c?.zones.length ?? 0) === 0 || Boolean(effectiveZone)
+  const zoneValid =
+    (c?.zones.length ?? 0) === 0 || (isOtherZone ? form.otherZone.trim().length >= 2 : Boolean(effectiveZone))
   const slotValid = (c?.slots.length ?? 0) === 0 || Boolean(effectiveSlot)
 
   const step1Done = totalItems > 0
@@ -228,19 +237,22 @@ export function OrderPortalPage() {
     mutationFn: async () => {
       const cleanPhone = sanitizeVePhone(form.phone)
       const cleanName = sanitizePersonName(form.name).trim()
+      const extraSector = isOtherZone && form.otherZone.trim() ? `Sector: ${form.otherZone.trim()}` : ''
+      const combinedNotes = [extraSector, form.notes.trim()].filter(Boolean).join(' · ')
       const { data, error } = await supabase.rpc('place_web_order', {
         p_slug: slug,
         p_phone: cleanPhone,
         p_name: cleanName,
         p_address: form.address.trim(),
-        p_zone_id: effectiveZone || null,
+        // "__other__" is NEVER saved into delivery_zones (prevents duplicate/misspelled zones in DB)
+        p_zone_id: isOtherZone ? null : effectiveZone || null,
         p_slot_id: effectiveSlot || null,
         p_delivery_date: effectiveDate,
         p_items: Object.entries(qty)
           .filter(([, q]) => q > 0)
           .map(([product_id, q]) => ({ product_id, qty: q })),
         p_payment_hint: form.payment || undefined,
-        p_notes: form.notes.trim() || undefined,
+        p_notes: combinedNotes || undefined,
       })
       if (error) throw error
       return publicOrderSchema.parse(data)
@@ -250,7 +262,7 @@ export function OrderPortalPage() {
         phone: sanitizeVePhone(form.phone),
         name: sanitizePersonName(form.name).trim(),
         address: form.address.trim(),
-        zone: effectiveZone,
+        zone: isOtherZone ? '' : effectiveZone,
       })
       setPlaced(res)
       window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -269,6 +281,7 @@ export function OrderPortalPage() {
     if (totalUsd <= 0) next.items = 'Agrega al menos un producto para continuar'
     if (!parsed.success) for (const i of parsed.error.issues) next[i.path[0] as keyof Errors] ??= i.message
     if ((c?.zones.length ?? 0) > 0 && !effectiveZone) next.zone = 'Elige tu zona de entrega'
+    if (isOtherZone && form.otherZone.trim().length < 2) next.zone = 'Escribe el nombre de tu sector (sin crear una zona nueva)'
     if ((c?.slots.length ?? 0) > 0 && !effectiveSlot) next.slot = 'Elige el turno de entrega'
     setErrors(next)
 
@@ -723,22 +736,43 @@ export function OrderPortalPage() {
           </Field>
 
           {c.zones.length > 0 && (
-            <Field id="w-zone" label="Zona de entrega" error={errors.zone}>
-              <Select
-                id="w-zone"
-                value={effectiveZone}
-                onChange={(e) => setField('zone', e.target.value)}
-                aria-invalid={!!errors.zone}
-                aria-describedby={errors.zone ? 'w-zone-error' : undefined}
-              >
-                {c.zones.length > 1 && <option value="">Elige tu zona…</option>}
-                {c.zones.map((z) => (
-                  <option key={z.id} value={z.id}>
-                    {z.name}
-                  </option>
-                ))}
-              </Select>
-            </Field>
+            <div className="space-y-3">
+              <Field id="w-zone" label="Zona de entrega" error={errors.zone}>
+                <Select
+                  id="w-zone"
+                  value={effectiveZone}
+                  onChange={(e) => setField('zone', e.target.value)}
+                  aria-invalid={!!errors.zone}
+                  aria-describedby={errors.zone ? 'w-zone-error' : undefined}
+                >
+                  {c.zones.length > 1 && <option value="">Elige tu zona…</option>}
+                  {c.zones.map((z) => (
+                    <option key={z.id} value={z.id}>
+                      {z.name}
+                    </option>
+                  ))}
+                  <option value="__other__">Otra zona (mi sector no aparece)</option>
+                </Select>
+              </Field>
+              {isOtherZone && (
+                <Field
+                  id="w-other-zone"
+                  label="¿Cuál es tu sector?"
+                  hint="Solo se envía como referencia para este pedido"
+                >
+                  <Input
+                    id="w-other-zone"
+                    maxLength={60}
+                    placeholder="Ej: Urb. El Bosque"
+                    value={form.otherZone}
+                    onChange={(e) => {
+                      setField('otherZone', e.target.value)
+                      if (errors.zone) clearError('zone')
+                    }}
+                  />
+                </Field>
+              )}
+            </div>
           )}
 
           {/* Day: 1-tap segmented buttons */}

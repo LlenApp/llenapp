@@ -59,12 +59,19 @@ export function AuditPage() {
   const log = useQuery({
     queryKey: ['audit', tenantId, table],
     queryFn: async () => {
+      const { data: tenantRow } = await supabase.from('tenants').select('settings').eq('id', tenantId).maybeSingle()
+      const resetAt =
+        tenantRow?.settings && typeof tenantRow.settings === 'object' && !Array.isArray(tenantRow.settings)
+          ? (tenantRow.settings as Record<string, unknown>).audit_reset_at
+          : null
+
       let q = supabase
         .from('audit_log')
         .select('id, table_name, record_id, action, old_data, new_data, actor_id, created_at')
         .eq('tenant_id', tenantId)
         .order('id', { ascending: false })
         .limit(100)
+      if (typeof resetAt === 'string' && resetAt.length > 0) q = q.gte('created_at', resetAt)
       if (table) q = q.eq('table_name', table)
       const { data, error } = await q
       if (error) throw error

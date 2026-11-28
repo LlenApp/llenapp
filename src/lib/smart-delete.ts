@@ -136,3 +136,11 @@ export async function smartVoidQualityCheck(tenantId: string, checkId: number): 
     .insert({ tenant_id: tenantId, check_id: checkId })
   if (ins.error && ins.error.code !== '23505') throw ins.error
 }
+
+export async function smartDeleteCancelledOrder(orderId: string): Promise<void> {
+  const del = await supabase.from('orders').delete().eq('id', orderId).select('id')
+  if (del.error) throw del.error
+  if (!del.data?.length) {
+    throw new Error('Solo se pueden eliminar pedidos cancelados que no tengan una venta cobrada.')
+  }
+}

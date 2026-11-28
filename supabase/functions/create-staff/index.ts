@@ -7,10 +7,18 @@
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 import { z } from 'npm:zod@4'
 
-const cors = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+const ALLOWED_ORIGIN_RE =
+  /^https:\/\/([a-z0-9-]+\.)?(llenapp\.pages\.dev|llenapp\.com)$|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i
+
+function corsHeaders(req: Request) {
+  const origin = req.headers.get('origin') ?? ''
+  const allow = ALLOWED_ORIGIN_RE.test(origin) ? origin : 'https://llenapp.pages.dev'
+  return {
+    'Access-Control-Allow-Origin': allow,
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    Vary: 'Origin',
+  }
 }
 
 const bodySchema = z
@@ -28,10 +36,10 @@ const bodySchema = z
   .refine((b) => b.role === 'seller' || !!b.email, { message: 'this role needs email and password' })
   .refine((b) => b.role !== 'station' || !b.pin, { message: 'a station has no PIN' })
 
-function json(status: number, body: unknown) {
+function json(req: Request, status: number, body: unknown) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { ...cors, 'Content-Type': 'application/json' },
+    headers: { ...corsHeaders(req), 'Content-Type': 'application/json' },
   })
 }
 
@@ -42,18 +50,18 @@ function randomSecret(bytes = 24) {
 }
 
 Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
-  if (req.method !== 'POST') return json(405, { error: 'Método no permitido' })
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders(req) })
+  if (req.method !== 'POST') return json(req, 405, { error: 'Método no permitido' })
 
   const authHeader = req.headers.get('Authorization')
-  if (!authHeader) return json(401, { error: 'Inicia sesión de nuevo' })
+  if (!authHeader) return json(req, 401, { error: 'Inicia sesión de nuevo' })
 
   const url = Deno.env.get('SUPABASE_URL')!
   const anonKey = Deno.env.get('SUPABASE_ANON_KEY')!
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
 
   const parsed = bodySchema.safeParse(await req.json().catch(() => null))
-  if (!parsed.success) return json(400, { error: 'Datos incompletos o inválidos' })
+  if (!parsed.success) return json(req, 400, { error: 'Datos incompletos o inválidos' })
   const body = parsed.data
 
   // Client acting AS the caller (RLS and SQL permission checks apply).
@@ -62,7 +70,7 @@ Deno.serve(async (req) => {
     auth: { persistSession: false },
   })
   const { data: caller, error: callerError } = await asCaller.auth.getUser()
-  if (callerError || !caller.user) return json(401, { error: 'Inicia sesión de nuevo' })
+  if (callerError || !caller.user) return json(req, 401, { error: 'Inicia sesión de nuevo' })
 
   // Early, friendly check (the SQL functions enforce it again).
   const { data: me } = await asCaller
@@ -73,10 +81,10 @@ Deno.serve(async (req) => {
     .eq('is_active', true)
     .maybeSingle()
   if (!me || !['owner', 'admin'].includes(me.role)) {
-    return json(403, { error: 'Solo el dueño o un administrador puede agregar personal' })
+    return json(req, 403, { error: 'Solo el dueño o un administrador puede agregar personal' })
   }
   if (body.role === 'owner' && me.role !== 'owner') {
-    return json(403, { error: 'Solo el dueño puede agregar otro dueño' })
+    return json(req, 403, { error: 'Solo el dueño puede agregar otro dueño' })
   }
 
   const admin = createClient(url, serviceKey, { auth: { persistSession: false } })
@@ -94,13 +102,13 @@ Deno.serve(async (req) => {
   })
   if (createError || !created.user) {
     const taken = createError?.message?.toLowerCase().includes('already')
-    return json(400, { error: taken ? 'Ese correo ya está registrado' : 'No se pudo crear el usuario' })
+    return json(req, 400, { error: taken ? 'Ese correo ya está registrado' : 'No se pudo crear el usuario' })
   }
   const userId = created.user.id
 
   const rollback = async (message: string) => {
     await admin.auth.admin.deleteUser(userId)
-    return json(400, { error: message })
+    return json(req, 400, { error: message })
   }
 
   const { error: memberError } = await asCaller.rpc('upsert_tenant_member', {
@@ -121,5 +129,5 @@ Deno.serve(async (req) => {
     if (pinError) return rollback(pinError.message)
   }
 
-  return json(200, { user_id: userId })
+  return json(req, 200, { user_id: userId })
 })
