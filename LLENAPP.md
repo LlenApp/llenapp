@@ -43,14 +43,14 @@
   - `hola@llenapp.com` — contacto general en landing y redes
 
 ### Supabase (Producción)
-- **Project ID**: `xoobhoqopxeeuikdvjco` (`https://xoobhoqopxeeuikdvjco.supabase.co`)
-- **Organización actual**: `AguaLivery` (ID: `xlbakboijhrmtqxddhcv`) — **pendiente** que el dueño la renombre a `LlenApp` e invite a `startupllenapp@gmail.com` como Owner.
+- **Project ID**: `xoobhoqopxeeuikdvjco` (`https://xoobhoqopxeeuikdvjco.supabase.co`), proyecto renombrado a **`LlenApp`**.
+- **Organización**: **`LlenApp`** (ID: `xlbakboijhrmtqxddhcv`, renombrada desde `AguaLivery`). `startupllenapp@gmail.com` ya fue invitado como **Owner** (solo falta aceptar el correo de invitación).
 - **Estado de datos**: **Base de datos limpia (`0` empresas)**. El piloto `Agualivery` fue eliminado intencionalmente (`control_delete_tenant`). **NO recrear datos demo** salvo petición explícita.
 
 ### GitHub y Respaldos en Google Drive
 - **Repositorio local**: `C:\Users\DELL Latitude 7420\Desktop\agua\agua` (rama `main`)
-- **Remote actual**: `https://github.com/IamDalesso/agua-erp.git` — **pendiente** que el dueño transfiera el repo a `startupllenapp@gmail.com` (y renombre a `llenapp` si desea).
-- **Workflows**: `.github/workflows/ci.yml`, `bcv-rate.yml`, `backup.yml` (respaldo diario 3:00 a.m. VE cifrado con GPG AES256 y subido vía `rclone` a `gdrive:respaldos-erp/`). **Pendiente** re-vincular `RCLONE_CONFIG` al Drive de `startupllenapp@gmail.com` tras transferir el repo.
+- **Remote actual**: `https://github.com/IamDalesso/llenapp.git` (renombrado desde `agua-erp`). **Pendiente opcional**: transferir ownership a una cuenta/org de `startupllenapp@gmail.com` si se crea.
+- **Workflows**: `.github/workflows/ci.yml`, `bcv-rate.yml`, `backup.yml` (respaldo diario 3:00 a.m. VE cifrado con GPG AES256 y subido vía `rclone` a `gdrive:respaldos-erp/`). **Pendiente**: re-vincular `RCLONE_CONFIG` al Drive de `startupllenapp@gmail.com`.
 
 ---
 
@@ -129,8 +129,12 @@
   - Instalador Windows y Control actualizados a `https://llenapp.com`.
   - Zoho Mail Free Forever configurado y verificado (`MX`, `SPF`, `DKIM`, `DMARC`) con `alessandro@llenapp.com` + 5 alias (`admin@`, `ayuda@`, `ventas@`, `pagos@`, `hola@`).
 
+- **Identidad y cuentas limpiadas**:
+  - Repo GitHub renombrado de `agua-erp` a `https://github.com/IamDalesso/llenapp.git` y sincronizado (`git push`).
+  - Organización Supabase renombrada de `AguaLivery` a **`LlenApp`**, proyecto renombrado de `AGUALIVERY ERP` a **`LlenApp`**, y `startupllenapp@gmail.com` invitado como **Owner**.
+
 ### Pendientes Inmediatos (próxima sesión)
-1. **Supabase**: Que el dueño renombre la org `AguaLivery` → `LlenApp` e invite a `startupllenapp@gmail.com` como Owner.
-2. **GitHub**: Que el dueño transfiera `IamDalesso/agua-erp` a `startupllenapp@gmail.com` → luego el agente actualiza `git remote origin` local y hace `git push`.
+1. **Supabase**: Aceptar el correo de invitación como **Owner** en la bandeja de `startupllenapp@gmail.com` (y opcionalmente remover el correo personal después).
+2. **GitHub (opcional)**: Si creas cuenta/org de GitHub con `startupllenapp@gmail.com`, transferir `IamDalesso/llenapp` y actualizar `git remote origin`.
 3. **Respaldos en Google Drive**: Generar `rclone.conf` autenticado con el Google Drive de `startupllenapp@gmail.com`, guardarlo en el secreto `RCLONE_CONFIG` de GitHub Actions y ejecutar una prueba manual de `backup.yml`.
 4. **Opcional**: Dar de alta la primera planta cliente real desde `https://control.llenapp.com`.
