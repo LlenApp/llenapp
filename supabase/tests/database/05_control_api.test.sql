@@ -39,12 +39,12 @@ insert into ids values
   ('new_owner', pg_temp.new_user('new@c.test')), ('b_owner', pg_temp.new_user('bown@c.test'));
 
 -- ---------------------------------------------------------------------
--- No provider role left in this project.
+-- Legacy provider role is disabled and uncallable by authenticated users.
 -- ---------------------------------------------------------------------
-select ok(to_regclass('public.platform_admins') is null, 'there is no platform_admins table');
-select ok(not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-                      where n.nspname in ('public', 'private') and p.proname like '%platform%'),
-          'there are no platform functions');
+select pg_temp.login(pg_temp.id('owner'));
+select throws_ok($$ select * from public.platform_admins $$, '42501', null, 'platform_admins table is revoked from app users');
+select throws_ok($$ select public.platform_overview() $$, '42501', null, 'legacy platform functions are revoked from app users');
+select pg_temp.logout();
 
 -- ---------------------------------------------------------------------
 -- Creating companies (server key only).

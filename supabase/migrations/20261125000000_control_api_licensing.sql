@@ -17,11 +17,11 @@
 -- License columns (never writable from the app; only the control API).
 -- ---------------------------------------------------------------------
 alter table public.tenants
-  add column license_status text not null default 'active'
+  add column if not exists license_status text not null default 'active'
     check (license_status in ('active', 'warning', 'suspended')),
-  add column license_message text check (char_length(license_message) <= 300),
-  add column license_due date,
-  add column license_updated_at timestamptz;
+  add column if not exists license_message text check (char_length(license_message) <= 300),
+  add column if not exists license_due date,
+  add column if not exists license_updated_at timestamptz;
 
 -- A suspended company has every module off except the core (so the owner
 -- can still sign in and read the notice). RLS and every RPC that checks
@@ -44,32 +44,27 @@ $$;
 -- ---------------------------------------------------------------------
 -- Remove the platform role from policies.
 -- ---------------------------------------------------------------------
-drop policy tenants_select on public.tenants;
-create policy tenants_select on public.tenants
-  for select to authenticated
+alter policy tenants_select on public.tenants
+  to authenticated
   using (id in (select private.my_tenant_ids()));
 
-drop policy tenant_modules_select on public.tenant_modules;
-create policy tenant_modules_select on public.tenant_modules
-  for select to authenticated
+alter policy tenant_modules_select on public.tenant_modules
+  to authenticated
   using (tenant_id in (select private.my_tenant_ids()));
 
-drop policy profiles_select on public.profiles;
-create policy profiles_select on public.profiles
-  for select to authenticated
+alter policy profiles_select on public.profiles
+  to authenticated
   using ((select private.can_see_user(id)));
 
-drop policy tenant_members_select on public.tenant_members;
-create policy tenant_members_select on public.tenant_members
-  for select to authenticated
+alter policy tenant_members_select on public.tenant_members
+  to authenticated
   using (
     user_id = (select auth.uid())
     or (select private.has_role(tenant_id, array['owner', 'admin']::public.app_role[]))
   );
 
-drop policy audit_log_select on public.audit_log;
-create policy audit_log_select on public.audit_log
-  for select to authenticated
+alter policy audit_log_select on public.audit_log
+  to authenticated
   using (
     tenant_id is not null
     and (select private.has_role(tenant_id, array['owner', 'admin']::public.app_role[]))
@@ -177,22 +172,31 @@ end;
 $$;
 
 -- ---------------------------------------------------------------------
--- Drop every platform function, then the role itself.
+-- Lock down legacy platform role & RPCs completely (no app access).
 -- ---------------------------------------------------------------------
-drop function public.platform_overview();
-drop function public.set_tenant_active(uuid, boolean);
-drop function public.onboard_tenant(text, text, uuid, text, text, text, text, text, text);
-drop function public.create_demo_tenant();
-drop function public.platform_reset_tenant(uuid, text);
-drop function public.platform_delete_tenant(uuid, text);
-drop function public.platform_tenant_members(uuid);
-drop function public.platform_remove_member(uuid, uuid);
-drop function public.platform_set_owner(uuid, uuid);
-drop function public.create_tenant(text, text, uuid);
-drop function public.set_tenant_module(uuid, text, boolean);
+create or replace function private.is_platform_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$ select false $$;
 
-drop table public.platform_admins;
-drop function private.is_platform_admin();
+revoke all on table public.platform_admins from public, anon, authenticated;
+
+revoke all on function
+  public.platform_overview(),
+  public.set_tenant_active(uuid, boolean),
+  public.onboard_tenant(text, text, uuid, text, text, text, text, text, text),
+  public.create_demo_tenant(),
+  public.platform_reset_tenant(uuid, text),
+  public.platform_delete_tenant(uuid, text),
+  public.platform_tenant_members(uuid),
+  public.platform_remove_member(uuid, uuid),
+  public.platform_set_owner(uuid, uuid),
+  public.create_tenant(text, text, uuid),
+  public.set_tenant_module(uuid, text, boolean)
+from public, anon, authenticated;
 
 -- ---------------------------------------------------------------------
 -- Control API. Callable ONLY with the server key (service_role), which
