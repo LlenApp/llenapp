@@ -34,3 +34,6 @@ dist-ssr
 # Supabase local
 supabase/.branches
 supabase/.temp
+
+# Local personal notes preserved from old Desktop/llenapp folder
+notas-anteriores/

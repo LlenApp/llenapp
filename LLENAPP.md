@@ -48,7 +48,7 @@
 - **Estado de datos**: **Base de datos limpia (`0` empresas)**. El piloto `Agualivery` fue eliminado intencionalmente (`control_delete_tenant`). **NO recrear datos demo** salvo petición explícita.
 
 ### GitHub y Respaldos en Google Drive
-- **Repositorio local**: `C:\Users\DELL Latitude 7420\Desktop\agua\agua` (rama `main`)
+- **Repositorio local**: `C:\Users\DELL Latitude 7420\Desktop\LlenApp` (rama `main`; notas personales anteriores guardadas localmente en `notas-anteriores/`, ignorado en git)
 - **Remote actual**: `https://github.com/LlenApp/llenapp.git` — **100 % transferido a la cuenta `LlenApp` (`startupllenapp@gmail.com`) y sincronizado** (todos los commits subidos).
 - **Workflows**: `.github/workflows/ci.yml`, `bcv-rate.yml`, `backup.yml` (respaldo diario 3:00 a.m. VE cifrado con GPG AES256 y subido vía `rclone` a `gdrive:respaldos-erp/`). **Pendiente**: re-vincular `RCLONE_CONFIG` al Drive de `startupllenapp@gmail.com`.
 

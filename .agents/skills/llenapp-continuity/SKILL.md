@@ -9,7 +9,7 @@ description: >-
 # Skill: Continuidad Automática de LlenApp (`LLENAPP.md`)
 
 ## Propósito
-Asegurar que `LLENAPP.md` en la raíz del repositorio (`C:\Users\DELL Latitude 7420\Desktop\agua\agua\LLENAPP.md`) sea siempre la **fuente de verdad viva y actualizada** para cualquier agente de IA, cualquier cuenta de Google Pro / Antigravity y sesiones externas (como Claude Sonnet para documentación legal o comercial).
+Asegurar que `LLENAPP.md` en la raíz del repositorio (`C:\Users\DELL Latitude 7420\Desktop\LlenApp\LLENAPP.md`) sea siempre la **fuente de verdad viva y actualizada** para cualquier agente de IA, cualquier cuenta de Google Pro / Antigravity y sesiones externas (como Claude Sonnet para documentación legal o comercial).
 
 ## Procedimiento Obligatorio en Cada Petición con Cambios
 
