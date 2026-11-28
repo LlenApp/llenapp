@@ -15,9 +15,10 @@ Sistema web multiempresa (multi-tenant) y modular para plantas purificadoras / e
 - **Supabase (producción)**: proyecto `xoobhoqopxeeuikdvjco` (`https://xoobhoqopxeeuikdvjco.supabase.co`).
   - **Base de datos limpia**: `Agualivery` (demo) fue eliminado intencionalmente (`tenants = 0`). **NO crear datos demo** salvo que el usuario lo pida explícitamente.
 - **Cloudflare**:
-  - Cuenta corporativa nueva del dueño: **`startupllenapp@gmail.com`** — dueña del dominio **`llenapp.com`** (comprado en Cloudflare Registrar).
-  - Cuenta personal anterior (`adrianguzmangemini@gmail.com`, ID `7201990d94a2c92a7e63df540892dad7`) alojaba los deploys temporales `llenapp.pages.dev` y `llenapp-control.pages.dev`.
-  - **Objetivo activo**: centralizar Pages (`llenapp` y `llenapp-control`) y DNS (`llenapp.com`, `www.llenapp.com`, `control.llenapp.com`) en la cuenta **`startupllenapp@gmail.com`**.
+  - Cuenta corporativa nueva del dueño: **`startupllenapp@gmail.com`** (Account ID: `43e9c3f40066f291a99330a010fad73c`, Zone ID de `llenapp.com`: `8b6b2433948d8547cc7323e357eab99d`).
+  - Proyectos Cloudflare Pages activos en `startupllenapp@gmail.com`:
+    - `llenapp` (`llenapp-8xl.pages.dev`) → dominios `llenapp.com` y `www.llenapp.com`
+    - `llenapp-control` (`llenapp-control-d2p.pages.dev`) → dominio `control.llenapp.com`
 
 ## 3. Manual de Marca v1.0 ("Tinta, marfil y un solo azul") — NO ROMPER
 - **Paleta única**:
@@ -48,9 +49,9 @@ Sistema web multiempresa (multi-tenant) y modular para plantas purificadoras / e
    - `control` (v3), `report-payment` (v3 — con parseo decimal seguro `1.50` != `150`), `create-staff` (v4), `sync-bcv` (v2): todas tienen CORS estricto que ya incluye `llenapp.com`, `www.llenapp.com`, `control.llenapp.com` y `*.llenapp.pages.dev`.
    - `onboard-tenant` (v2) y `add-owner` (v2): neutralizadas a `410 Gone`.
 6. **Cabeceras de seguridad (`public/_headers`) y SPA**:
-   - Incluye HSTS y CSP estricta con los 2 hashes SHA-256 exactos de los scripts inline de tema oscuro en `index.html`:
-     `'sha256-WUQ8NgFaFPC9y0NaUaL1Y8dr6ebDz7TMBbdx1lhz1Bw='` y `'sha256-JlvsLMiWyYsRfNCCHmXJl5VjR/HfBW8G/w8jbnkDA+U='`.
-   - Si editas los scripts inline de `index.html`, DEBES recalcular esos hashes SHA-256 en `public/_headers`.
+   - Incluye HSTS y CSP estricta con los 3 hashes SHA-256 exactos de los scripts inline de tema oscuro (`index.html` y `control/index.html`):
+     `'sha256-WUQ8NgFaFPC9y0NaUaL1Y8dr6ebDz7TMBbdx1lhz1Bw='`, `'sha256-JlvsLMiWyYsRfNCCHmXJl5VjR/HfBW8G/w8jbnkDA+U='`, y `'sha256-A8mEKhS++6moPbglMF7dcqaqsOzgj72q4cG5Ek0mrPw='`, más `https://static.cloudflareinsights.com` para Web Analytics.
+   - Si editas los scripts inline de `index.html` o `control/index.html`, DEBES recalcular esos hashes SHA-256 en `public/_headers`.
    - **NO crear `_redirects`** para Cloudflare Pages: `public/assets/404.html` maneja el enrutamiento SPA nativo.
    - Al subir por Direct Upload API a Cloudflare Pages, adjuntar siempre `_headers` en el FormData del deployment.
 
@@ -63,9 +64,10 @@ Sistema web multiempresa (multi-tenant) y modular para plantas purificadoras / e
 - Usar `npm.cmd` (no `npm`).
 
 ## 6. Estado Actual y Próximos Pasos Exactos
-- **Último commit en `main`**: `458171c` (limpio, `dist/` y `dist-control/` compilados y apuntando a `https://llenapp.com`).
-- **Pendiente inmediato**:
-  1. Conectar el plugin de Cloudflare con la cuenta **`startupllenapp@gmail.com`** (donde está `llenapp.com`).
-  2. Crear los 2 proyectos de Cloudflare Pages en `startupllenapp@gmail.com`, subir `dist/` y `dist-control/` (con `_headers`), enlazar los dominios personalizados `llenapp.com`, `www.llenapp.com` y `control.llenapp.com` + registros DNS CNAME proxied.
-  3. Verificar en vivo con navegador que `https://llenapp.com` y `https://control.llenapp.com` carguen con HTTPS y 0 errores de consola/CSP.
-  4. **Siguiente tarea opcional del usuario**: configurar correo corporativo (`ayuda@llenapp.com` / `admin@llenapp.com`) en **Zoho Mail Free Forever** agregando sus registros TXT/MX/SPF/DKIM en el DNS de Cloudflare de `llenapp.com`.
+- **En producción con HTTPS activo (en `startupllenapp@gmail.com`)**:
+  - `https://llenapp.com` y `https://www.llenapp.com` (Cloudflare Pages `llenapp`)
+  - `https://control.llenapp.com` (Cloudflare Pages `llenapp-control`)
+  - Base de datos Supabase (`xoobhoqopxeeuikdvjco`) limpia (`0` empresas demo) y endurecida con RLS + 25 índices + Edge Functions CORS estricto.
+- **Próximo paso opcional del usuario**:
+  - Configurar correo corporativo (`ayuda@llenapp.com` / `admin@llenapp.com`) en **Zoho Mail Free Forever** agregando sus registros TXT/MX/SPF/DKIM en el DNS de Cloudflare de `llenapp.com` (Zone ID `8b6b2433948d8547cc7323e357eab99d`).
+  - Opcional: dar de alta la primera planta real desde `https://control.llenapp.com`.
