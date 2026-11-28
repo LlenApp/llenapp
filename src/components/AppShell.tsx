@@ -1,4 +1,4 @@
-import { Suspense, useState, type ReactNode } from 'react'
+import { Suspense, useEffect, useState, type ReactNode } from 'react'
 import { Link, NavLink, Outlet } from 'react-router'
 import type { LucideIcon } from 'lucide-react'
 import { AlertTriangle, ChevronRight, ExternalLink, KeyRound, LogOut, Menu, ShoppingCart, Truck } from 'lucide-react'
@@ -43,6 +43,10 @@ export function AppShell({ nav, title }: { nav: NavItem[]; title?: string }) {
   const companyName = title ?? membership?.tenant_name
   const roleLabel = membership ? ROLE_LABELS[membership.role] : 'Equipo'
   const [changingPassword, setChangingPassword] = useState(false)
+
+  useEffect(() => {
+    document.title = companyName ? `${companyName} · Panel | LlenApp` : 'Panel · LlenApp'
+  }, [companyName])
 
   const hasPos = hasModule('pos')
   const hasDelivery = hasModule('delivery')

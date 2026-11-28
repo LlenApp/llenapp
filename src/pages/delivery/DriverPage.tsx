@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, Navigate } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { LayoutDashboard, LogOut, MapPin, MessageCircle, Phone, ShoppingCart, Truck } from 'lucide-react'
@@ -56,6 +56,10 @@ function DriverOrders({ tenantId, registerId, shift }: { tenantId: string; regis
   const [delivering, setDelivering] = useState<DriverOrder | null>(null)
   const [closing, setClosing] = useState(false)
   const today = todayInCaracas()
+
+  useEffect(() => {
+    document.title = membership?.tenant_name ? `${membership.tenant_name} · Reparto | LlenApp` : 'Reparto · LlenApp'
+  }, [membership?.tenant_name])
 
   const orders = useQuery({
     queryKey: ['my-orders', tenantId, user?.user_id],
@@ -129,41 +133,72 @@ function DriverOrders({ tenantId, registerId, shift }: { tenantId: string; regis
         {orders.isPending && <Skeleton className="h-40" />}
         <ErrorText>{orders.isError ? toSpanishError(orders.error) : dispatch.isError ? toSpanishError(dispatch.error) : null}</ErrorText>
 
-        {pending.map((o) => (
-          <article key={o.id} className="rounded-lg border bg-card p-4">
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <p className="font-medium">{o.contact_name}</p>
-                <p className="text-xs text-muted-foreground">
-                  #{String(o.number).padStart(4, '0')} · {o.slot?.name ?? ''}{o.delivery_date < today ? ' · atrasado' : ''}
+        {pending.map((o) => {
+          const payState = paymentStatusOf(o.status, o.order_payment_reports)
+          return (
+            <article key={o.id} className="rounded-2xl border bg-card p-4">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="truncate font-display text-base font-extrabold">{o.contact_name}</p>
+                  <p className="mt-0.5 font-mono text-xs text-muted-foreground">
+                    #{String(o.number).padStart(4, '0')}
+                    {o.slot?.name ? ` · ${o.slot.name}` : ''}
+                    {o.delivery_date < today ? ' · atrasado' : ''}
+                  </p>
+                </div>
+                <div className="text-right">
+                  <p className="font-display text-lg font-extrabold tabular-nums">{formatUsd(o.total_usd)}</p>
+                  {rate.data && (
+                    <p className="font-mono text-xs text-muted-foreground tabular-nums">
+                      {formatVes(round2(o.total_usd * rate.data.rate_ves))}
+                    </p>
+                  )}
+                </div>
+              </div>
+              <p className="mt-3 flex gap-1.5 rounded-xl bg-secondary/50 px-3 py-2 text-sm">
+                <MapPin className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+                <span>
+                  {o.address}
+                  {o.zone ? ` · ${o.zone.name}` : ''}
+                </span>
+              </p>
+              <p className="mt-2.5 text-sm font-medium">
+                {o.order_items.map((i) => `${formatQty(i.qty)}× ${i.product_name}`).join(', ')}
+              </p>
+              {payState === 'paid' ? (
+                <p className="mt-1.5 inline-flex rounded-full bg-primary/15 px-2.5 py-0.5 text-xs font-semibold text-primary">
+                  Ya pagó · solo entregar
                 </p>
+              ) : payState === 'reported' ? (
+                <p className="mt-1.5 inline-flex rounded-full bg-warning-muted px-2.5 py-0.5 text-xs font-semibold text-warning">
+                  Envió comprobante · en revisión
+                </p>
+              ) : o.payment_hint ? (
+                <p className="mt-1.5 text-xs text-muted-foreground">Dijo que paga con {PAYMENT_LABELS[o.payment_hint]}</p>
+              ) : null}
+              {o.notes && <p className="mt-1.5 text-xs text-muted-foreground">Nota: {o.notes}</p>}
+              <div className="mt-4 grid grid-cols-[auto_auto_1fr] gap-2">
+                <Button variant="outline" className="h-11 px-3.5" asChild>
+                  <a href={`tel:+${o.phone}`} aria-label={`Llamar a ${formatPhone(o.phone)}`}>
+                    <Phone className="size-4" aria-hidden />
+                  </a>
+                </Button>
+                <Button variant="outline" className="h-11 px-3.5" onClick={() => whatsapp(o)} aria-label="Escribir por WhatsApp">
+                  <MessageCircle className="size-4" aria-hidden />
+                </Button>
+                {o.status === 'confirmed' ? (
+                  <Button className="h-11 font-bold" onClick={() => dispatch.mutate(o.id)} disabled={dispatch.isPending}>
+                    <Truck className="size-4" aria-hidden /> Salir a entregar
+                  </Button>
+                ) : (
+                  <Button className="h-11 font-bold" onClick={() => setDelivering(o)}>
+                    Entregar y cobrar
+                  </Button>
+                )}
               </div>
-              <div className="text-right">
-                <p className="font-semibold">{formatUsd(o.total_usd)}</p>
-                {rate.data && <p className="text-xs text-muted-foreground">{formatVes(round2(o.total_usd * rate.data.rate_ves))}</p>}
-              </div>
-            </div>
-            <p className="mt-2 flex gap-1.5 text-sm"><MapPin className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />{o.address}{o.zone ? ` · ${o.zone.name}` : ''}</p>
-            <p className="mt-1 text-sm">{o.order_items.map((i) => `${formatQty(i.qty)} ${i.product_name}`).join(', ')}</p>
-            {paymentStatusOf(o.status, o.order_payment_reports) === 'paid' ? (
-              <p className="mt-1 text-xs font-medium text-primary">Ya pagó: solo entregar</p>
-            ) : paymentStatusOf(o.status, o.order_payment_reports) === 'reported' ? (
-              <p className="mt-1 text-xs text-warning">Envió comprobante; el dueño lo está revisando</p>
-            ) : o.payment_hint ? (
-              <p className="mt-1 text-xs text-muted-foreground">Dijo que paga con {PAYMENT_LABELS[o.payment_hint]}</p>
-            ) : null}
-            {o.notes && <p className="mt-1 text-xs">Nota: {o.notes}</p>}
-            <div className="mt-3 grid grid-cols-3 gap-2">
-              <Button variant="outline" asChild><a href={`tel:+${o.phone}`} aria-label={`Llamar a ${formatPhone(o.phone)}`}><Phone aria-hidden /></a></Button>
-              <Button variant="outline" onClick={() => whatsapp(o)} aria-label="Escribir por WhatsApp"><MessageCircle aria-hidden /></Button>
-              {o.status === 'confirmed' ? (
-                <Button onClick={() => dispatch.mutate(o.id)} disabled={dispatch.isPending}><Truck aria-hidden /> Salir</Button>
-              ) : (
-                <Button onClick={() => setDelivering(o)}>Entregar</Button>
-              )}
-            </div>
-          </article>
-        ))}
+            </article>
+          )
+        })}
 
         {done.length > 0 && (
           <section className="pt-4">
