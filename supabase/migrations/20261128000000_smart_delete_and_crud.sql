@@ -235,11 +235,11 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_c record;
+  v_c public.customers;
   v_phone text := private.normalize_phone(p_phone);
 begin
   select * into v_c from public.customers where id = p_customer_id for update;
-  if v_c.id is null then
+  if not found then
     raise exception 'El cliente no existe' using errcode = 'no_data_found';
   end if;
   if not private.has_role(v_c.tenant_id, array['owner', 'admin']::public.app_role[])
@@ -282,11 +282,11 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_c record;
+  v_c public.customers;
   v_used boolean;
 begin
   select * into v_c from public.customers where id = p_customer_id for update;
-  if v_c.id is null then
+  if not found then
     raise exception 'El cliente no existe' using errcode = 'no_data_found';
   end if;
   if not private.has_role(v_c.tenant_id, array['owner', 'admin']::public.app_role[])
@@ -452,10 +452,10 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_check record;
+  v_check public.quality_checks;
 begin
   select * into v_check from public.quality_checks where id = p_check_id for update;
-  if v_check.id is null then
+  if not found then
     raise exception 'El control no existe' using errcode = 'no_data_found';
   end if;
   if not private.has_role(v_check.tenant_id, array['owner', 'admin']::public.app_role[])
