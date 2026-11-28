@@ -49,7 +49,7 @@
 
 ### GitHub y Respaldos en Google Drive
 - **Repositorio local**: `C:\Users\DELL Latitude 7420\Desktop\agua\agua` (rama `main`)
-- **Remote actual**: `https://github.com/LlenApp/llenapp.git` (transferencia iniciada desde `IamDalesso/llenapp` hacia la cuenta `LlenApp` de `startupllenapp@gmail.com`; pendiente aceptar correo de transferencia y agregar a `IamDalesso` como Collaborator).
+- **Remote actual**: `https://github.com/LlenApp/llenapp.git` — **100 % transferido a la cuenta `LlenApp` (`startupllenapp@gmail.com`) y sincronizado** (todos los commits subidos).
 - **Workflows**: `.github/workflows/ci.yml`, `bcv-rate.yml`, `backup.yml` (respaldo diario 3:00 a.m. VE cifrado con GPG AES256 y subido vía `rclone` a `gdrive:respaldos-erp/`). **Pendiente**: re-vincular `RCLONE_CONFIG` al Drive de `startupllenapp@gmail.com`.
 
 ---
@@ -134,6 +134,5 @@
   - Organización Supabase renombrada de `AguaLivery` a **`LlenApp`**, proyecto renombrado de `AGUALIVERY ERP` a **`LlenApp`**, y `startupllenapp@gmail.com` invitado como **Owner**.
 
 ### Pendientes Inmediatos (próxima sesión)
-1. **GitHub**: Aceptar el correo de transferencia de `IamDalesso/llenapp` → `LlenApp/llenapp` en `startupllenapp@gmail.com`, agregar a `IamDalesso` como Collaborator en `LlenApp/llenapp` (`Settings → Collaborators`), y correr `git push origin main` en PowerShell.
-2. **Respaldos en Google Drive**: Generar `rclone.conf` autenticado con el Google Drive de `startupllenapp@gmail.com`, guardarlo en el secreto `RCLONE_CONFIG` de GitHub Actions y ejecutar una prueba manual de `backup.yml`.
-3. **Opcional**: Dar de alta la primera planta cliente real desde `https://control.llenapp.com`.
+1. **Respaldos en Google Drive**: Instalar `rclone` (`winget install Rclone.Rclone`), correr `rclone config` vinculando `gdrive` con `startupllenapp@gmail.com`, pegar el contenido de `rclone.conf` en el secreto `RCLONE_CONFIG` de `github.com/LlenApp/llenapp` (`Settings → Secrets and variables → Actions`), y correr una prueba manual de `backup.yml`.
+2. **Opcional**: Dar de alta la primera planta cliente real desde `https://control.llenapp.com`.
