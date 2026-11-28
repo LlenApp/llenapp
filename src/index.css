@@ -214,6 +214,10 @@
   table {
     font-variant-numeric: tabular-nums;
   }
+  select option {
+    background-color: var(--color-card);
+    color: var(--color-foreground);
+  }
   :focus-visible {
     outline: 3px solid var(--color-focus);
     outline-offset: 2px;

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { ChevronDown } from 'lucide-react'
 import { Label } from '@/components/ui/label'
 import { cn } from '@/lib/utils'
 
@@ -8,6 +9,7 @@ export function Field({
   label,
   error,
   hint,
+  meta,
   children,
   className,
 }: {
@@ -15,15 +17,19 @@ export function Field({
   label: string
   error?: string
   hint?: string
+  meta?: ReactNode
   children: ReactNode
   className?: string
 }) {
   return (
     <div className={cn('space-y-1.5', className)}>
-      <Label htmlFor={id}>{label}</Label>
+      <div className="flex items-center justify-between gap-2">
+        <Label htmlFor={id}>{label}</Label>
+        {meta}
+      </div>
       {children}
       {error ? (
-        <p id={`${id}-error`} className="text-xs font-medium text-destructive">
+        <p id={`${id}-error`} role="alert" className="text-xs font-medium text-destructive">
           {error}
         </p>
       ) : hint ? (
@@ -33,16 +39,28 @@ export function Field({
   )
 }
 
-/** Native select with the same look as <Input>. */
-export function Select({ className, ...props }: React.ComponentProps<'select'>) {
+/** Native select with vertically centered text, custom chevron, and exact <Input> height/focus. */
+export function Select({ className, value, ...props }: React.ComponentProps<'select'>) {
+  const isPlaceholder = value === ''
   return (
-    <select
-      className={cn(
-        'h-11 w-full rounded-md border border-border bg-secondary px-3 text-[15px] font-medium outline-none focus-visible:border-primary focus-visible:bg-card focus-visible:shadow-[inset_0_0_0_1px_var(--color-primary)] focus-visible:outline-none disabled:opacity-50',
-        className,
-      )}
-      {...props}
-    />
+    <div className="relative flex w-full items-center">
+      <select
+        value={value}
+        className={cn(
+          'h-11 w-full cursor-pointer appearance-none rounded-md border border-border bg-secondary py-0 pr-9 pl-3.5 text-[15px] leading-normal font-medium text-foreground transition-[color,box-shadow,background-color] outline-none',
+          'focus-visible:border-primary focus-visible:bg-card focus-visible:shadow-[inset_0_0_0_1px_var(--color-primary)] focus-visible:outline-none',
+          'aria-invalid:border-destructive aria-invalid:shadow-[inset_0_0_0_1px_var(--color-destructive)]',
+          'disabled:cursor-not-allowed disabled:opacity-50',
+          isPlaceholder && 'font-normal text-muted-foreground',
+          className,
+        )}
+        {...props}
+      />
+      <ChevronDown
+        className="pointer-events-none absolute right-3 size-4 shrink-0 text-muted-foreground"
+        aria-hidden
+      />
+    </div>
   )
 }
 

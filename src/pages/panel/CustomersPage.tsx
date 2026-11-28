@@ -20,6 +20,7 @@ import { useDueReminders } from '@/lib/queries'
 import { smartDeleteCustomer } from '@/lib/smart-delete'
 import { supabase } from '@/lib/supabase'
 import { toSpanishError } from '@/lib/errors'
+import { personNameSchema, sanitizePersonName, sanitizeVePhone, vePhoneSchema } from '@/lib/validation'
 import { cn } from '@/lib/utils'
 import { useZonesSlots } from './StaffOrderDialog'
 
@@ -540,8 +541,10 @@ function AddCustomerDialog({ tenantId, onClose }: { tenantId: string; onClose: (
 
   function onSubmit(e: FormEvent) {
     e.preventDefault()
-    if (f.name.trim().length < 2) return setError('Escribe el nombre.')
-    if (!/^(0?4\d{9}|58\d{10})$/.test(f.phone.replace(/\D/g, ''))) return setError('Escribe un celular válido, por ejemplo 0412 123 4567.')
+    const nameCheck = personNameSchema.safeParse(f.name)
+    if (!nameCheck.success) return setError(nameCheck.error.issues[0]?.message ?? 'Nombre inválido.')
+    const phoneCheck = vePhoneSchema.safeParse(f.phone)
+    if (!phoneCheck.success) return setError(phoneCheck.error.issues[0]?.message ?? 'Celular inválido.')
     setError(null)
     save.mutate()
   }
@@ -555,8 +558,8 @@ function AddCustomerDialog({ tenantId, onClose }: { tenantId: string; onClose: (
         </DialogHeader>
         <form onSubmit={onSubmit} noValidate className="space-y-3">
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field id="nc-name" label="Nombre"><Input id="nc-name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} maxLength={80} autoFocus /></Field>
-            <Field id="nc-phone" label="Celular"><Input id="nc-phone" inputMode="tel" className="tabular-nums" placeholder="0412 123 4567" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} maxLength={20} /></Field>
+            <Field id="nc-name" label="Nombre"><Input id="nc-name" value={f.name} onChange={(e) => setF({ ...f, name: sanitizePersonName(e.target.value) })} maxLength={80} autoFocus /></Field>
+            <Field id="nc-phone" label="Celular"><Input id="nc-phone" type="tel" inputMode="numeric" className="font-mono tabular-nums" placeholder="04121234567" value={f.phone} onChange={(e) => setF({ ...f, phone: sanitizeVePhone(e.target.value) })} maxLength={11} /></Field>
           </div>
           <Field id="nc-address" label="Dirección"><Input id="nc-address" value={f.address} onChange={(e) => setF({ ...f, address: e.target.value })} maxLength={200} /></Field>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -593,8 +596,8 @@ function EditCustomerDialog({
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const [f, setF] = useState({
-    name: customer.name,
-    phone: formatPhone(customer.phone),
+    name: sanitizePersonName(customer.name),
+    phone: sanitizeVePhone(customer.phone),
     address: customer.address ?? '',
     zone: customer.zone_id ?? '',
     notes: customer.notes ?? '',
@@ -639,8 +642,10 @@ function EditCustomerDialog({
 
   function onSubmit(e: FormEvent) {
     e.preventDefault()
-    if (f.name.trim().length < 2) return setError('Escribe el nombre.')
-    if (!/^(0?4\d{9}|58\d{10})$/.test(f.phone.replace(/\D/g, ''))) return setError('Escribe un celular válido, por ejemplo 0412 123 4567.')
+    const nameCheck = personNameSchema.safeParse(f.name)
+    if (!nameCheck.success) return setError(nameCheck.error.issues[0]?.message ?? 'Nombre inválido.')
+    const phoneCheck = vePhoneSchema.safeParse(f.phone)
+    if (!phoneCheck.success) return setError(phoneCheck.error.issues[0]?.message ?? 'Celular inválido.')
     if (f.days && !(Number(f.days) >= 1 && Number(f.days) <= 90)) return setError('Los días para recordar van de 1 a 90.')
     const b = Number(f.bottles || 0)
     if (!Number.isInteger(b) || b < 0 || b > 500) return setError('Los botellones van de 0 a 500.')
@@ -657,8 +662,8 @@ function EditCustomerDialog({
         </DialogHeader>
         <form onSubmit={onSubmit} noValidate className="space-y-3">
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field id="cu-name" label="Nombre"><Input id="cu-name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
-            <Field id="cu-phone" label="Celular"><Input id="cu-phone" inputMode="tel" className="tabular-nums" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></Field>
+            <Field id="cu-name" label="Nombre"><Input id="cu-name" maxLength={80} value={f.name} onChange={(e) => setF({ ...f, name: sanitizePersonName(e.target.value) })} /></Field>
+            <Field id="cu-phone" label="Celular"><Input id="cu-phone" type="tel" inputMode="numeric" maxLength={11} className="font-mono tabular-nums" value={f.phone} onChange={(e) => setF({ ...f, phone: sanitizeVePhone(e.target.value) })} /></Field>
           </div>
           <Field id="cu-address" label="Dirección"><Input id="cu-address" value={f.address} onChange={(e) => setF({ ...f, address: e.target.value })} /></Field>
           <div className="grid grid-cols-2 gap-3">

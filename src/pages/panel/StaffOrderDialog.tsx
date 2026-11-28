@@ -10,6 +10,7 @@ import { formatUsd, PAYMENT_LABELS, round2, todayInCaracas } from '@/lib/format'
 import { useProducts } from '@/lib/queries'
 import { supabase } from '@/lib/supabase'
 import { toSpanishError } from '@/lib/errors'
+import { personNameSchema, sanitizePersonName, sanitizeVePhone, vePhoneSchema } from '@/lib/validation'
 
 export function useZonesSlots(tenantId: string) {
   return useQuery({
@@ -27,8 +28,8 @@ export function useZonesSlots(tenantId: string) {
 }
 
 const schema = z.object({
-  phone: z.string().transform((v) => v.replace(/\D/g, '')).pipe(z.string().min(10, 'Escribe el celular del cliente')),
-  name: z.string().trim().min(2, 'Escribe el nombre'),
+  phone: vePhoneSchema,
+  name: personNameSchema,
   address: z.string().trim().min(5, 'Escribe la dirección'),
   slot: z.string(),
 })
@@ -92,10 +93,27 @@ export function StaffOrderDialog({ tenantId, onClose }: { tenantId: string; onCl
         <form onSubmit={onSubmit} noValidate className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2">
             <Field id="so-phone" label="Celular" error={errors.phone}>
-              <Input id="so-phone" inputMode="tel" className="tabular-nums" placeholder="0412 123 4567" value={f.phone} onChange={(e) => set('phone', e.target.value)} />
+              <Input
+                id="so-phone"
+                type="tel"
+                inputMode="numeric"
+                maxLength={11}
+                className="font-mono tabular-nums"
+                placeholder="04121234567"
+                value={f.phone}
+                onChange={(e) => set('phone', sanitizeVePhone(e.target.value))}
+                aria-invalid={!!errors.phone}
+              />
             </Field>
             <Field id="so-name" label="Nombre" error={errors.name}>
-              <Input id="so-name" value={f.name} onChange={(e) => set('name', e.target.value)} />
+              <Input
+                id="so-name"
+                maxLength={80}
+                placeholder="Ej: María Pérez"
+                value={f.name}
+                onChange={(e) => set('name', sanitizePersonName(e.target.value))}
+                aria-invalid={!!errors.name}
+              />
             </Field>
           </div>
           <Field id="so-address" label="Dirección" error={errors.address}>
