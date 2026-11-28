@@ -13,4 +13,17 @@ export default defineConfig({
   resolve: {
     alias: { '@': path.resolve(import.meta.dirname, './src') },
   },
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            { name: 'vendor-supabase', test: /node_modules[\\/]@supabase/ },
+            { name: 'vendor-ui', test: /node_modules[\\/](radix-ui|@dnd-kit|lucide-react)/ },
+            { name: 'vendor-react', test: /node_modules[\\/](react|react-dom|react-router|@tanstack)/ },
+          ],
+        },
+      },
+    },
+  },
 })

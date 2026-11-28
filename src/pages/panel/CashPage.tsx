@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Pencil, Plus, Trash2 } from 'lucide-react'
+import { Download, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useAuth } from '@/auth/context'
 import { PageHeader } from '@/components/AppShell'
 import { ErrorText, Field } from '@/components/Field'
@@ -9,7 +9,9 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
+import { downloadCsv } from '@/lib/csv'
 import { formatDateTime, formatUsd, formatVes } from '@/lib/format'
+import { smartDeleteRegister } from '@/lib/smart-delete'
 import { supabase } from '@/lib/supabase'
 import { toSpanishError } from '@/lib/errors'
 import { cn } from '@/lib/utils'
@@ -142,7 +144,36 @@ export function CashPage() {
       )}
 
       <section className="rounded-lg border bg-card">
-        <h2 className="border-b px-4 py-3 text-base font-bold">Turnos</h2>
+        <div className="flex items-center justify-between border-b px-4 py-2.5">
+          <h2 className="text-base font-bold">Turnos</h2>
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={(data.data?.shifts.length ?? 0) === 0}
+            title="Descargar turnos para Excel"
+            onClick={() =>
+              downloadCsv(
+                `turnos_caja_${new Date().toISOString().slice(0, 10)}`,
+                ['Caja', 'Estado', 'Abrió', 'Apertura', 'Cierre', 'Ventas', 'Esperado USD', 'Contado USD', 'Esperado Bs', 'Contado Bs', 'Nota'],
+                (data.data?.shifts ?? []).map((s) => [
+                  regName(s.register_id),
+                  s.status === 'open' ? 'Abierto' : 'Cerrado',
+                  person(s.opened_by),
+                  s.opened_at.slice(0, 16).replace('T', ' '),
+                  s.closed_at ? s.closed_at.slice(0, 16).replace('T', ' ') : '',
+                  s.sales_count ?? 0,
+                  s.expected_cash_usd,
+                  s.counted_cash_usd,
+                  s.expected_cash_ves,
+                  s.counted_cash_ves,
+                  s.notes,
+                ]),
+              )
+            }
+          >
+            <Download aria-hidden /> CSV
+          </Button>
+        </div>
         <ul className="divide-y">
           {data.data?.shifts.map((s) => {
             const diffs = s.status === 'closed' ? differences(s).filter((d) => d.diff !== null && d.diff !== 0) : []
@@ -315,10 +346,7 @@ function RegisterDialog({
   })
 
   const remove = useMutation({
-    mutationFn: async () => {
-      const { error } = await supabase.rpc('delete_or_archive_register', { p_register_id: register!.id })
-      if (error) throw error
-    },
+    mutationFn: () => smartDeleteRegister(register!.id),
     onSuccess: () => {
       invalidate()
       onClose()

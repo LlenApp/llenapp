@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { formatDateTime, formatLiters, parseAmount } from '@/lib/format'
 import { useProducts, useTanks, type Tank } from '@/lib/queries'
+import { smartDeleteTank } from '@/lib/smart-delete'
 import { supabase } from '@/lib/supabase'
 import { toSpanishError } from '@/lib/errors'
 import { cn } from '@/lib/utils'
@@ -270,10 +271,7 @@ function ActionDialog({
   })
 
   const remove = useMutation({
-    mutationFn: async () => {
-      const { error } = await supabase.rpc('delete_or_archive_tank', { p_tank_id: editTank!.id })
-      if (error) throw error
-    },
+    mutationFn: () => smartDeleteTank(editTank!.id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['tanks', tenantId] })
       onClose()

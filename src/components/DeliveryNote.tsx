@@ -164,7 +164,7 @@ export function DeliveryNote({ note, link, className }: { note: Note; link?: str
 
       {qr && (
         <div className="mt-4 flex flex-col items-center gap-1">
-          <div className="size-28 [&_svg]:size-full" aria-label="Código QR para verificar la nota" dangerouslySetInnerHTML={{ __html: qr }} />
+          <div className="size-28 rounded bg-white p-1.5 [&_svg]:size-full" aria-label="Código QR para verificar la nota" dangerouslySetInnerHTML={{ __html: qr }} />
           <p className="text-[11px] text-muted-foreground">Escanea para verificar</p>
         </div>
       )}

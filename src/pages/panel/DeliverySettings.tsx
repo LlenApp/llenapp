@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Copy, Loader2, Plus, RotateCcw, Trash2 } from 'lucide-react'
+import { Copy, Loader2, Plus, Printer, RotateCcw, Trash2 } from 'lucide-react'
 import QRCode from 'qrcode'
 import { useAuth } from '@/auth/context'
 import { ErrorText, Field } from '@/components/Field'
+import { QrPosterDialog } from '@/components/QrPosterDialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { portalUrl, TEMPLATE_LABELS, TEMPLATE_VARIABLES, useTemplates, type TemplateKey } from '@/lib/orders'
@@ -21,7 +22,7 @@ export function DeliverySettings() {
 
   return (
     <div className="mt-6 space-y-6">
-      {web && <PortalCard slug={membership!.tenant_slug} tenantId={tenantId} canEdit={membership!.role === 'owner'} />}
+      {web && <PortalCard slug={membership!.tenant_slug} companyName={membership!.tenant_name} tenantId={tenantId} canEdit={membership!.role === 'owner'} />}
       {web && <PaymentDataCard tenantId={tenantId} canEdit={membership!.role === 'owner'} />}
       <ListEditor title="Zonas de entrega" table="delivery_zones" tenantId={tenantId} canEdit={canEdit} placeholder="Nueva zona, por ejemplo San Diego" />
       <ListEditor title="Turnos de entrega" table="delivery_slots" tenantId={tenantId} canEdit={canEdit} placeholder="Nuevo turno, por ejemplo Noche" />
@@ -30,23 +31,20 @@ export function DeliverySettings() {
   )
 }
 
-function PortalCard({ slug, tenantId, canEdit }: { slug: string; tenantId: string; canEdit: boolean }) {
+function PortalCard({ slug, companyName, tenantId, canEdit }: { slug: string; companyName: string; tenantId: string; canEdit: boolean }) {
   const queryClient = useQueryClient()
   const url = portalUrl(slug)
   const [qr, setQr] = useState('')
   const [copied, setCopied] = useState(false)
+  const [posterOpen, setPosterOpen] = useState(false)
   useEffect(() => {
     QRCode.toString(url, { type: 'svg', margin: 0 }).then(setQr)
   }, [url])
 
   const settings = useTenantSettings(tenantId)
-  const [max, setMax] = useState('')
-  const [days, setDays] = useState('')
-  useEffect(() => {
-    if (!settings.data) return
-    setMax(String(settings.data.web?.max_orders_per_hour ?? 3))
-    setDays(String(settings.data.customers?.reminder_days ?? 7))
-  }, [settings.data])
+  const [edits, setEdits] = useState<{ max?: string; days?: string }>({})
+  const max = edits.max ?? String(settings.data?.web?.max_orders_per_hour ?? 3)
+  const days = edits.days ?? String(settings.data?.customers?.reminder_days ?? 7)
 
   const save = useMutation({
     mutationFn: async () => {
@@ -58,7 +56,10 @@ function PortalCard({ slug, tenantId, canEdit }: { slug: string; tenantId: strin
       const { error } = await supabase.from('tenants').update({ settings: next }).eq('id', tenantId)
       if (error) throw error
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['tenant-settings', tenantId] }),
+    onSuccess: () => {
+      setEdits({})
+      queryClient.invalidateQueries({ queryKey: ['tenant-settings', tenantId] })
+    },
   })
 
   return (
@@ -68,25 +69,28 @@ function PortalCard({ slug, tenantId, canEdit }: { slug: string; tenantId: strin
         Comparte este enlace o el QR. Los clientes piden con su celular, sin crear cuenta. En Productos marca cuáles se venden por la web.
       </p>
       <div className="mt-3 flex flex-wrap items-center gap-4">
-        <div className="size-28 shrink-0 [&_svg]:size-full" aria-label="QR del portal de pedidos" dangerouslySetInnerHTML={{ __html: qr }} />
+        <div className="size-28 shrink-0 rounded-md bg-white p-2 [&_svg]:size-full" aria-label="QR del portal de pedidos" dangerouslySetInnerHTML={{ __html: qr }} />
         <div className="min-w-0 flex-1 space-y-2">
-          <p className="truncate text-sm">{url}</p>
-          <div className="flex gap-2">
+          <p className="truncate font-mono text-xs sm:text-sm">{url}</p>
+          <div className="flex flex-wrap gap-2">
             <Button size="sm" variant="outline" onClick={() => navigator.clipboard.writeText(url).then(() => setCopied(true))}>
               <Copy aria-hidden /> {copied ? 'Copiado' : 'Copiar'}
             </Button>
             <Button size="sm" variant="outline" asChild>
               <a href={url} target="_blank" rel="noreferrer">Abrir</a>
             </Button>
+            <Button size="sm" variant="default" onClick={() => setPosterOpen(true)} disabled={!qr}>
+              <Printer aria-hidden /> Afiche y etiquetas QR
+            </Button>
           </div>
         </div>
       </div>
       <fieldset disabled={!canEdit || save.isPending} className="mt-4 grid grid-cols-2 gap-3">
         <Field id="max-orders" label="Pedidos por celular por hora" hint="Evita pedidos falsos o repetidos">
-          <Input id="max-orders" inputMode="numeric" className="tabular-nums" value={max} onChange={(e) => setMax(e.target.value.replace(/\D/g, ''))} />
+          <Input id="max-orders" inputMode="numeric" className="tabular-nums" value={max} onChange={(e) => setEdits((s) => ({ ...s, max: e.target.value.replace(/\D/g, '') }))} />
         </Field>
         <Field id="rem-days" label="Recordar recompra cada (días)">
-          <Input id="rem-days" inputMode="numeric" className="tabular-nums" value={days} onChange={(e) => setDays(e.target.value.replace(/\D/g, ''))} />
+          <Input id="rem-days" inputMode="numeric" className="tabular-nums" value={days} onChange={(e) => setEdits((s) => ({ ...s, days: e.target.value.replace(/\D/g, '') }))} />
         </Field>
       </fieldset>
       <ErrorText>{save.isError ? (save.error instanceof Error && !('code' in save.error) ? save.error.message : toSpanishError(save.error)) : null}</ErrorText>
@@ -95,6 +99,9 @@ function PortalCard({ slug, tenantId, canEdit }: { slug: string; tenantId: strin
           <Button size="sm" onClick={() => save.mutate()} disabled={save.isPending}>Guardar</Button>
           {save.isSuccess && <span role="status" className="text-sm text-muted-foreground">Guardado.</span>}
         </div>
+      )}
+      {posterOpen && qr && (
+        <QrPosterDialog companyName={companyName} url={url} qrSvg={qr} onClose={() => setPosterOpen(false)} />
       )}
     </section>
   )

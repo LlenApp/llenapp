@@ -8,6 +8,7 @@ import { ErrorText } from '@/components/Field'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
+import { downloadCsv } from '@/lib/csv'
 import { formatDate, formatLiters, formatQty, formatUsd, formatVes, PAYMENT_LABELS, todayInCaracas } from '@/lib/format'
 import { supabase } from '@/lib/supabase'
 import { toSpanishError } from '@/lib/errors'
@@ -27,21 +28,6 @@ function shiftDays(iso: string, days: number) {
   const d = new Date(`${iso}T12:00:00Z`)
   d.setUTCDate(d.getUTCDate() + days)
   return d.toISOString().slice(0, 10)
-}
-
-/** CSV with ";" and decimal comma, so Excel in Spanish opens it correctly. */
-function downloadCsv(name: string, header: string[], rows: (string | number)[][]) {
-  const cell = (v: string | number) => {
-    const s = typeof v === 'number' ? String(v).replace('.', ',') : v
-    return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
-  }
-  const csv = '﻿' + [header, ...rows].map((r) => r.map(cell).join(';')).join('\r\n')
-  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
-  const a = document.createElement('a')
-  a.href = url
-  a.download = `${name}.csv`
-  a.click()
-  URL.revokeObjectURL(url)
 }
 
 export function ReportsPage() {

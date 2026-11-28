@@ -241,8 +241,15 @@
     visibility: hidden;
   }
   .delivery-note,
-  .delivery-note * {
+  .delivery-note *,
+  .print-sheet,
+  .print-sheet * {
     visibility: visible;
+  }
+  .print-sheet {
+    position: absolute;
+    inset: 8mm 8mm auto 8mm;
+    max-width: none !important;
   }
   body:has(.manifest) aside,
   body:has(.manifest) header,

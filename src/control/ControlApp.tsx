@@ -93,7 +93,11 @@ function UnlockControl({ onUnlocked }: { onUnlocked: (c: ControlCredentials) => 
   const envAnon = import.meta.env.VITE_SUPABASE_ANON_KEY ?? ''
   const [supabaseUrl, setSupabaseUrl] = useState(envUrl)
   const [anonKey, setAnonKey] = useState(envAnon)
-  const [clientOrigin, setClientOrigin] = useState('https://llenapp.com')
+  const [clientOrigin, setClientOrigin] = useState(() =>
+    typeof window !== 'undefined' && window.location.hostname.endsWith('.pages.dev')
+      ? 'https://llenapp.pages.dev'
+      : 'https://llenapp.com',
+  )
   const [secret, setSecret] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)

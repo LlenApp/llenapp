@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
+import { smartRemoveStaffMember } from '@/lib/smart-delete'
 import { supabase } from '@/lib/supabase'
 import { toSpanishError } from '@/lib/errors'
 import { createStaff } from '@/lib/staff'
@@ -344,13 +345,7 @@ function EditStaffDialog({
   })
 
   const remove = useMutation({
-    mutationFn: async () => {
-      const { error } = await supabase.rpc('remove_staff_member', {
-        p_tenant_id: tenantId,
-        p_user_id: member.user_id,
-      })
-      if (error) throw error
-    },
+    mutationFn: () => smartRemoveStaffMember(tenantId, member.user_id),
     onSuccess: () => {
       refresh()
       onClose()

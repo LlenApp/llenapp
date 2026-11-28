@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, Ban, MessageCircle, Printer } from 'lucide-react'
+import { ArrowLeft, Ban, Download, MessageCircle, Printer } from 'lucide-react'
 import { useAuth } from '@/auth/context'
 import { PageHeader } from '@/components/AppShell'
 import { DeliveryNote, noteNumber, noteSchema, noteUrl, noteWhatsAppText, whatsAppHref } from '@/components/DeliveryNote'
@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
+import { downloadCsv } from '@/lib/csv'
 import { formatTime, formatUsd, formatVes, todayInCaracas } from '@/lib/format'
 import { supabase } from '@/lib/supabase'
 import { toSpanishError } from '@/lib/errors'
@@ -57,14 +58,38 @@ export function SalesPage() {
     <>
       <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
         <PageHeader title="Ventas" description="Notas de entrega del día. Las ventas no se borran: se anulan." />
-        <Input
-          type="date"
-          aria-label="Día"
-          value={day}
-          max={todayInCaracas()}
-          onChange={(e) => e.target.value && setDay(e.target.value)}
-          className="w-auto"
-        />
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={(sales.data?.length ?? 0) === 0}
+            title="Descargar ventas del día para Excel"
+            onClick={() =>
+              downloadCsv(
+                `ventas_${day}`,
+                ['Nota N°', 'Hora', 'Vendedor', 'Estado', 'Total USD', 'Total Bs'],
+                (sales.data ?? []).map((s) => [
+                  noteNumber(Number(s.number)),
+                  formatTime(s.created_at),
+                  s.seller || 'Vendedor',
+                  s.status === 'voided' ? 'Anulada' : 'Completada',
+                  Number(s.total_usd),
+                  Number(s.total_ves),
+                ]),
+              )
+            }
+          >
+            <Download aria-hidden /> CSV
+          </Button>
+          <Input
+            type="date"
+            aria-label="Día"
+            value={day}
+            max={todayInCaracas()}
+            onChange={(e) => e.target.value && setDay(e.target.value)}
+            className="w-auto"
+          />
+        </div>
       </div>
 
       <div className="mb-4 grid grid-cols-3 gap-2">

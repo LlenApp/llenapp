@@ -13,9 +13,11 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
+import { downloadCsv } from '@/lib/csv'
 import { formatDate, formatDateTime, formatUsd } from '@/lib/format'
 import { fillTemplate, formatPhone, portalUrl, useTemplates } from '@/lib/orders'
 import { useDueReminders } from '@/lib/queries'
+import { smartDeleteCustomer } from '@/lib/smart-delete'
 import { supabase } from '@/lib/supabase'
 import { toSpanishError } from '@/lib/errors'
 import { cn } from '@/lib/utils'
@@ -172,18 +174,21 @@ function CustomerBase({ tenantId }: { tenantId: string }) {
   const totalBottles = all.reduce((s, c) => s + c.bottles_held, 0)
 
   function exportCsv() {
-    const cell = (v: string | number | null) => `"${String(v ?? '').replace(/"/g, '""')}"`
-    const rows = [
+    downloadCsv(
+      `clientes-${new Date().toISOString().slice(0, 10)}`,
       ['Nombre', 'Teléfono', 'Dirección', 'Zona', 'Pedidos', 'Total comprado (USD)', 'Botellones nuestros', 'Última compra', 'Nota'],
-      ...list.map((c) => [c.name, formatPhone(c.phone), c.address, zoneName(c.zone_id), c.orders_count, c.total_usd.toFixed(2),
-        c.bottles_held, c.last_activity ? c.last_activity.slice(0, 10) : '', c.notes]),
-    ]
-    const blob = new Blob(['﻿' + rows.map((r) => r.map(cell).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' })
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(blob)
-    a.download = `clientes-${new Date().toISOString().slice(0, 10)}.csv`
-    a.click()
-    URL.revokeObjectURL(a.href)
+      list.map((c) => [
+        c.name,
+        formatPhone(c.phone),
+        c.address,
+        zoneName(c.zone_id),
+        c.orders_count,
+        c.total_usd,
+        c.bottles_held,
+        c.last_activity ? c.last_activity.slice(0, 10) : '',
+        c.notes,
+      ]),
+    )
   }
 
   return (
@@ -622,11 +627,7 @@ function EditCustomerDialog({
   })
 
   const remove = useMutation({
-    mutationFn: async () => {
-      const { data, error } = await supabase.rpc('delete_or_archive_customer', { p_customer_id: customer.id })
-      if (error) throw error
-      return data as string
-    },
+    mutationFn: () => smartDeleteCustomer(customer),
     onSuccess: (outcome) => {
       queryClient.invalidateQueries({ queryKey: ['customers-db', tenantId] })
       queryClient.invalidateQueries({ queryKey: ['reminders', tenantId] })

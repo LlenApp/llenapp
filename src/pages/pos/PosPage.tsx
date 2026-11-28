@@ -83,10 +83,18 @@ export function PosPage() {
           <header className="flex h-14 items-center justify-between border-b bg-card px-4">
             <Logo name={membership!.tenant_name} />
             <div className="flex items-center gap-2">
+              <InstallAppButton variant="ghost" size="sm" label="Instalar" />
               {canConfigure && (
-                <Button variant="outline" size="sm" asChild>
-                  <Link to="/panel/caja">Ir a Caja</Link>
-                </Button>
+                <>
+                  <Button variant="ghost" size="sm" asChild>
+                    <Link to="/panel">
+                      <LayoutDashboard aria-hidden /> Panel
+                    </Link>
+                  </Button>
+                  <Button variant="outline" size="sm" asChild>
+                    <Link to="/panel/caja">Ir a Caja</Link>
+                  </Button>
+                </>
               )}
               <Button variant="ghost" size="sm" onClick={signOut}>
                 <LogOut aria-hidden /> Salir

@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { formatDate, formatDateTime, parseAmount } from '@/lib/format'
 import { useMaintenanceTasks, type MaintenanceTask } from '@/lib/queries'
+import { smartDeleteMaintenanceTask } from '@/lib/smart-delete'
 import { supabase } from '@/lib/supabase'
 import { toSpanishError } from '@/lib/errors'
 import { cn } from '@/lib/utils'
@@ -292,10 +293,7 @@ function EditTaskDialog({ tenantId, task, onClose }: { tenantId: string; task: M
   })
 
   const remove = useMutation({
-    mutationFn: async () => {
-      const { error } = await supabase.rpc('delete_or_archive_maintenance_task', { p_task_id: task.id })
-      if (error) throw error
-    },
+    mutationFn: () => smartDeleteMaintenanceTask(task.id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['maintenance', tenantId] })
       onClose()

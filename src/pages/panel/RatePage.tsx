@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Loader2 } from 'lucide-react'
+import { Loader2, RefreshCw } from 'lucide-react'
 import { useAuth } from '@/auth/context'
 import { PageHeader } from '@/components/AppShell'
 import { ErrorText, Field } from '@/components/Field'
@@ -20,6 +20,7 @@ export function RatePage() {
   const current = useCurrentRate(tenantId)
   const [value, setValue] = useState('')
   const [fieldError, setFieldError] = useState<string | null>(null)
+  const [syncNotice, setSyncNotice] = useState<string | null>(null)
 
   const history = useQuery({
     queryKey: ['rate-history', tenantId],
@@ -40,6 +41,19 @@ export function RatePage() {
     queryClient.invalidateQueries({ queryKey: ['rate', tenantId] })
     queryClient.invalidateQueries({ queryKey: ['rate-history', tenantId] })
   }
+
+  const syncBcv = useMutation({
+    mutationFn: async () => {
+      const { data, error } = await supabase.functions.invoke('sync-bcv')
+      if (error) throw new Error('No se pudo conectar con el sincronizador del BCV.')
+      if (data?.error) throw new Error(String(data.error))
+      return data as { synced: number; latest: { rateDate: string; rate: number } }
+    },
+    onSuccess: (res) => {
+      setSyncNotice(`BCV sincronizado: ${formatRate(res.latest.rate)} (${formatDate(res.latest.rateDate)})`)
+      refresh()
+    },
+  })
 
   const setManual = useMutation({
     mutationFn: async (rate: number) => {
@@ -100,16 +114,29 @@ export function RatePage() {
                 </p>
               )}
             </div>
-            {current.data.source === 'manual' && current.data.rate_date === today && (
-              <Button variant="outline" onClick={() => clearManual.mutate()} disabled={clearManual.isPending}>
-                Volver a la tasa BCV
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" size="sm" onClick={() => { setSyncNotice(null); syncBcv.mutate() }} disabled={syncBcv.isPending}>
+                <RefreshCw className={syncBcv.isPending ? 'animate-spin' : ''} aria-hidden />
+                Sincronizar BCV
               </Button>
-            )}
+              {current.data.source === 'manual' && current.data.rate_date === today && (
+                <Button variant="outline" size="sm" onClick={() => clearManual.mutate()} disabled={clearManual.isPending}>
+                  Volver a la tasa BCV
+                </Button>
+              )}
+            </div>
           </div>
         ) : (
-          <p className="text-sm text-warning">Todavía no hay tasa cargada. Fíjala abajo para poder vender.</p>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-warning">Todavía no hay tasa cargada. Sincronízala con el BCV o fíjala abajo para poder vender.</p>
+            <Button variant="outline" size="sm" onClick={() => syncBcv.mutate()} disabled={syncBcv.isPending}>
+              <RefreshCw className={syncBcv.isPending ? 'animate-spin' : ''} aria-hidden />
+              Sincronizar BCV
+            </Button>
+          </div>
         )}
-        <ErrorText>{clearManual.isError ? toSpanishError(clearManual.error) : null}</ErrorText>
+        {syncNotice && <p role="status" className="mt-2 text-xs text-muted-foreground">{syncNotice}</p>}
+        <ErrorText>{clearManual.isError ? toSpanishError(clearManual.error) : syncBcv.isError ? (syncBcv.error as Error).message : null}</ErrorText>
       </section>
 
       <form onSubmit={onSubmit} noValidate className="mb-6 max-w-md space-y-3 rounded-lg border bg-card p-4 md:p-6">

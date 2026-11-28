@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { formatLiters, formatQty, formatUsd, parseAmount } from '@/lib/format'
 import { useProducts, type Product } from '@/lib/queries'
+import { smartDeleteProduct } from '@/lib/smart-delete'
 import { supabase } from '@/lib/supabase'
 import { toSpanishError } from '@/lib/errors'
 
@@ -238,10 +239,7 @@ function ProductDialog({
   })
 
   const remove = useMutation({
-    mutationFn: async () => {
-      const { error } = await supabase.rpc('delete_or_archive_product', { p_product_id: product!.id })
-      if (error) throw error
-    },
+    mutationFn: () => smartDeleteProduct(product!.id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['products', tenantId] })
       onClose()
