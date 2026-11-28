@@ -135,4 +135,36 @@
 
 ### Pendientes Inmediatos (próxima sesión)
 1. **Respaldos en Google Drive**: Instalar `rclone` (`winget install Rclone.Rclone`), correr `rclone config` vinculando `gdrive` con `startupllenapp@gmail.com`, pegar el contenido de `rclone.conf` en el secreto `RCLONE_CONFIG` de `github.com/LlenApp/llenapp` (`Settings → Secrets and variables → Actions`), y correr una prueba manual de `backup.yml`.
-2. **Opcional**: Dar de alta la primera planta cliente real desde `https://control.llenapp.com`.
+2. **Documentación Legal y Manual de Uso (en Claude Sonnet)**: Subir este archivo `LLENAPP.md` a Claude para redactar:
+   - Borrador de Términos y Condiciones + Contrato de Suscripción SaaS + Política de Privacidad (adaptado a Venezuela).
+   - Manual de uso / Dossier comercial para dueños de plantas, cajeros y repartidores.
+3. **Opcional**: Dar de alta la primera planta cliente real desde `https://control.llenapp.com`.
+
+---
+
+## 7. Contexto Comercial y Legal (para Claude Sonnet / Documentación)
+> Esta sección resume los hechos del producto para redactar contratos SaaS, términos de uso, políticas de privacidad y manuales de usuario sin inventar funciones inexistentes.
+
+- **Naturaleza del servicio**: Software como Servicio (SaaS) web y PWA instalable en PC/móvil para gestión operativa interna de plantas purificadoras y embotelladoras de agua en Venezuela.
+- **Cláusula crítica (SENIAT / Venezuela)**: **LlenApp es un sistema administrativo y operativo NO FISCAL.** Todas las notas de entrega llevan numeración interna, código QR de verificación (`/v/[id]` firmado con HMAC) y leyenda explícita **"Documento no fiscal"**. No emite facturas fiscales ni sustituye máquinas fiscales o imprentas digitales autorizadas por el SENIAT.
+- **Planes comerciales definidos en `llenapp.com`**:
+  - **Plan Básico (\$15–\$20/mes + tarifa de instalación inicial)**: POS rápido en planta con PIN de 4 dígitos por vendedor, inventario de tanques (agua cruda y filtrada) con recetas (BOM), tasa BCV automática/manual, pagos mixtos (Punto, Pago Móvil, Efectivo Bs/USD, USDT), turnos y cierres de caja, notas de entrega con QR y reportes básicos.
+  - **Plan Pro (\$35–\$45/mes + tarifa de instalación inicial)**: Todo lo del Plan Básico + Portal público de pedidos web (PWA) para clientes finales con selección de zonas y método de pago, despacho/delivery Kanban, vista dedicada para repartidores, directorio de clientes con recordatorio de recompra, controles de calidad sanitaria y mantenimiento, y auditoría de acciones.
+- **Aislamiento y propiedad de los datos**:
+  - Cada planta cliente opera en un espacio lógico aislado mediante PostgreSQL Row Level Security (`tenant_id` obligatorio en todas las tablas); ninguna planta puede leer ni modificar datos de otra.
+  - Los datos comerciales (productos, ventas, clientes finales, movimientos de agua) pertenecen a la planta cliente. LlenApp realiza respaldos diarios cifrados (AES-256) y soporta exportación CSV.
+  - Datos personales tratados en el portal público de pedidos: nombre, teléfono venezolano y dirección/referencia de entrega del cliente final (usados exclusivamente para procesar y entregar el pedido de la planta correspondiente).
+- **Licenciamiento y suspensión**:
+  - Controlado desde la consola maestra (`control.llenapp.com`) con estados de licencia (`active`, `warning`, `suspended`), fecha de vencimiento y activación modular. La falta de pago permite suspender el acceso operativo sin borrar los datos históricos del cliente durante el período de gracia.
+- **Limitaciones operativas**:
+  - El funcionamiento en línea y la sincronización en tiempo real dependen de la conexión a internet y suministro eléctrico de la planta cliente (sin perjuicio del caché local PWA).
+  - La integración con WhatsApp utiliza exclusivamente enlaces oficiales `wa.me` con plantillas editables (no usa bots no oficiales ni scraping).
+- **Canales oficiales de contacto (ya activos en Zoho Mail)**:
+  - Soporte técnico: `ayuda@llenapp.com`
+  - Ventas y demos: `ventas@llenapp.com`
+  - Pagos y suscripciones: `pagos@llenapp.com`
+  - Contacto general: `hola@llenapp.com`
+  - Administración / infraestructura: `admin@llenapp.com`
+  - Fundador: `alessandro@llenapp.com`
+- **Etapa societaria actual**: Proyecto en fase de lanzamiento por persona natural / firma en proceso de constitución jurídica (posterior registro mercantil, RIF jurídico y registro de marca **LlenApp** ante el **SAPI** en Venezuela). Los documentos generados servirán como borrador estructurado para validación posterior con abogado/notaría.
+
