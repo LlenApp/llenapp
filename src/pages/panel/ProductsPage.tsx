@@ -87,6 +87,10 @@ export function ProductsPage() {
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['products', tenantId] }),
   })
+  const quickRemove = useMutation({
+    mutationFn: (id: string) => smartDeleteProduct(id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['products', tenantId] }),
+  })
 
   const allProducts = products.data ?? []
   const activeProducts = allProducts.filter((p) => p.is_active)
@@ -133,7 +137,27 @@ export function ProductsPage() {
                   </Badge>
                 </button>
               )}
-              <span className="w-20 text-right">{formatUsd(p.price_usd)}</span>
+              <span className="w-20 text-right font-mono text-sm tabular-nums">{formatUsd(p.price_usd)}</span>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-xs"
+                className="text-muted-foreground hover:text-destructive"
+                disabled={quickRemove.isPending}
+                aria-label={`Eliminar ${p.name}`}
+                title={p.is_active ? 'Eliminar o archivar producto' : 'Eliminar producto'}
+                onClick={() => {
+                  if (
+                    window.confirm(
+                      `¿Eliminar "${p.name}"? Si ya tiene ventas o pedidos registrados, se archivará automáticamente para no alterar tus reportes.`,
+                    )
+                  ) {
+                    quickRemove.mutate(p.id)
+                  }
+                }}
+              >
+                <Trash2 className="size-3.5" aria-hidden />
+              </Button>
             </li>
           ))}
           {products.data && visibleProducts.length === 0 && (

@@ -1,14 +1,20 @@
 // LlenApp Offline App-Shell Service Worker.
 // Keeps the installed desktop/mobile app opening fast even without internet,
 // while NEVER caching private Supabase API responses.
-const CACHE_NAME = 'llenapp-shell-v2'
+const CACHE_NAME = 'llenapp-shell-v3'
 const PRECACHE = ['/', '/manifest.webmanifest', '/favicon.svg', '/icon-192.png', '/icon-512.png']
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(CACHE_NAME)
-      .then((cache) => cache.addAll(PRECACHE))
+      .then((cache) =>
+        Promise.all(
+          PRECACHE.map((url) =>
+            fetch(url, { cache: 'reload' }).then((res) => (res.ok ? cache.put(url, res) : undefined)),
+          ),
+        ),
+      )
       .then(() => self.skipWaiting()),
   )
 })
@@ -55,10 +61,10 @@ self.addEventListener('fetch', (event) => {
     return
   }
 
-  // SPA navigation: Network-First, falling back to cached '/' shell when offline.
+  // SPA navigation: Network-First (revalidating HTML), falling back to cached '/' shell when offline.
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request)
+      fetch(request, { cache: 'no-cache' })
         .then((res) => {
           if (res.ok) {
             const copy = res.clone()
