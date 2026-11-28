@@ -49,7 +49,7 @@
 
 ### GitHub y Respaldos en Google Drive
 - **Repositorio local**: `C:\Users\DELL Latitude 7420\Desktop\agua\agua` (rama `main`)
-- **Remote actual**: `https://github.com/IamDalesso/llenapp.git` (renombrado desde `agua-erp`). **Pendiente opcional**: transferir ownership a una cuenta/org de `startupllenapp@gmail.com` si se crea.
+- **Remote actual**: `https://github.com/LlenApp/llenapp.git` (transferencia iniciada desde `IamDalesso/llenapp` hacia la cuenta `LlenApp` de `startupllenapp@gmail.com`; pendiente aceptar correo de transferencia y agregar a `IamDalesso` como Collaborator).
 - **Workflows**: `.github/workflows/ci.yml`, `bcv-rate.yml`, `backup.yml` (respaldo diario 3:00 a.m. VE cifrado con GPG AES256 y subido vía `rclone` a `gdrive:respaldos-erp/`). **Pendiente**: re-vincular `RCLONE_CONFIG` al Drive de `startupllenapp@gmail.com`.
 
 ---
@@ -134,6 +134,6 @@
   - Organización Supabase renombrada de `AguaLivery` a **`LlenApp`**, proyecto renombrado de `AGUALIVERY ERP` a **`LlenApp`**, y `startupllenapp@gmail.com` invitado como **Owner**.
 
 ### Pendientes Inmediatos (próxima sesión)
-1. **GitHub (opcional)**: Si creas cuenta/org de GitHub con `startupllenapp@gmail.com`, transferir `IamDalesso/llenapp` y actualizar `git remote origin`. También limpiar la descripción del repo en GitHub (`"For AguaLivery Program"` → `"LlenApp — ERP para plantas purificadoras de agua"`).
+1. **GitHub**: Aceptar el correo de transferencia de `IamDalesso/llenapp` → `LlenApp/llenapp` en `startupllenapp@gmail.com`, agregar a `IamDalesso` como Collaborator en `LlenApp/llenapp` (`Settings → Collaborators`), y correr `git push origin main` en PowerShell.
 2. **Respaldos en Google Drive**: Generar `rclone.conf` autenticado con el Google Drive de `startupllenapp@gmail.com`, guardarlo en el secreto `RCLONE_CONFIG` de GitHub Actions y ejecutar una prueba manual de `backup.yml`.
 3. **Opcional**: Dar de alta la primera planta cliente real desde `https://control.llenapp.com`.
