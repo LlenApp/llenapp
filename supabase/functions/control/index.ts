@@ -15,7 +15,7 @@ const cors = {
 const MAX_SKEW_MS = 5 * 60_000
 
 const RESERVED_SLUGS = new Set([
-  'login', 'panel', 'pos', 'reparto', 'calidad', 'v', 'pedir', 'pedido',
+  'login', 'recuperar', 'panel', 'pos', 'reparto', 'calidad', 'v', 'pedir', 'pedido',
   'sin-acceso', 'plataforma', 'control', 'admin', 'api', 'assets', 'precios',
   'privacidad', 'terminos', 'soporte', 'demo',
 ])
