@@ -1,36 +1,21 @@
 import { Suspense, useState, type ReactNode } from 'react'
-import { NavLink, Outlet } from 'react-router'
+import { Link, NavLink, Outlet } from 'react-router'
 import type { LucideIcon } from 'lucide-react'
-import { AlertTriangle, ChevronRight, KeyRound, LogOut, Menu } from 'lucide-react'
+import { AlertTriangle, ChevronRight, ExternalLink, KeyRound, LogOut, Menu, ShoppingCart, Truck } from 'lucide-react'
 import { useAuth, ROLE_LABELS } from '@/auth/context'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Logo } from '@/components/Logo'
+import { LlenappWordmark, Logo } from '@/components/Logo'
 import { TenantSwitcher } from '@/components/TenantSwitcher'
 import { ChangePasswordDialog } from '@/components/ChangePasswordDialog'
 import { InstallAppButton } from '@/components/InstallAppButton'
 import { RealtimeOrdersNotifier } from '@/components/RealtimeOrdersNotifier'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { formatDate } from '@/lib/format'
+import { portalUrl } from '@/lib/orders'
 import { cn } from '@/lib/utils'
 
-/** Module color: identifies a section (icon, chip, highlighted card). Never text or status. */
-export type ModuleTone = 'ventas' | 'pedidos' | 'inventario' | 'clientes' | 'caja'
-
-export const TONE_TEXT: Record<ModuleTone, string> = {
-  ventas: 'text-mod-ventas',
-  pedidos: 'text-mod-pedidos',
-  inventario: 'text-mod-inventario',
-  clientes: 'text-mod-clientes',
-  caja: 'text-mod-caja',
-}
-export const TONE_SOFT: Record<ModuleTone, string> = {
-  ventas: 'bg-mod-ventas-soft text-mod-ventas',
-  pedidos: 'bg-mod-pedidos-soft text-mod-pedidos',
-  inventario: 'bg-mod-inventario-soft text-mod-inventario',
-  clientes: 'bg-mod-clientes-soft text-mod-clientes',
-  caja: 'bg-mod-caja-soft text-mod-caja',
-}
+export type NavGroup = 'Operación' | 'Planta' | 'Dirección'
 
 export type NavItem = {
   to: string
@@ -39,7 +24,7 @@ export type NavItem = {
   end?: boolean
   /** Shown in the phone bottom bar; the rest go under "Más". */
   mobile?: boolean
-  tone?: ModuleTone
+  group?: NavGroup
 }
 
 function initials(name: string | null | undefined) {
@@ -48,82 +33,157 @@ function initials(name: string | null | undefined) {
 }
 
 /**
- * Layout for the owner panel and the platform panel.
- * Phone first: top bar + bottom tab bar under 768 px, fixed 248 px sidebar from md up.
+ * Owner/Admin ERP Shell — Brand Manual v1.0 ("Tinta, marfil y un solo azul"):
+ * - Surfaces: Tinta #14161A background, #1B1E24 cards, #2B2F37 1px borders, zero dark shadows.
+ * - Color discipline: zero rainbow icons; blue (#2F7DFF / #1553D6) is reserved for primary action ("Punto de venta") & liquid fills.
+ * - Page 9 Rule 3: Plant identity signs at the top; LlenApp signs subtly at the foot.
  */
 export function AppShell({ nav, title }: { nav: NavItem[]; title?: string }) {
-  const { user, membership, signOut } = useAuth()
+  const { user, membership, signOut, hasModule } = useAuth()
   const companyName = title ?? membership?.tenant_name
-  const roleLabel = membership ? ROLE_LABELS[membership.role] : 'Plataforma'
+  const roleLabel = membership ? ROLE_LABELS[membership.role] : 'Equipo'
   const [changingPassword, setChangingPassword] = useState(false)
+
+  const hasPos = hasModule('pos')
+  const hasDelivery = hasModule('delivery')
+  const hasWeb = hasModule('web_orders') && !!membership?.tenant_slug
+
   const mobileNav = nav.filter((i) => i.mobile !== false)
   const overflow = nav.length > mobileNav.length
   const bottomNav: NavItem[] = overflow ? [...mobileNav, { to: moreHref(nav), label: 'Más', icon: Menu }] : mobileNav
 
+  const groups: NavGroup[] = ['Operación', 'Planta', 'Dirección']
+  const grouped = groups
+    .map((g) => ({ group: g, items: nav.filter((i) => (i.group ?? 'Operación') === g) }))
+    .filter((g) => g.items.length > 0)
+
   return (
     <div className="min-h-svh md:flex">
       {/* Sidebar (tablet / desktop) */}
-      <aside className="sticky top-0 hidden h-svh w-62 shrink-0 flex-col border-r bg-card md:flex">
-        <div className="flex h-18 items-center px-5">
-          <Logo name={companyName} />
+      <aside className="sticky top-0 hidden h-svh w-64 shrink-0 flex-col border-r bg-card md:flex">
+        <div className="flex h-16 items-center justify-between gap-2 px-4 pt-2">
+          <Logo name={companyName} className="min-w-0 flex-1" />
+          {hasWeb && (
+            <a
+              href={portalUrl(membership!.tenant_slug)}
+              target="_blank"
+              rel="noreferrer"
+              title="Abrir portal público de pedidos"
+              aria-label="Abrir portal público de pedidos"
+              className="inline-flex size-8 shrink-0 items-center justify-center rounded-md border text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+            >
+              <ExternalLink className="size-3.5" aria-hidden />
+            </a>
+          )}
         </div>
+
         <div className="px-4 pb-2 empty:hidden">
           <TenantSwitcher />
         </div>
-        <nav className="flex-1 space-y-1 overflow-y-auto px-4 py-2 [scrollbar-width:thin]" aria-label="Principal">
-          {nav.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.end}
-              className={({ isActive }) =>
-                cn(
-                  'group flex h-11 items-center gap-3 rounded-md px-3.5 text-sm font-bold text-foreground transition-colors hover:bg-secondary',
-                  isActive && 'bg-foreground text-background hover:bg-foreground',
-                )
-              }
-            >
-              {({ isActive }) => (
-                <>
-                  <item.icon className={cn('size-4.5', isActive ? 'text-background' : item.tone ? TONE_TEXT[item.tone] : 'text-muted-foreground')} aria-hidden />
-                  {item.label}
-                </>
-              )}
-            </NavLink>
+
+        {/* Direct operational launchers (/pos & /reparto) */}
+        {(hasPos || hasDelivery) && (
+          <div className={cn('grid gap-1.5 px-4 pb-3', hasPos && hasDelivery ? 'grid-cols-[1fr_auto]' : 'grid-cols-1')}>
+            {hasPos && (
+              <Button asChild size="sm" className="justify-center font-bold">
+                <Link to="/pos">
+                  <ShoppingCart aria-hidden /> Punto de venta
+                </Link>
+              </Button>
+            )}
+            {hasDelivery && (
+              <Button asChild size="sm" variant="outline" title="Abrir vista de repartidor">
+                <Link to="/reparto">
+                  <Truck aria-hidden />
+                  {!hasPos && 'Modo reparto'}
+                </Link>
+              </Button>
+            )}
+          </div>
+        )}
+
+        <nav className="flex-1 space-y-4 overflow-y-auto border-t px-3 py-3 [scrollbar-width:thin]" aria-label="Principal">
+          {grouped.map(({ group, items }) => (
+            <div key={group}>
+              <p className="mb-1 px-2.5 text-[11px] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
+                {group}
+              </p>
+              <div className="space-y-0.5">
+                {items.map((item) => (
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    end={item.end}
+                    className={({ isActive }) =>
+                      cn(
+                        'group flex h-9.5 items-center gap-2.5 rounded-md px-2.5 text-[13.5px] font-semibold transition-colors',
+                        isActive
+                          ? 'bg-foreground text-background'
+                          : 'text-foreground/90 hover:bg-secondary hover:text-foreground',
+                      )
+                    }
+                  >
+                    {({ isActive }) => (
+                      <>
+                        <item.icon
+                          className={cn('size-4 shrink-0', isActive ? 'text-background' : 'text-muted-foreground group-hover:text-foreground')}
+                          aria-hidden
+                        />
+                        <span className="truncate">{item.label}</span>
+                      </>
+                    )}
+                  </NavLink>
+                ))}
+              </div>
+            </div>
           ))}
         </nav>
-        <div className="space-y-2.5 p-4">
-          <InstallAppButton className="w-full" />
+
+        <div className="space-y-2 border-t p-3.5">
+          <InstallAppButton className="w-full" size="sm" />
           <ThemeToggle />
-          <div className="rounded-lg border p-3">
+          <div className="rounded-md border bg-background/50 p-2.5">
             <div className="flex items-center gap-2.5">
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-mod-inventario-soft text-[13px] font-extrabold text-mod-inventario">
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-full border bg-secondary text-xs font-extrabold text-foreground">
                 {initials(user?.full_name)}
               </span>
-              <div className="min-w-0">
-                <p className="truncate text-[13px] font-bold">{user?.full_name || 'Usuario'}</p>
-                <p className="text-xs text-muted-foreground">{roleLabel}</p>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-xs font-semibold">{user?.full_name || 'Usuario'}</p>
+                <p className="text-[11px] text-muted-foreground">{roleLabel}</p>
               </div>
             </div>
             <div className="mt-2 grid grid-cols-2 gap-1">
-              <Button variant="ghost" size="sm" className="justify-start px-2" onClick={() => setChangingPassword(true)}>
+              <Button variant="ghost" size="sm" className="h-8 justify-start px-2 text-xs" onClick={() => setChangingPassword(true)}>
                 <KeyRound aria-hidden /> Clave
               </Button>
-              <Button variant="ghost" size="sm" className="justify-start px-2" onClick={signOut}>
+              <Button variant="ghost" size="sm" className="h-8 justify-start px-2 text-xs" onClick={signOut}>
                 <LogOut aria-hidden /> Salir
               </Button>
             </div>
+          </div>
+
+          {/* Page 9 Rule 3: LlenApp signature at the foot */}
+          <div className="flex items-center justify-center gap-1.5 pt-0.5 text-[11px] text-muted-foreground">
+            <span>Con tecnología</span>
+            <LlenappWordmark size="sm" className="text-foreground" />
           </div>
         </div>
       </aside>
 
       {/* Top bar (phone) */}
       <header className="sticky top-0 z-10 flex h-14 items-center justify-between gap-2 border-b bg-card px-4 md:hidden">
-        <Logo name={companyName} />
-        <div className="ml-auto max-w-40">
+        <Logo name={companyName} className="min-w-0 flex-1" />
+        <div className="max-w-36">
           <TenantSwitcher />
         </div>
-        <Button variant="ghost" size="icon" onClick={signOut} aria-label="Salir">
+        {hasPos && (
+          <Button asChild size="sm" className="h-8 px-2.5 text-xs">
+            <Link to="/pos">
+              <ShoppingCart className="size-3.5" aria-hidden /> POS
+            </Link>
+          </Button>
+        )}
+        <Button variant="ghost" size="icon-sm" onClick={signOut} aria-label="Salir">
           <LogOut aria-hidden />
         </Button>
       </header>
@@ -140,7 +200,7 @@ export function AppShell({ nav, title }: { nav: NavItem[]; title?: string }) {
 
       {/* Bottom tabs (phone): at most 4 destinations + "Más" */}
       <nav
-        className="fixed inset-x-2 bottom-2 z-10 grid gap-1 rounded-[20px] border bg-card p-1.5 shadow-e2 mb-[env(safe-area-inset-bottom)] md:hidden"
+        className="fixed inset-x-2 bottom-2 z-10 mb-[env(safe-area-inset-bottom)] grid gap-1 rounded-[18px] border bg-card p-1.5 shadow-e1 md:hidden"
         style={{ gridTemplateColumns: `repeat(${bottomNav.length}, minmax(0, 1fr))` }}
         aria-label="Principal"
       >
@@ -151,12 +211,12 @@ export function AppShell({ nav, title }: { nav: NavItem[]; title?: string }) {
             end={item.end}
             className={({ isActive }) =>
               cn(
-                'flex h-14 flex-col items-center justify-center gap-1 rounded-[14px] text-[11px] font-bold text-muted-foreground',
-                isActive && 'bg-accent text-accent-foreground',
+                'flex h-13 flex-col items-center justify-center gap-1 rounded-[12px] text-[11px] font-semibold transition-colors',
+                isActive ? 'bg-foreground text-background' : 'text-muted-foreground',
               )
             }
           >
-            <item.icon className="size-5" aria-hidden />
+            <item.icon className="size-4.5" aria-hidden />
             {item.label}
           </NavLink>
         ))}
@@ -168,23 +228,54 @@ export function AppShell({ nav, title }: { nav: NavItem[]; title?: string }) {
 }
 
 function moreHref(nav: NavItem[]) {
-  // "/panel/..." -> "/panel/mas"
   const base = nav[0]?.to.split('/').slice(0, 2).join('/') || ''
   return `${base}/mas`
 }
 
-/** Phone-only list of every section (for the items that do not fit the bottom bar). */
+/** Phone-only list of every section + POS/Driver launchers. */
 export function MorePage({ nav }: { nav: NavItem[] }) {
+  const { membership, hasModule } = useAuth()
   const [changingPassword, setChangingPassword] = useState(false)
+  const hasPos = hasModule('pos')
+  const hasDelivery = hasModule('delivery')
+  const hasWeb = hasModule('web_orders') && !!membership?.tenant_slug
+
   return (
     <>
-      <PageHeader title="Más" />
-      <ul className="divide-y divide-border-subtle overflow-hidden rounded-lg border bg-card">
+      <PageHeader title="Menú completo" description="Todos los módulos y accesos operativos de tu planta." />
+
+      {(hasPos || hasDelivery || hasWeb) && (
+        <div className="mb-4 grid grid-cols-2 gap-2">
+          {hasPos && (
+            <Button asChild className="col-span-2">
+              <Link to="/pos">
+                <ShoppingCart aria-hidden /> Abrir Punto de venta
+              </Link>
+            </Button>
+          )}
+          {hasDelivery && (
+            <Button asChild variant="outline">
+              <Link to="/reparto">
+                <Truck aria-hidden /> Modo reparto
+              </Link>
+            </Button>
+          )}
+          {hasWeb && (
+            <Button asChild variant="outline">
+              <a href={portalUrl(membership!.tenant_slug)} target="_blank" rel="noreferrer">
+                <ExternalLink aria-hidden /> Portal web
+              </a>
+            </Button>
+          )}
+        </div>
+      )}
+
+      <ul className="divide-y overflow-hidden rounded-lg border bg-card">
         {nav.map((item) => (
           <li key={item.to}>
-            <NavLink to={item.to} end={item.end} className="flex min-h-14 items-center gap-3 px-4 text-[15px] font-semibold hover:bg-secondary">
-              <span className={cn('flex size-9 items-center justify-center rounded-md', item.tone ? TONE_SOFT[item.tone] : 'bg-secondary text-muted-foreground')}>
-                <item.icon className="size-4.5" aria-hidden />
+            <NavLink to={item.to} end={item.end} className="flex min-h-13 items-center gap-3 px-4 text-[15px] font-semibold hover:bg-secondary">
+              <span className="flex size-8 items-center justify-center rounded-md border bg-background text-muted-foreground">
+                <item.icon className="size-4" aria-hidden />
               </span>
               <span className="flex-1">{item.label}</span>
               <ChevronRight className="size-4 text-muted-foreground" aria-hidden />
@@ -192,18 +283,25 @@ export function MorePage({ nav }: { nav: NavItem[] }) {
           </li>
         ))}
         <li>
-          <button type="button" onClick={() => setChangingPassword(true)} className="flex min-h-14 w-full items-center gap-3 px-4 text-left text-[15px] font-semibold hover:bg-secondary">
-            <span className="flex size-9 items-center justify-center rounded-md bg-secondary text-muted-foreground"><KeyRound className="size-4.5" aria-hidden /></span>
+          <button type="button" onClick={() => setChangingPassword(true)} className="flex min-h-13 w-full items-center gap-3 px-4 text-left text-[15px] font-semibold hover:bg-secondary">
+            <span className="flex size-8 items-center justify-center rounded-md border bg-background text-muted-foreground">
+              <KeyRound className="size-4" aria-hidden />
+            </span>
             Cambiar contraseña
           </button>
         </li>
       </ul>
+
       <section className="mt-4 space-y-3 rounded-lg border bg-card p-4">
         <InstallAppButton className="w-full" />
         <div>
           <h2 className="mb-2 text-sm font-bold">Tema de la pantalla</h2>
           <ThemeToggle />
         </div>
+        <p className="flex items-center justify-center gap-1.5 pt-2 text-xs text-muted-foreground">
+          <span>Con tecnología</span>
+          <LlenappWordmark size="sm" className="text-foreground" />
+        </p>
       </section>
       {changingPassword && <ChangePasswordDialog onClose={() => setChangingPassword(false)} />}
     </>
@@ -234,7 +332,7 @@ function LicenseBanner() {
   if (membership.role !== 'owner') return null
 
   return (
-    <div role="status" className="mb-6 flex items-start gap-3 rounded-lg bg-warning-muted px-4 py-3 text-sm text-warning">
+    <div role="status" className="mb-6 flex items-start gap-3 rounded-lg border border-warning/30 bg-warning-muted px-4 py-3 text-sm text-warning">
       <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
       <div>
         <p className="font-bold">
@@ -246,12 +344,12 @@ function LicenseBanner() {
   )
 }
 
-/** Page title (H1 28/36 800, phone 24) with optional description and actions on the right. */
+/** Page title (Bricolage Grotesque 800, Brand Manual Page 6) with optional description and actions. */
 export function PageHeader({ title, description, actions }: { title: string; description?: string; actions?: ReactNode }) {
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
       <div className="min-w-0">
-        <h1 className="text-2xl leading-8 font-extrabold tracking-tight md:text-[28px] md:leading-9">{title}</h1>
+        <h1 className="font-display text-2xl leading-8 font-extrabold tracking-tight md:text-[32px] md:leading-10">{title}</h1>
         {description && <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}

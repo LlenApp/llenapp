@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
+import { Link } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Download, Pencil, Plus, Trash2 } from 'lucide-react'
+import { ArrowLeftRight, Download, Loader2, Lock, Pencil, Play, Plus, ShoppingCart, Trash2 } from 'lucide-react'
 import { useAuth } from '@/auth/context'
 import { PageHeader } from '@/components/AppShell'
 import { ErrorText, Field } from '@/components/Field'
@@ -10,11 +11,12 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { downloadCsv } from '@/lib/csv'
-import { formatDateTime, formatUsd, formatVes } from '@/lib/format'
+import { formatDateTime, formatUsd, formatVes, parseAmount } from '@/lib/format'
 import { smartDeleteRegister } from '@/lib/smart-delete'
 import { supabase } from '@/lib/supabase'
 import { toSpanishError } from '@/lib/errors'
 import { cn } from '@/lib/utils'
+import { CashMovementDialog, CloseShiftDialog } from '@/pages/pos/ShiftControls'
 
 type ShiftRow = {
   id: string
@@ -62,10 +64,14 @@ function differences(s: ShiftRow) {
 const money = (value: number, usd: boolean) => (usd ? formatUsd(value) : formatVes(value))
 
 export function CashPage() {
-  const { membership } = useAuth()
+  const { membership, hasModule } = useAuth()
   const tenantId = membership!.tenant_id
+  const queryClient = useQueryClient()
   const [detail, setDetail] = useState<ShiftRow | null>(null)
   const [editingReg, setEditingReg] = useState<{ id: string; name: string; is_active: boolean } | 'new' | null>(null)
+  const [openingFor, setOpeningFor] = useState<{ id: string; name: string } | null>(null)
+  const [movementFor, setMovementFor] = useState<string | null>(null)
+  const [closingShift, setClosingShift] = useState<ShiftRow | null>(null)
   const [showInactive, setShowInactive] = useState(false)
 
   const data = useQuery({
@@ -94,25 +100,34 @@ export function CashPage() {
 
   return (
     <>
-      <div className="mb-6 flex items-start justify-between gap-4">
-        <PageHeader title="Caja" description="Turnos de cada caja: lo que se esperaba, lo que se contó y la diferencia." />
-        <Button variant="outline" onClick={() => setEditingReg('new')}>
-          <Plus aria-hidden /> Caja
-        </Button>
+      <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
+        <PageHeader title="Caja" description="Turnos de cada caja: apertura, gastos o retiros y cuadre al cerrar." />
+        <div className="flex gap-2">
+          {hasModule('pos') && (
+            <Button asChild size="sm">
+              <Link to="/pos">
+                <ShoppingCart aria-hidden /> Punto de venta
+              </Link>
+            </Button>
+          )}
+          <Button variant="outline" size="sm" onClick={() => setEditingReg('new')}>
+            <Plus aria-hidden /> Nueva caja
+          </Button>
+        </div>
       </div>
 
       {data.isError && <ErrorText>{toSpanishError(data.error)}</ErrorText>}
 
-      <div className="mb-4 grid gap-2 sm:grid-cols-2">
-        {data.isPending && <Skeleton className="h-16" />}
+      <div className="mb-4 grid gap-3 sm:grid-cols-2">
+        {data.isPending && <Skeleton className="h-24" />}
         {(data.data?.registers ?? [])
           .filter((r) => showInactive || r.is_active)
           .map((r) => {
             const open = data.data!.shifts.find((s) => s.register_id === r.id && s.status === 'open')
             return (
-              <div key={r.id} className="rounded-lg border bg-card px-4 py-3">
+              <div key={r.id} className="rounded-lg border bg-card p-4">
                 <div className="flex items-center justify-between gap-2">
-                  <p className={cn('truncate text-sm font-medium', !r.is_active && 'text-muted-foreground line-through')}>{r.name}</p>
+                  <p className={cn('truncate text-sm font-bold', !r.is_active && 'text-muted-foreground line-through')}>{r.name}</p>
                   <div className="flex items-center gap-1.5">
                     {!r.is_active ? (
                       <Badge variant="outline">Inactiva</Badge>
@@ -126,14 +141,41 @@ export function CashPage() {
                     </Button>
                   </div>
                 </div>
-                {open && (
+                {open ? (
                   <p className="mt-1 text-xs text-muted-foreground">
                     {person(open.opened_by)} · desde {formatDateTime(open.opened_at)}
                   </p>
+                ) : (
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {r.is_active ? 'Sin turno abierto en este momento.' : 'Caja archivada.'}
+                  </p>
+                )}
+                {r.is_active && (
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {open ? (
+                      <>
+                        <Button size="sm" variant="outline" onClick={() => setMovementFor(open.id)}>
+                          <ArrowLeftRight aria-hidden /> Movimiento
+                        </Button>
+                        <Button size="sm" variant="outline" onClick={() => setClosingShift(open)}>
+                          <Lock aria-hidden /> Cerrar turno
+                        </Button>
+                      </>
+                    ) : (
+                      <Button size="sm" onClick={() => setOpeningFor(r)}>
+                        <Play aria-hidden /> Abrir turno
+                      </Button>
+                    )}
+                  </div>
                 )}
               </div>
             )
           })}
+        {data.data && data.data.registers.filter((r) => showInactive || r.is_active).length === 0 && (
+          <div className="rounded-lg border bg-card p-6 text-sm text-muted-foreground sm:col-span-2">
+            No tienes cajas activas. Crea la primera con <strong>Nueva caja</strong> para abrir turnos y cobrar en el POS.
+          </div>
+        )}
       </div>
       {(data.data?.registers ?? []).some((r) => !r.is_active) && (
         <div className="mb-4">
@@ -216,7 +258,117 @@ export function CashPage() {
           onClose={() => setEditingReg(null)}
         />
       )}
+      {openingFor && (
+        <OpenShiftDialog
+          tenantId={tenantId}
+          register={openingFor}
+          onClose={() => setOpeningFor(null)}
+          onOpened={() => {
+            setOpeningFor(null)
+            queryClient.invalidateQueries({ queryKey: ['cash', tenantId] })
+            queryClient.invalidateQueries({ queryKey: ['shift', tenantId] })
+          }}
+        />
+      )}
+      {movementFor && (
+        <CashMovementDialog
+          shiftId={movementFor}
+          posToken={null}
+          onClose={() => {
+            setMovementFor(null)
+            queryClient.invalidateQueries({ queryKey: ['cash', tenantId] })
+            queryClient.invalidateQueries({ queryKey: ['cash-movements', movementFor] })
+          }}
+        />
+      )}
+      {closingShift && (
+        <CloseShiftDialog
+          shift={{
+            id: closingShift.id,
+            opened_at: closingShift.opened_at,
+            opened_by: closingShift.opened_by,
+            opening_usd: Number(closingShift.opening_usd),
+            opening_ves: Number(closingShift.opening_ves),
+          }}
+          posToken={null}
+          onClose={() => setClosingShift(null)}
+          onClosed={() => {
+            setClosingShift(null)
+            queryClient.invalidateQueries({ queryKey: ['cash', tenantId] })
+            queryClient.invalidateQueries({ queryKey: ['shift', tenantId] })
+          }}
+        />
+      )}
     </>
+  )
+}
+
+function OpenShiftDialog({
+  tenantId,
+  register,
+  onClose,
+  onOpened,
+}: {
+  tenantId: string
+  register: { id: string; name: string }
+  onClose: () => void
+  onOpened: () => void
+}) {
+  const [usd, setUsd] = useState('')
+  const [ves, setVes] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const parse = (v: string) => {
+    const num = parseAmount(v || '0')
+    return Number.isFinite(num) && num >= 0 ? num : NaN
+  }
+
+  const open = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.rpc('open_shift', {
+        p_tenant_id: tenantId,
+        p_register_id: register.id,
+        p_opening_usd: parse(usd),
+        p_opening_ves: parse(ves),
+      })
+      if (error) throw error
+    },
+    onSuccess: onOpened,
+  })
+
+  function onSubmit(e: FormEvent) {
+    e.preventDefault()
+    if (Number.isNaN(parse(usd)) || Number.isNaN(parse(ves))) return setError('Escribe montos válidos (0 si no hay).')
+    setError(null)
+    open.mutate()
+  }
+
+  return (
+    <Dialog open onOpenChange={(v) => !v && onClose()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Abrir turno · {register.name}</DialogTitle>
+          <DialogDescription>Registra el fondo inicial en efectivo antes de vender o cobrar pedidos.</DialogDescription>
+        </DialogHeader>
+        <form onSubmit={onSubmit} noValidate className="space-y-4">
+          <div className="grid grid-cols-2 gap-3">
+            <Field id="co-usd" label="Efectivo inicial $">
+              <Input id="co-usd" inputMode="decimal" className="tabular-nums" placeholder="0" value={usd} onChange={(e) => setUsd(e.target.value)} autoFocus />
+            </Field>
+            <Field id="co-ves" label="Efectivo inicial Bs">
+              <Input id="co-ves" inputMode="decimal" className="tabular-nums" placeholder="0" value={ves} onChange={(e) => setVes(e.target.value)} />
+            </Field>
+          </div>
+          <ErrorText>{error ?? (open.isError ? toSpanishError(open.error) : null)}</ErrorText>
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="outline" onClick={onClose}>Cancelar</Button>
+            <Button type="submit" disabled={open.isPending}>
+              {open.isPending && <Loader2 className="animate-spin" aria-hidden />}
+              Abrir turno
+            </Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
   )
 }
 

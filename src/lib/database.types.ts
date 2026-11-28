@@ -497,6 +497,18 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"quality_check_voids": {
+                  Row: {
+                    "check_id": number,"created_at": string,"tenant_id": string,"voided_by": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "check_id": number,"created_at"?: string,"tenant_id": string,"voided_by"?: string
+                  }
+                  Update: {
+                    "check_id"?: number,"created_at"?: string,"tenant_id"?: string,"voided_by"?: string
+                  }
+                  Relationships: []
                 },"sale_items": {
                   Row: {
                     "id": number,"line_total_usd": number,"liters": number,"product_id": string,"product_name": string,"qty": number,"sale_id": string,"tenant_id": string,"unit_price_usd": number
@@ -766,6 +778,9 @@ isOneToOne: false
                            },
 "complete_maintenance":
 { Args: { "p_notes"?: string,"p_task_id": string }; Returns: undefined
+                           },
+"control_db_health":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "create_customer":
 { Args: { "p_address"?: string,"p_name": string,"p_notes"?: string,"p_phone": string,"p_tenant_id": string,"p_zone_id"?: string }; Returns: string

@@ -85,25 +85,25 @@ function DirectPortalRoute() {
   return <OrderPortalPage />
 }
 
-/** Owner/admin sections, filtered by the modules the company has. */
+/** Owner/admin sections, grouped and filtered by the modules the company has. */
 function usePanelNav(): NavItem[] {
   const { hasModule } = useAuth()
   const items: (NavItem & { module?: string })[] = [
-    { to: '/panel', label: 'Inicio', icon: Home, end: true },
-    { to: '/panel/ventas', label: 'Ventas', icon: Receipt, module: 'pos', tone: 'ventas' },
-    { to: '/panel/pedidos', label: 'Pedidos', icon: ClipboardList, module: 'delivery', tone: 'pedidos' },
-    { to: '/panel/despacho', label: 'Despacho', icon: Truck, module: 'delivery', tone: 'pedidos' },
-    { to: '/panel/caja', label: 'Caja', icon: Vault, module: 'cash', mobile: false, tone: 'caja' },
-    { to: '/panel/agua', label: 'Agua', icon: Droplets, module: 'water_inventory', mobile: false, tone: 'inventario' },
-    { to: '/panel/clientes', label: 'Clientes', icon: Contact, module: 'customers', mobile: false, tone: 'clientes' },
-    { to: '/panel/calidad', label: 'Calidad', icon: FlaskConical, module: 'quality', mobile: false },
-    { to: '/panel/pagos', label: 'Pago móvil', icon: Smartphone, module: 'pos', mobile: false, tone: 'caja' },
-    { to: '/panel/reportes', label: 'Reportes', icon: BarChart3, module: 'reports', mobile: false },
-    { to: '/panel/productos', label: 'Productos', icon: Package, module: 'pos', mobile: false, tone: 'inventario' },
-    { to: '/panel/tasa', label: 'Tasa', icon: DollarSign, module: 'pos', mobile: false, tone: 'caja' },
-    { to: '/panel/personal', label: 'Personal', icon: Users, mobile: false },
-    { to: '/panel/auditoria', label: 'Auditoría', icon: History, mobile: false },
-    { to: '/panel/empresa', label: 'Empresa', icon: Building2, mobile: false },
+    { to: '/panel', label: 'Inicio', icon: Home, end: true, group: 'Operación' },
+    { to: '/panel/ventas', label: 'Ventas', icon: Receipt, module: 'pos', group: 'Operación' },
+    { to: '/panel/pedidos', label: 'Pedidos', icon: ClipboardList, module: 'delivery', group: 'Operación' },
+    { to: '/panel/despacho', label: 'Despacho', icon: Truck, module: 'delivery', group: 'Operación' },
+    { to: '/panel/caja', label: 'Caja', icon: Vault, module: 'cash', mobile: false, group: 'Operación' },
+    { to: '/panel/pagos', label: 'Pago móvil', icon: Smartphone, module: 'pos', mobile: false, group: 'Operación' },
+    { to: '/panel/agua', label: 'Agua', icon: Droplets, module: 'water_inventory', mobile: false, group: 'Planta' },
+    { to: '/panel/productos', label: 'Productos', icon: Package, module: 'pos', mobile: false, group: 'Planta' },
+    { to: '/panel/clientes', label: 'Clientes', icon: Contact, module: 'customers', mobile: false, group: 'Planta' },
+    { to: '/panel/calidad', label: 'Calidad', icon: FlaskConical, module: 'quality', mobile: false, group: 'Planta' },
+    { to: '/panel/tasa', label: 'Tasa BCV', icon: DollarSign, module: 'pos', mobile: false, group: 'Dirección' },
+    { to: '/panel/reportes', label: 'Reportes', icon: BarChart3, module: 'reports', mobile: false, group: 'Dirección' },
+    { to: '/panel/personal', label: 'Personal', icon: Users, mobile: false, group: 'Dirección' },
+    { to: '/panel/empresa', label: 'Empresa', icon: Building2, mobile: false, group: 'Dirección' },
+    { to: '/panel/auditoria', label: 'Auditoría', icon: History, mobile: false, group: 'Dirección' },
   ]
   return items.filter((i) => !i.module || hasModule(i.module))
 }

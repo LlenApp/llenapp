@@ -1,16 +1,20 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ExternalLink, KeyRound, Loader2, LogOut, Plus, RotateCcw, ShieldCheck, Trash2, UserMinus, UserPlus } from 'lucide-react'
+import {
+  Building2, CheckCircle2, Database, Download, ExternalLink, HardDrive, KeyRound, Loader2, LogOut,
+  Plus, RefreshCw, RotateCcw, Search, ShieldCheck, Trash2, UserMinus, UserPlus,
+} from 'lucide-react'
 import { ROLE_LABELS, type Role } from '@/auth/context'
 import { ErrorText, Field, Select } from '@/components/Field'
-import { Logo } from '@/components/Logo'
+import { LlenappWordmark } from '@/components/Logo'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
-import { formatDate, formatUsd } from '@/lib/format'
+import { downloadCsv } from '@/lib/csv'
+import { formatDate, formatRate, formatUsd } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { callControl, readControlSession, saveControlSession, type ControlCredentials } from './api'
 import { ControlWizard } from './ControlWizard'
@@ -42,8 +46,25 @@ type ControlTenant = {
 }
 
 type ModuleDef = { code: string; name: string; tier: string }
-
 type OverviewData = { tenants: ControlTenant[]; modules: ModuleDef[] }
+
+type TenantStats = {
+  days: { date: string; sales: number; usd: number; orders: number }[]
+  products: number
+  tanks: number
+  customers: number
+  open_orders: number
+}
+
+type DbHealth = {
+  postgres_version: string
+  checked_at: string
+  db_size_bytes: number
+  db_size_pretty: string
+  counts: Record<string, number>
+  migrations: { version: string; name: string }[]
+  latest_bcv: { rate_date: string; rate_ves: number } | null
+}
 
 type MemberRow = {
   user_id: string
@@ -59,6 +80,20 @@ const LICENSE_BADGE: Record<ControlTenant['license']['status'], { label: string;
   active: { label: 'Activa', variant: 'success' },
   warning: { label: 'Por vencer', variant: 'warning' },
   suspended: { label: 'Suspendida', variant: 'destructive' },
+}
+
+const TABLE_LABELS: Record<string, string> = {
+  tenants: 'Empresas registradas',
+  members: 'Cuentas de personal',
+  products: 'Productos y recetas',
+  tanks: 'Tanques de agua',
+  customers: 'Clientes finales',
+  sales: 'Ventas históricas (POS)',
+  orders: 'Pedidos a domicilio',
+  cash_shifts: 'Turnos de caja',
+  water_movements: 'Movimientos de litros',
+  quality_checks: 'Controles sanitarios',
+  audit_log: 'Eventos de auditoría',
 }
 
 export function ControlApp() {
@@ -128,14 +163,25 @@ function UnlockControl({ onUnlocked }: { onUnlocked: (c: ControlCredentials) => 
     <div className="flex min-h-svh items-center justify-center px-4 py-10">
       <div className="w-full max-w-md space-y-6">
         <div className="flex items-center justify-between">
-          <Logo name="Llenapp · Control" />
-          <Badge variant="info"><ShieldCheck className="mr-1 size-3.5" aria-hidden /> Proveedor</Badge>
+          <div className="flex items-center gap-2.5">
+            <LlenappWordmark size="md" />
+            <span className="rounded border px-2 py-0.5 text-[11px] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
+              Control
+            </span>
+          </div>
+          <span className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground">
+            <ShieldCheck className="size-3.5 text-primary" aria-hidden /> Proveedor
+          </span>
         </div>
-        <form onSubmit={onSubmit} noValidate className="space-y-4 rounded-lg border bg-card p-6 shadow-e1">
-          <p className="text-sm text-muted-foreground">
-            Portal exclusivo del proveedor. La clave maestra solo vive en la memoria de esta pestaña y firma cada petición con HMAC-SHA256.
-          </p>
-          <Field id="c-secret" label="Clave maestra (CONTROL_SECRET)">
+
+        <form onSubmit={onSubmit} noValidate className="space-y-4 rounded-lg border bg-card p-6">
+          <div>
+            <h1 className="font-display text-xl font-extrabold tracking-tight">Consola maestra de LlenApp</h1>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Gestiona tus plantas clientes, licencias mensuales y salud de la base de datos. Cada petición va firmada con HMAC-SHA256.
+            </p>
+          </div>
+          <Field id="c-secret" label="Clave maestra (CONTROL_SECRET)" hint="Configúrala en Supabase → Edge Functions → Secrets">
             <Input
               id="c-secret"
               type="password"
@@ -145,7 +191,7 @@ function UnlockControl({ onUnlocked }: { onUnlocked: (c: ControlCredentials) => 
               autoFocus
             />
           </Field>
-          <Field id="c-origin" label="Dominio principal de clientes" hint="Para generar los enlaces de acceso y pedidos">
+          <Field id="c-origin" label="Dominio principal de clientes" hint="Para generar los enlaces directos de cada planta">
             <Input id="c-origin" className="font-mono text-xs" value={clientOrigin} onChange={(e) => setClientOrigin(e.target.value)} />
           </Field>
           <details className="text-xs">
@@ -172,30 +218,78 @@ function UnlockControl({ onUnlocked }: { onUnlocked: (c: ControlCredentials) => 
 
 function ControlDashboard({ creds, onSignOut }: { creds: ControlCredentials; onSignOut: () => void }) {
   const queryClient = useQueryClient()
+  const [section, setSection] = useState<'tenants' | 'database'>('tenants')
   const [wizard, setWizard] = useState(false)
   const [expanded, setExpanded] = useState<string | null>(null)
+  const [search, setSearch] = useState('')
+  const [statusFilter, setStatusFilter] = useState<'all' | ControlTenant['license']['status']>('all')
 
   const overview = useQuery({
     queryKey: ['control-overview'],
     queryFn: () => callControl<OverviewData>(creds, { action: 'overview' }),
   })
 
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ['control-overview'] })
+  const refresh = () => {
+    queryClient.invalidateQueries({ queryKey: ['control-overview'] })
+    queryClient.invalidateQueries({ queryKey: ['control-db-health'] })
+  }
 
   const tenants = overview.data?.tenants ?? []
   const modules = overview.data?.modules ?? []
   const totalUsd30d = tenants.reduce((s, t) => s + Number(t.usd_30d), 0)
 
+  const q = search.trim().toLowerCase()
+  const filteredTenants = tenants.filter((t) => {
+    if (statusFilter !== 'all' && t.license.status !== statusFilter) return false
+    if (!q) return true
+    return (
+      t.name.toLowerCase().includes(q) ||
+      t.slug.toLowerCase().includes(q) ||
+      (t.owner?.email ?? '').toLowerCase().includes(q) ||
+      (t.owner?.name ?? '').toLowerCase().includes(q)
+    )
+  })
+
   return (
     <div className="min-h-svh">
       <header className="sticky top-0 z-10 border-b bg-card px-4 py-3 md:px-8">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">
-          <Logo name="Llenapp · Control" />
+          <div className="flex items-center gap-6">
+            <div className="flex items-center gap-2.5">
+              <LlenappWordmark size="md" />
+              <span className="rounded border px-2 py-0.5 text-[11px] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
+                Control
+              </span>
+            </div>
+            <nav className="flex items-center gap-1 rounded-md border bg-background p-1" aria-label="Secciones de control">
+              <button
+                type="button"
+                onClick={() => setSection('tenants')}
+                className={cn(
+                  'inline-flex h-8 items-center gap-1.5 rounded px-3 text-xs font-semibold transition-colors',
+                  section === 'tenants' ? 'bg-foreground text-background' : 'text-muted-foreground hover:text-foreground',
+                )}
+              >
+                <Building2 className="size-3.5" aria-hidden /> Empresas ({tenants.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setSection('database')}
+                className={cn(
+                  'inline-flex h-8 items-center gap-1.5 rounded px-3 text-xs font-semibold transition-colors',
+                  section === 'database' ? 'bg-foreground text-background' : 'text-muted-foreground hover:text-foreground',
+                )}
+              >
+                <Database className="size-3.5" aria-hidden /> Base de datos
+              </button>
+            </nav>
+          </div>
+
           <div className="flex items-center gap-2">
-            <div className="hidden sm:block">
+            <div className="hidden lg:block">
               <ThemeToggle />
             </div>
-            <Button onClick={() => setWizard(true)}>
+            <Button size="sm" onClick={() => setWizard(true)}>
               <Plus aria-hidden /> Nueva empresa
             </Button>
             <Button variant="ghost" size="sm" onClick={onSignOut}>
@@ -206,66 +300,137 @@ function ControlDashboard({ creds, onSignOut }: { creds: ControlCredentials; onS
       </header>
 
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-6 md:px-8">
-        <section className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          <StatCard label="Empresas" value={String(tenants.length)} />
-          <StatCard label="Activas" value={String(tenants.filter((t) => t.license.status === 'active').length)} />
-          <StatCard label="Por vencer / Suspendidas" value={`${tenants.filter((t) => t.license.status === 'warning').length} / ${tenants.filter((t) => t.license.status === 'suspended').length}`} />
-          <StatCard label="Facturado clientes (30d)" value={formatUsd(totalUsd30d)} />
-        </section>
+        {section === 'database' ? (
+          <DatabaseConsole creds={creds} tenants={tenants} modules={modules} />
+        ) : (
+          <>
+            <section className="grid grid-cols-2 gap-3 md:grid-cols-4">
+              <StatCard label="Empresas" value={String(tenants.length)} />
+              <StatCard label="Licencias activas" value={String(tenants.filter((t) => t.license.status === 'active').length)} />
+              <StatCard
+                label="Por vencer / Pausadas"
+                value={`${tenants.filter((t) => t.license.status === 'warning').length} / ${tenants.filter((t) => t.license.status === 'suspended').length}`}
+              />
+              <StatCard label="Volumen plantas (30d)" value={formatUsd(totalUsd30d)} />
+            </section>
 
-        <ErrorText>{overview.isError ? (overview.error as Error).message : null}</ErrorText>
-        {overview.isPending && <Skeleton className="h-48" />}
-
-        <div className="space-y-3">
-          {tenants.map((t) => {
-            const lic = LICENSE_BADGE[t.license.status]
-            const isOpen = expanded === t.id
-            return (
-              <section key={t.id} className={cn('rounded-lg border bg-card', t.license.status === 'suspended' && 'opacity-80')}>
-                <button
-                  type="button"
-                  onClick={() => setExpanded(isOpen ? null : t.id)}
-                  aria-expanded={isOpen}
-                  className="flex w-full flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3.5 text-left hover:bg-secondary/50"
-                >
-                  <div className="min-w-0 flex-1">
-                    <p className="font-bold">{t.name}</p>
-                    <p className="truncate text-xs text-muted-foreground">
-                      <span className="font-mono">/{t.slug}</span>
-                      {' · '}
-                      {t.owner ? `${t.owner.name || t.owner.email} (${t.owner.email})` : 'sin dueño'}
-                      {' · '}
-                      {t.members} persona(s) · {t.customers} cliente(s)
-                    </p>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-sm font-bold tabular-nums">{formatUsd(Number(t.usd_30d))}</p>
-                    <p className="text-xs text-muted-foreground">{t.sales_30d} ventas · {t.orders_30d} pedidos (30d)</p>
-                  </div>
-                  <Badge variant={lic.variant}>{lic.label}</Badge>
-                </button>
-
-                {isOpen && (
-                  <TenantExpanded
-                    creds={creds}
-                    tenant={t}
-                    modules={modules}
-                    onChanged={refresh}
-                    onDeleted={() => {
-                      setExpanded(null)
-                      refresh()
-                    }}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="relative">
+                  <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden />
+                  <Input
+                    className="h-9 w-64 pl-8 text-xs"
+                    placeholder="Buscar planta, slug o dueño…"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
                   />
-                )}
-              </section>
-            )
-          })}
-          {!overview.isPending && tenants.length === 0 && (
-            <p className="rounded-lg border bg-card p-8 text-center text-sm text-muted-foreground">
-              Aún no hay empresas registradas. Crea la primera con "Nueva empresa".
-            </p>
-          )}
-        </div>
+                </div>
+                <div className="inline-flex rounded-md border bg-card p-1">
+                  {(
+                    [
+                      ['all', 'Todas'],
+                      ['active', 'Activas'],
+                      ['warning', 'Por vencer'],
+                      ['suspended', 'Suspendidas'],
+                    ] as const
+                  ).map(([key, label]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => setStatusFilter(key)}
+                      className={cn(
+                        'rounded px-2.5 py-1 text-xs font-semibold transition-colors',
+                        statusFilter === key ? 'bg-foreground text-background' : 'text-muted-foreground hover:text-foreground',
+                      )}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={filteredTenants.length === 0}
+                onClick={() =>
+                  downloadCsv(
+                    `llenapp_empresas_${new Date().toISOString().slice(0, 10)}`,
+                    ['Empresa', 'Slug', 'Estado licencia', 'Vencimiento', 'Dueño', 'Correo dueño', 'Ventas 30d', 'Facturado 30d USD', 'Clientes'],
+                    filteredTenants.map((t) => [
+                      t.name,
+                      t.slug,
+                      LICENSE_BADGE[t.license.status].label,
+                      t.license.due ?? '',
+                      t.owner?.name ?? '',
+                      t.owner?.email ?? '',
+                      t.sales_30d,
+                      Number(t.usd_30d),
+                      t.customers,
+                    ]),
+                  )
+                }
+              >
+                <Download aria-hidden /> CSV
+              </Button>
+            </div>
+
+            <ErrorText>{overview.isError ? (overview.error as Error).message : null}</ErrorText>
+            {overview.isPending && <Skeleton className="h-48" />}
+
+            <div className="space-y-3">
+              {filteredTenants.map((t) => {
+                const lic = LICENSE_BADGE[t.license.status]
+                const isOpen = expanded === t.id
+                return (
+                  <section key={t.id} className={cn('rounded-lg border bg-card', t.license.status === 'suspended' && 'opacity-80')}>
+                    <button
+                      type="button"
+                      onClick={() => setExpanded(isOpen ? null : t.id)}
+                      aria-expanded={isOpen}
+                      className="flex w-full flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3.5 text-left transition-colors hover:bg-secondary/50"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <p className="font-display text-base font-extrabold tracking-tight">{t.name}</p>
+                        <p className="truncate text-xs text-muted-foreground">
+                          <span className="font-mono text-foreground">/{t.slug}</span>
+                          {' · '}
+                          {t.owner ? `${t.owner.name || t.owner.email} (${t.owner.email})` : 'sin dueño'}
+                          {' · '}
+                          {t.members} persona(s) · {t.customers} cliente(s)
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <p className="font-display text-sm font-extrabold tabular-nums">{formatUsd(Number(t.usd_30d))}</p>
+                        <p className="text-xs text-muted-foreground">{t.sales_30d} ventas · {t.orders_30d} pedidos (30d)</p>
+                      </div>
+                      <Badge variant={lic.variant}>{lic.label}</Badge>
+                    </button>
+
+                    {isOpen && (
+                      <TenantExpanded
+                        creds={creds}
+                        tenant={t}
+                        modules={modules}
+                        onChanged={refresh}
+                        onDeleted={() => {
+                          setExpanded(null)
+                          refresh()
+                        }}
+                      />
+                    )}
+                  </section>
+                )
+              })}
+              {!overview.isPending && filteredTenants.length === 0 && (
+                <p className="rounded-lg border bg-card p-8 text-center text-sm text-muted-foreground">
+                  {tenants.length === 0
+                    ? 'Aún no hay empresas registradas. Crea la primera con "Nueva empresa".'
+                    : 'Ninguna empresa coincide con el filtro actual.'}
+                </p>
+              )}
+            </div>
+          </>
+        )}
       </main>
 
       {wizard && <ControlWizard creds={creds} onClose={() => setWizard(false)} onDone={refresh} />}
@@ -273,11 +438,175 @@ function ControlDashboard({ creds, onSignOut }: { creds: ControlCredentials; onS
   )
 }
 
+function DatabaseConsole({
+  creds,
+  tenants,
+  modules,
+}: {
+  creds: ControlCredentials
+  tenants: ControlTenant[]
+  modules: ModuleDef[]
+}) {
+  const health = useQuery({
+    queryKey: ['control-db-health'],
+    queryFn: () => callControl<DbHealth>(creds, { action: 'db_health' }),
+  })
+
+  const h = health.data
+  // Supabase Free plan includes 500 MB database storage (524,288,000 bytes).
+  const FREE_QUOTA_BYTES = 500 * 1024 * 1024
+  const pct = h ? Math.min(100, (h.db_size_bytes / FREE_QUOTA_BYTES) * 100) : 0
+
+  function downloadDirectoryBackup() {
+    const payload = {
+      exported_at: new Date().toISOString(),
+      supabase_url: creds.supabaseUrl,
+      db_health: h ?? null,
+      modules,
+      tenants,
+    }
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `llenapp-directorio-${new Date().toISOString().slice(0, 10)}.json`
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="font-display text-2xl font-extrabold tracking-tight">Base de datos y arquitectura</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Estado en vivo de tu motor PostgreSQL en Supabase, aislamiento multiempresa y ciclo de respaldos.
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <Button variant="outline" size="sm" onClick={() => health.refetch()} disabled={health.isFetching}>
+            <RefreshCw className={health.isFetching ? 'animate-spin' : ''} aria-hidden /> Actualizar
+          </Button>
+          <Button size="sm" onClick={downloadDirectoryBackup}>
+            <Download aria-hidden /> Respaldo directorio (.json)
+          </Button>
+        </div>
+      </div>
+
+      <ErrorText>{health.isError ? (health.error as Error).message : null}</ErrorText>
+
+      {health.isPending ? (
+        <Skeleton className="h-44" />
+      ) : h ? (
+        <>
+          <section className="grid gap-4 md:grid-cols-3">
+            <div className="rounded-lg border bg-card p-5 md:col-span-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold tracking-[0.06em] text-muted-foreground uppercase">
+                  Almacenamiento PostgreSQL {h.postgres_version}
+                </span>
+                <HardDrive className="size-4 text-muted-foreground" aria-hidden />
+              </div>
+              <div className="mt-2 flex items-baseline justify-between gap-2">
+                <span className="font-display text-3xl font-extrabold tabular-nums">{h.db_size_pretty}</span>
+                <span className="text-xs text-muted-foreground tabular-nums">
+                  {pct.toFixed(1)} % de 500 MB (Plan Free) · 8 GB en Plan Pro
+                </span>
+              </div>
+              <div className="mt-3 h-3 overflow-hidden rounded-full border bg-background" aria-hidden>
+                <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${Math.max(2, pct)}%` }} />
+              </div>
+              <p className="mt-2 text-xs text-muted-foreground">
+                100.000 ventas ocupan ~45 MB. Con esta arquitectura una sola base soporta decenas de plantas embotelladoras sin costo extra.
+              </p>
+            </div>
+
+            <div className="rounded-lg border bg-card p-5">
+              <span className="text-xs font-semibold tracking-[0.06em] text-muted-foreground uppercase">
+                Última tasa BCV en base
+              </span>
+              <p className="mt-2 font-display text-3xl font-extrabold tabular-nums">
+                {h.latest_bcv ? formatRate(Number(h.latest_bcv.rate_ves)) : '—'}
+              </p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {h.latest_bcv ? `Fecha valor ${formatDate(h.latest_bcv.rate_date)}` : 'Sin tasa BCV registrada'}
+              </p>
+              <p className="mt-3 text-xs text-muted-foreground">
+                Compartida automáticamente con todas las plantas activas mediante <code className="font-mono">sync-bcv</code>.
+              </p>
+            </div>
+          </section>
+
+          <section className="grid gap-4 lg:grid-cols-2">
+            <div className="rounded-lg border bg-card">
+              <h2 className="border-b px-4 py-3 text-base font-extrabold">Registros totales en el sistema</h2>
+              <ul className="divide-y text-sm">
+                {Object.entries(TABLE_LABELS).map(([key, label]) => (
+                  <li key={key} className="flex items-center justify-between px-4 py-2.5">
+                    <span className="text-muted-foreground">{label}</span>
+                    <span className="font-mono font-semibold tabular-nums">{h.counts[key] ?? 0}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="space-y-4">
+              <div className="rounded-lg border bg-card p-4">
+                <h2 className="text-base font-extrabold">Cómo se administra en el día a día</h2>
+                <ul className="mt-3 space-y-2.5 text-xs text-muted-foreground">
+                  <li className="flex gap-2">
+                    <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+                    <span>
+                      <strong className="text-foreground">Alta y corte sin SQL:</strong> cada cliente nuevo se crea desde <strong>Nueva empresa</strong> con su propio <code className="font-mono">/slug</code>, dueño y módulos. Si se atrasa en la mensualidad, cambias su licencia a <em>Aviso</em> o <em>Suspendida</em> en un clic.
+                    </span>
+                  </li>
+                  <li className="flex gap-2">
+                    <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+                    <span>
+                      <strong className="text-foreground">Aislamiento total (RLS):</strong> PostgreSQL exige <code className="font-mono">tenant_id</code> en cada fila; una planta jamás puede leer ni tocar productos, clientes ni ventas de otra.
+                    </span>
+                  </li>
+                  <li className="flex gap-2">
+                    <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+                    <span>
+                      <strong className="text-foreground">Contabilidad blindada + limpieza inteligente:</strong> ventas, turnos y auditoría son inmutables (solo se anulan dejando rastro), mientras que productos o clientes creados por error sin historial sí se eliminan limpio.
+                    </span>
+                  </li>
+                  <li className="flex gap-2">
+                    <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+                    <span>
+                      <strong className="text-foreground">Evolución segura:</strong> todo cambio futuro de tablas va versionado en <code className="font-mono">supabase/migrations</code> ({h.migrations.length} migraciones activas).
+                    </span>
+                  </li>
+                </ul>
+              </div>
+
+              <div className="rounded-lg border bg-card">
+                <h2 className="border-b px-4 py-2.5 text-sm font-extrabold">
+                  Migraciones aplicadas ({h.migrations.length})
+                </h2>
+                <ul className="max-h-48 divide-y overflow-y-auto text-xs [scrollbar-width:thin]">
+                  {h.migrations.map((m) => (
+                    <li key={m.version} className="flex items-center justify-between px-4 py-2">
+                      <span className="truncate font-medium">{m.name}</span>
+                      <span className="font-mono text-muted-foreground">{m.version}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </section>
+        </>
+      ) : null}
+    </div>
+  )
+}
+
 function StatCard({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-lg border bg-card p-4">
-      <p className="text-xs font-semibold text-muted-foreground">{label}</p>
-      <p className="mt-1 text-2xl font-extrabold tabular-nums">{value}</p>
+      <p className="text-[11px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">{label}</p>
+      <p className="mt-1.5 font-display text-2xl font-extrabold tabular-nums">{value}</p>
     </div>
   )
 }
@@ -304,6 +633,11 @@ function TenantExpanded({
   const members = useQuery({
     queryKey: ['control-members', tenant.id],
     queryFn: () => callControl<{ members: MemberRow[] }>(creds, { action: 'members', tenant_id: tenant.id }),
+  })
+
+  const stats = useQuery({
+    queryKey: ['control-stats', tenant.id],
+    queryFn: () => callControl<TenantStats>(creds, { action: 'stats', tenant_id: tenant.id, days: 14 }),
   })
 
   const toggleMod = useMutation({
@@ -333,6 +667,7 @@ function TenantExpanded({
   })
 
   const base = creds.clientOrigin.replace(/\/+$/, '')
+  const maxDayUsd = Math.max(1, ...(stats.data?.days.map((d) => Number(d.usd)) ?? [1]))
 
   return (
     <div className="space-y-5 border-t px-4 py-4">
@@ -347,9 +682,51 @@ function TenantExpanded({
         </a>
       </div>
 
+      {/* Pulso e inventario de los últimos 14 días */}
+      {stats.data && (
+        <div className="grid gap-3 rounded-md border bg-background/50 p-3.5 sm:grid-cols-[1fr_220px]">
+          <div>
+            <p className="text-[11px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">
+              Actividad últimos 14 días ($)
+            </p>
+            <div className="mt-2 flex h-14 items-end gap-1" aria-label="Ventas diarias de los últimos 14 días">
+              {stats.data.days.map((d) => {
+                const h = Number(d.usd) > 0 ? Math.max(12, Math.round((Number(d.usd) / maxDayUsd) * 100)) : 4
+                return (
+                  <div key={d.date} className="group relative flex h-full flex-1 items-end" title={`${d.date}: ${formatUsd(Number(d.usd))} (${d.sales} ventas, ${d.orders} pedidos)`}>
+                    <div
+                      className={cn('w-full rounded-t-xs transition-all', Number(d.usd) > 0 ? 'bg-primary' : 'bg-border')}
+                      style={{ height: `${h}%` }}
+                    />
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-2 text-xs">
+            <div className="rounded border bg-card p-2">
+              <p className="text-muted-foreground">Productos</p>
+              <p className="font-display text-base font-extrabold tabular-nums">{stats.data.products}</p>
+            </div>
+            <div className="rounded border bg-card p-2">
+              <p className="text-muted-foreground">Tanques</p>
+              <p className="font-display text-base font-extrabold tabular-nums">{stats.data.tanks}</p>
+            </div>
+            <div className="rounded border bg-card p-2">
+              <p className="text-muted-foreground">Clientes</p>
+              <p className="font-display text-base font-extrabold tabular-nums">{stats.data.customers}</p>
+            </div>
+            <div className="rounded border bg-card p-2">
+              <p className="text-muted-foreground">Pedidos abiertos</p>
+              <p className="font-display text-base font-extrabold tabular-nums">{stats.data.open_orders}</p>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Módulos */}
       <div>
-        <h3 className="mb-2 text-sm font-bold">Módulos contratados</h3>
+        <h3 className="mb-2 text-xs font-semibold tracking-[0.06em] text-muted-foreground uppercase">Módulos contratados</h3>
         <div className="flex flex-wrap gap-2">
           {modules.map((m) => {
             const on = tenant.modules.includes(m.code)
@@ -361,8 +738,8 @@ function TenantExpanded({
                 disabled={m.code === 'core' || toggleMod.isPending}
                 onClick={() => toggleMod.mutate({ code: m.code, enabled: !on })}
                 className={cn(
-                  'h-9 rounded-full border px-3.5 text-xs font-bold transition-colors disabled:cursor-not-allowed',
-                  on ? 'border-transparent bg-accent text-accent-foreground' : 'text-muted-foreground hover:bg-secondary',
+                  'h-8 rounded-full border px-3 text-xs font-bold transition-colors disabled:cursor-not-allowed',
+                  on ? 'border-primary bg-primary/15 text-foreground' : 'text-muted-foreground hover:bg-secondary',
                 )}
               >
                 {m.name}
@@ -374,8 +751,8 @@ function TenantExpanded({
       </div>
 
       {/* Licencia y cobro */}
-      <div className="rounded-md border bg-secondary/30 p-3.5">
-        <h3 className="mb-3 text-sm font-bold">Licencia y cobro mensual</h3>
+      <div className="rounded-md border bg-background/50 p-3.5">
+        <h3 className="mb-3 text-xs font-semibold tracking-[0.06em] text-muted-foreground uppercase">Licencia y cobro mensual</h3>
         <div className="grid gap-3 sm:grid-cols-3">
           <Field id={`lic-st-${tenant.id}`} label="Estado">
             <Select id={`lic-st-${tenant.id}`} value={licStatus} onChange={(e) => setLicStatus(e.target.value as ControlTenant['license']['status'])}>
@@ -410,12 +787,12 @@ function TenantExpanded({
       {/* Personas */}
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <h3 className="text-sm font-bold">Personas de la empresa</h3>
+          <h3 className="text-xs font-semibold tracking-[0.06em] text-muted-foreground uppercase">Personas de la empresa</h3>
           <Button size="sm" variant="outline" onClick={() => setAddingOwner(true)}>
             <UserPlus aria-hidden /> Asignar dueño
           </Button>
         </div>
-        <ul className="divide-y divide-border-subtle rounded-md border">
+        <ul className="divide-y rounded-md border">
           {members.isPending && <li className="p-3"><Skeleton className="h-8" /></li>}
           {members.data?.members.map((m) => (
             <li key={m.user_id} className="flex flex-wrap items-center gap-3 px-3 py-2.5">
@@ -446,7 +823,7 @@ function TenantExpanded({
 
       {/* Zona de peligro */}
       <div className="space-y-2 rounded-md border border-destructive/30 p-3">
-        <h3 className="text-sm font-bold text-destructive">Zona de peligro</h3>
+        <h3 className="text-xs font-semibold tracking-[0.06em] text-destructive uppercase">Zona de peligro</h3>
         <p className="text-xs text-muted-foreground">Reiniciar deja la empresa limpia con turnos y plantillas por defecto. Eliminar borra todo.</p>
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="destructive" onClick={() => setPurgeMode('reset')}>

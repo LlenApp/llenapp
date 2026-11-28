@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { formatDate, formatDateTime, parseAmount } from '@/lib/format'
 import { useMaintenanceTasks, type MaintenanceTask } from '@/lib/queries'
-import { smartDeleteMaintenanceTask } from '@/lib/smart-delete'
+import { smartDeleteMaintenanceTask, smartVoidQualityCheck } from '@/lib/smart-delete'
 import { supabase } from '@/lib/supabase'
 import { toSpanishError } from '@/lib/errors'
 import { cn } from '@/lib/utils'
@@ -32,14 +32,21 @@ export function QualityPage() {
   const checks = useQuery({
     queryKey: ['quality-checks', tenantId],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('quality_checks')
-        .select('id, point, tds_ppm, ph, chlorine_ppm, notes, created_at')
-        .eq('tenant_id', tenantId)
-        .order('id', { ascending: false })
-        .limit(30)
-      if (error) throw error
-      return data
+      const [rows, voids] = await Promise.all([
+        supabase
+          .from('quality_checks')
+          .select('id, point, tds_ppm, ph, chlorine_ppm, notes, created_at')
+          .eq('tenant_id', tenantId)
+          .order('id', { ascending: false })
+          .limit(40),
+        supabase
+          .from('quality_check_voids')
+          .select('check_id')
+          .eq('tenant_id', tenantId),
+      ])
+      if (rows.error) throw rows.error
+      const hidden = new Set((voids.data ?? []).map((v) => Number(v.check_id)))
+      return rows.data.filter((c) => !hidden.has(Number(c.id))).slice(0, 30)
     },
   })
 
@@ -56,10 +63,7 @@ export function QualityPage() {
   })
 
   const deleteCheck = useMutation({
-    mutationFn: async (checkId: number) => {
-      const { error } = await supabase.rpc('delete_quality_check', { p_check_id: checkId })
-      if (error) throw error
-    },
+    mutationFn: (checkId: number) => smartVoidQualityCheck(tenantId, checkId),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['quality-checks', tenantId] }),
   })
 

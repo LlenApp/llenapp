@@ -1,11 +1,14 @@
 import { useState, type FormEvent } from 'react'
+import { Link } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Loader2, LogOut } from 'lucide-react'
+import { LayoutDashboard, Loader2, LogOut } from 'lucide-react'
 import { z } from 'zod'
+import { useAuth } from '@/auth/context'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { ErrorText, Field, Select } from '@/components/Field'
+import { InstallAppButton } from '@/components/InstallAppButton'
 import { Logo } from '@/components/Logo'
 import { parseAmount } from '@/lib/format'
 import { supabase } from '@/lib/supabase'
@@ -109,6 +112,8 @@ export function OpenShiftScreen({
   onLock?: () => void
   onSignOut: () => void
 }) {
+  const { membership } = useAuth()
+  const isAdmin = membership?.role === 'owner' || membership?.role === 'admin'
   const queryClient = useQueryClient()
   const [usd, setUsd] = useState('')
   const [ves, setVes] = useState('')
@@ -125,7 +130,10 @@ export function OpenShiftScreen({
       })
       if (error) throw error
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['shift', tenantId] }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['shift', tenantId] })
+      queryClient.invalidateQueries({ queryKey: ['cash', tenantId] })
+    },
   })
 
   function onSubmit(e: FormEvent) {
@@ -141,6 +149,14 @@ export function OpenShiftScreen({
         <Logo name={companyName} />
         <div className="flex items-center gap-2">
           <span className="hidden text-sm text-muted-foreground sm:inline">{sellerName}</span>
+          <InstallAppButton variant="ghost" size="sm" label="Instalar" />
+          {isAdmin && (
+            <Button variant="ghost" size="sm" asChild>
+              <Link to="/panel">
+                <LayoutDashboard aria-hidden /> Panel
+              </Link>
+            </Button>
+          )}
           <Button variant="ghost" size="sm" onClick={onLock ?? onSignOut}>
             <LogOut aria-hidden />
             {onLock ? 'Cambiar vendedor' : 'Salir'}

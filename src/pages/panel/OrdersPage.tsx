@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  ArrowLeft, Ban, Check, Copy, ExternalLink, FileText, Link2, MessageCircle, Phone, Plus, Receipt, Truck, X,
+  ArrowLeft, Ban, Check, Copy, Download, ExternalLink, FileText, Link2, MessageCircle, Phone, Plus, Receipt, Truck, Vault, X,
 } from 'lucide-react'
 import { useAuth } from '@/auth/context'
 import { PageHeader } from '@/components/AppShell'
@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
+import { downloadCsv } from '@/lib/csv'
 import { formatDate, formatDateTime, formatQty, formatUsd, formatVes, PAYMENT_LABELS, round2 } from '@/lib/format'
 import {
   acceptedPayments,
@@ -109,9 +110,34 @@ export function OrdersPage() {
     <>
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <PageHeader title="Pedidos" description="Cada pedido con su pago: quién pagó, quién falta y los comprobantes que envían los clientes." />
-        <div className="flex gap-2">
-          <Button asChild variant="outline"><Link to="/panel/despacho"><Truck aria-hidden /> Despacho</Link></Button>
-          <Button onClick={() => setCreating(true)}><Plus aria-hidden /> Pedido</Button>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={list.length === 0}
+            title="Descargar pedidos para Excel"
+            onClick={() =>
+              downloadCsv(
+                `pedidos_${new Date().toISOString().slice(0, 10)}`,
+                ['Pedido N°', 'Fecha entrega', 'Cliente', 'Teléfono', 'Zona', 'Turno', 'Estado', 'Pago', 'Total USD'],
+                list.map((o) => [
+                  pad(o.number),
+                  o.delivery_date,
+                  o.contact_name,
+                  formatPhone(o.phone),
+                  o.zone?.name ?? '',
+                  o.slot?.name ?? '',
+                  o.status,
+                  o.payment,
+                  o.total_usd,
+                ]),
+              )
+            }
+          >
+            <Download aria-hidden /> CSV
+          </Button>
+          <Button asChild variant="outline" size="sm"><Link to="/panel/despacho"><Truck aria-hidden /> Despacho</Link></Button>
+          <Button size="sm" onClick={() => setCreating(true)}><Plus aria-hidden /> Pedido</Button>
         </div>
       </div>
 
@@ -376,9 +402,16 @@ export function OrderDetailPage() {
                 <Receipt aria-hidden /> {payment === 'paid' ? 'Entregar (ya pagó)' : 'Cobrar y entregar'}
               </Button>
               {!canCharge && (
-                <p className="text-xs text-muted-foreground">
-                  Para cobrar aquí abre un turno en {register?.name ?? 'la caja'} desde el punto de venta. También puede cobrar el repartidor al entregar.
-                </p>
+                <div className="space-y-2 rounded-md border bg-background/60 p-2.5 text-xs text-muted-foreground">
+                  <p>
+                    Para cobrar aquí abre primero un turno en {register?.name ?? 'una caja activa'}.
+                  </p>
+                  <Button asChild variant="outline" size="sm" className="w-full">
+                    <Link to="/panel/caja">
+                      <Vault aria-hidden /> Abrir turno en Caja
+                    </Link>
+                  </Button>
+                </div>
               )}
               <div className="grid grid-cols-2 gap-2">
                 <Button variant="outline" size="sm" onClick={copyLink}>

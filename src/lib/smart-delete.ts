@@ -125,3 +125,14 @@ export async function smartRemoveStaffMember(tenantId: string, userId: string): 
   if (del.error) throw del.error
   if (!del.data?.length) throw new Error('No tienes permiso para quitar a esta persona.')
 }
+
+export async function smartVoidQualityCheck(tenantId: string, checkId: number): Promise<void> {
+  const rpc = await supabase.rpc('delete_quality_check', { p_check_id: checkId })
+  if (!rpc.error) return
+  if (!isMissingRpc(rpc.error)) throw rpc.error
+
+  const ins = await supabase
+    .from('quality_check_voids')
+    .insert({ tenant_id: tenantId, check_id: checkId })
+  if (ins.error && ins.error.code !== '23505') throw ins.error
+}

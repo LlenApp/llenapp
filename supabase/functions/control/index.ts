@@ -15,7 +15,7 @@ const cors = {
 const MAX_SKEW_MS = 5 * 60_000
 
 const RESERVED_SLUGS = new Set([
-  'login', 'recuperar', 'panel', 'pos', 'reparto', 'calidad', 'v', 'pedir', 'pedido',
+  'login', 'entrar', 'recuperar', 'panel', 'pos', 'reparto', 'calidad', 'v', 'pedir', 'pedido',
   'sin-acceso', 'plataforma', 'control', 'admin', 'api', 'assets', 'precios',
   'privacidad', 'terminos', 'soporte', 'demo',
 ])
@@ -29,6 +29,7 @@ const slugSchema = z
 
 const actionSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('overview') }),
+  z.object({ action: z.literal('db_health') }),
   z.object({ action: z.literal('stats'), tenant_id: z.string().uuid(), days: z.number().int().min(1).max(120).optional() }),
   z.object({ action: z.literal('members'), tenant_id: z.string().uuid() }),
   z.object({
@@ -150,6 +151,11 @@ Deno.serve(async (req) => {
       if (mods.error) return json(400, { error: mods.error.message })
       return json(200, { tenants: ov.data ?? [], modules: mods.data ?? [] })
     }
+    case 'db_health': {
+      const { data, error } = await admin.rpc('control_db_health')
+      if (error) return json(400, { error: error.message })
+      return json(200, data)
+    }
     case 'stats': {
       const { data, error } = await admin.rpc('control_stats', { p_tenant_id: body.tenant_id, p_days: body.days ?? 30 })
       if (error) return json(400, { error: error.message })
@@ -164,7 +170,7 @@ Deno.serve(async (req) => {
       const { error } = await admin.rpc('control_set_module', {
         p_tenant_id: body.tenant_id,
         p_module_code: body.module_code,
-        p_enabled: body.enabled,
+        enabled: body.enabled,
       })
       if (error) return json(400, { error: error.message })
       return json(200, { ok: true })
@@ -245,6 +251,21 @@ Deno.serve(async (req) => {
       const fn = body.action === 'reset_tenant' ? 'control_reset_tenant' : 'control_delete_tenant'
       const { data, error } = await admin.rpc(fn, { p_tenant_id: body.tenant_id })
       if (error) return json(400, { error: error.message })
+
+      if (body.action === 'reset_tenant') {
+        // Guarantee starter defaults exist even if an older purge_tenant ran
+        const { data: regs } = await admin.from('cash_registers').select('id').eq('tenant_id', body.tenant_id).limit(1)
+        if (!regs?.length) {
+          await admin.from('cash_registers').insert({ tenant_id: body.tenant_id, name: 'Caja principal' })
+        }
+        const { data: slots } = await admin.from('delivery_slots').select('id').eq('tenant_id', body.tenant_id).limit(1)
+        if (!slots?.length) {
+          await admin.from('delivery_slots').insert([
+            { tenant_id: body.tenant_id, name: 'Mañana', sort_order: 1 },
+            { tenant_id: body.tenant_id, name: 'Tarde', sort_order: 2 },
+          ])
+        }
+      }
       return json(200, { removed: data })
     }
   }
