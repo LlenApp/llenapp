@@ -133,11 +133,13 @@
   - Repo GitHub renombrado de `agua-erp` a `https://github.com/IamDalesso/llenapp.git` y sincronizado (`git push`).
   - Organización Supabase renombrada de `AguaLivery` a **`LlenApp`**, proyecto renombrado de `AGUALIVERY ERP` a **`LlenApp`**, y `startupllenapp@gmail.com` invitado como **Owner**.
 
+- **Documentación y marca**:
+  - Manual de uso oficial **Versión 1.0** generado en PDF (diseño Manual de Marca v1.0, 14 páginas, sin pendientes): `docs/Manual-de-uso-LlenApp-v1.0.pdf` (y copia en `Downloads`).
+  - Wallpapers empresariales 16:9 (`1920×1080`) generados en modo Oscuro y Claro en `Downloads`.
+
 ### Pendientes Inmediatos (próxima sesión)
 1. **Respaldos en Google Drive**: Instalar `rclone` (`winget install Rclone.Rclone`), correr `rclone config` vinculando `gdrive` con `startupllenapp@gmail.com`, pegar el contenido de `rclone.conf` en el secreto `RCLONE_CONFIG` de `github.com/LlenApp/llenapp` (`Settings → Secrets and variables → Actions`), y correr una prueba manual de `backup.yml`.
-2. **Documentación Legal y Manual de Uso (en Claude Sonnet)**: Subir este archivo `LLENAPP.md` a Claude para redactar:
-   - Borrador de Términos y Condiciones + Contrato de Suscripción SaaS + Política de Privacidad (adaptado a Venezuela).
-   - Manual de uso / Dossier comercial para dueños de plantas, cajeros y repartidores.
+2. **Paquete Legal (en Claude Sonnet)**: Subir `LLENAPP.md` a Claude para redactar el borrador de Términos y Condiciones + Contrato de Suscripción SaaS + Política de Privacidad (adaptado a Venezuela).
 3. **Opcional**: Dar de alta la primera planta cliente real desde `https://control.llenapp.com`.
 
 ---
