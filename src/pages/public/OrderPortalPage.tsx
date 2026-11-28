@@ -557,7 +557,6 @@ export function OrderPortalPage() {
               type="tel"
               inputMode="numeric"
               autoComplete="tel-national"
-              maxLength={11}
               className="font-mono tracking-wide tabular-nums"
               placeholder="04121234567"
               value={form.phone}

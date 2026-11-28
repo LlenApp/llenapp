@@ -559,7 +559,7 @@ function AddCustomerDialog({ tenantId, onClose }: { tenantId: string; onClose: (
         <form onSubmit={onSubmit} noValidate className="space-y-3">
           <div className="grid gap-3 sm:grid-cols-2">
             <Field id="nc-name" label="Nombre"><Input id="nc-name" value={f.name} onChange={(e) => setF({ ...f, name: sanitizePersonName(e.target.value) })} maxLength={80} autoFocus /></Field>
-            <Field id="nc-phone" label="Celular"><Input id="nc-phone" type="tel" inputMode="numeric" className="font-mono tabular-nums" placeholder="04121234567" value={f.phone} onChange={(e) => setF({ ...f, phone: sanitizeVePhone(e.target.value) })} maxLength={11} /></Field>
+            <Field id="nc-phone" label="Celular"><Input id="nc-phone" type="tel" inputMode="numeric" className="font-mono tabular-nums" placeholder="04121234567" value={f.phone} onChange={(e) => setF({ ...f, phone: sanitizeVePhone(e.target.value) })} /></Field>
           </div>
           <Field id="nc-address" label="Dirección"><Input id="nc-address" value={f.address} onChange={(e) => setF({ ...f, address: e.target.value })} maxLength={200} /></Field>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -663,7 +663,7 @@ function EditCustomerDialog({
         <form onSubmit={onSubmit} noValidate className="space-y-3">
           <div className="grid gap-3 sm:grid-cols-2">
             <Field id="cu-name" label="Nombre"><Input id="cu-name" maxLength={80} value={f.name} onChange={(e) => setF({ ...f, name: sanitizePersonName(e.target.value) })} /></Field>
-            <Field id="cu-phone" label="Celular"><Input id="cu-phone" type="tel" inputMode="numeric" maxLength={11} className="font-mono tabular-nums" value={f.phone} onChange={(e) => setF({ ...f, phone: sanitizeVePhone(e.target.value) })} /></Field>
+            <Field id="cu-phone" label="Celular"><Input id="cu-phone" type="tel" inputMode="numeric" className="font-mono tabular-nums" value={f.phone} onChange={(e) => setF({ ...f, phone: sanitizeVePhone(e.target.value) })} /></Field>
           </div>
           <Field id="cu-address" label="Dirección"><Input id="cu-address" value={f.address} onChange={(e) => setF({ ...f, address: e.target.value })} /></Field>
           <div className="grid grid-cols-2 gap-3">

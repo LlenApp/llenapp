@@ -97,7 +97,6 @@ export function StaffOrderDialog({ tenantId, onClose }: { tenantId: string; onCl
                 id="so-phone"
                 type="tel"
                 inputMode="numeric"
-                maxLength={11}
                 className="font-mono tabular-nums"
                 placeholder="04121234567"
                 value={f.phone}
