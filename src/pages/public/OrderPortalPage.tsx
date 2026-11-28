@@ -1,7 +1,24 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { Check, CheckCircle2, Copy, Loader2, MessageCircle, Minus, Plus, RotateCcw } from 'lucide-react'
+import {
+  ArrowRight,
+  Check,
+  CheckCircle2,
+  Copy,
+  Droplets,
+  Loader2,
+  MapPin,
+  MessageCircle,
+  Minus,
+  Phone,
+  Plus,
+  RotateCcw,
+  ShoppingBag,
+  Sparkles,
+  Truck,
+  User,
+} from 'lucide-react'
 import { z } from 'zod'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -92,7 +109,7 @@ function StepBadge({ step, done }: { step: number; done: boolean }) {
   return (
     <span
       className={cn(
-        'inline-flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-bold tabular-nums transition-colors',
+        'inline-flex size-7 shrink-0 items-center justify-center rounded-full border text-xs font-extrabold tabular-nums transition-colors',
         done
           ? 'border-primary bg-primary text-primary-foreground'
           : 'border-border bg-secondary text-muted-foreground',
@@ -195,13 +212,17 @@ export function OrderPortalPage() {
   const totalItems = (c?.products ?? []).reduce((s, p) => s + (qty[p.id] ?? 0), 0)
   const totalUsd = round2((c?.products ?? []).reduce((s, p) => s + p.price_usd * (qty[p.id] ?? 0), 0))
 
+  const phoneValid = isValidVePhone(form.phone)
+  const nameValid = isValidPersonName(form.name)
+  const addressValid = form.address.trim().length >= 5
+  const zoneValid = (c?.zones.length ?? 0) === 0 || Boolean(effectiveZone)
+  const slotValid = (c?.slots.length ?? 0) === 0 || Boolean(effectiveSlot)
+
   const step1Done = totalItems > 0
-  const step2Done =
-    isValidVePhone(form.phone) &&
-    isValidPersonName(form.name) &&
-    form.address.trim().length >= 5 &&
-    ((c?.zones.length ?? 0) === 0 || Boolean(effectiveZone)) &&
-    ((c?.slots.length ?? 0) === 0 || Boolean(effectiveSlot))
+  const step2Done = phoneValid && nameValid && addressValid && zoneValid && slotValid
+  const readinessPct = Math.round(
+    (([step1Done, phoneValid, nameValid, addressValid, zoneValid && slotValid].filter(Boolean).length) / 5) * 100,
+  )
 
   const order = useMutation({
     mutationFn: async () => {
@@ -284,10 +305,10 @@ export function OrderPortalPage() {
 
   if (catalog.isPending) {
     return (
-      <main className="mx-auto max-w-lg space-y-4 px-4 py-8">
-        <Skeleton className="h-8 w-48" />
-        <Skeleton className="h-44 rounded-lg" />
-        <Skeleton className="h-72 rounded-lg" />
+      <main className="mx-auto max-w-xl space-y-5 px-4 py-8">
+        <Skeleton className="h-24 rounded-2xl" />
+        <Skeleton className="h-44 rounded-2xl" />
+        <Skeleton className="h-72 rounded-2xl" />
       </main>
     )
   }
@@ -295,7 +316,7 @@ export function OrderPortalPage() {
   if (catalog.isError || !c) {
     return (
       <main className="flex min-h-svh items-center justify-center px-4 text-center">
-        <div className="max-w-sm space-y-3 rounded-lg border bg-card p-6">
+        <div className="max-w-sm space-y-3 rounded-2xl border bg-card p-6">
           <h1 className="text-lg font-extrabold">Pedidos no disponibles</h1>
           <p className="text-sm text-muted-foreground">
             Esta empresa no existe o no está recibiendo pedidos por la web en este momento.
@@ -312,29 +333,33 @@ export function OrderPortalPage() {
     const link = placed.signature ? orderTrackUrl(placed.id, placed.signature) : null
     const companyDigits = c.phone?.replace(/\D/g, '')
     return (
-      <main className="mx-auto max-w-lg px-4 py-8">
+      <main className="mx-auto max-w-xl px-4 py-8">
         <Logo name={c.name} className="mb-6" />
-        <div className="rounded-lg border bg-card p-6">
-          <div className="flex items-start gap-3">
-            <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary">
-              <CheckCircle2 className="size-5" aria-hidden />
+        <div className="rounded-2xl border bg-card p-6">
+          <div className="flex items-start gap-3.5">
+            <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
+              <CheckCircle2 className="size-6" aria-hidden />
             </span>
             <div className="min-w-0">
-              <h1 className="text-xl font-extrabold">¡Pedido recibido!</h1>
+              <p className="font-mono text-[11px] font-semibold tracking-wider text-primary uppercase">
+                Pedido N° {String(placed.number).padStart(4, '0')}
+              </p>
+              <h1 className="mt-0.5 text-2xl font-extrabold">¡Pedido recibido!</h1>
               <p className="mt-1 text-sm text-muted-foreground">
-                Pedido <span className="font-mono font-semibold text-foreground">N° {String(placed.number).padStart(4, '0')}</span>{' '}
-                para el {formatDate(placed.delivery_date)}
+                Programado para el <strong className="text-foreground">{formatDate(placed.delivery_date)}</strong>
                 {placed.slot ? `, turno ${placed.slot.toLowerCase()}` : ''}. Te avisaremos por WhatsApp.
               </p>
             </div>
           </div>
 
-          <div className="mt-5 flex items-baseline justify-between rounded-md border bg-secondary/50 px-4 py-3">
+          <div className="mt-5 flex items-baseline justify-between rounded-xl border bg-secondary/60 px-4 py-3.5">
             <span className="text-xs font-medium text-muted-foreground">Total aproximado</span>
             <div className="text-right">
-              <p className="font-display text-xl font-extrabold tabular-nums">{formatUsd(placed.total_usd)}</p>
+              <p className="font-display text-2xl font-extrabold tabular-nums">{formatUsd(placed.total_usd)}</p>
               {c.rate_ves ? (
-                <p className="text-xs text-muted-foreground tabular-nums">{formatVes(round2(placed.total_usd * c.rate_ves))}</p>
+                <p className="font-mono text-xs text-muted-foreground tabular-nums">
+                  {formatVes(round2(placed.total_usd * c.rate_ves))}
+                </p>
               ) : null}
             </div>
           </div>
@@ -342,7 +367,7 @@ export function OrderPortalPage() {
 
           <div className="mt-5 flex flex-col gap-2 sm:flex-row">
             {link && (
-              <Button asChild className="flex-1">
+              <Button asChild className="h-11 flex-1 font-bold">
                 <Link to={`/pedido/${placed.id}?s=${placed.signature}`}>Ver estado del pedido</Link>
               </Button>
             )}
@@ -350,6 +375,7 @@ export function OrderPortalPage() {
               <Button
                 type="button"
                 variant="outline"
+                className="h-11"
                 onClick={() => {
                   navigator.clipboard?.writeText(link).then(() => {
                     setCopiedLink(true)
@@ -358,12 +384,12 @@ export function OrderPortalPage() {
                 }}
               >
                 {copiedLink ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
-                {copiedLink ? 'Copiado' : 'Copiar enlace'}
+                {copiedLink ? 'Enlace copiado' : 'Copiar enlace'}
               </Button>
             )}
           </div>
 
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t pt-4">
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t pt-4">
             <button
               type="button"
               className="text-xs font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
@@ -380,7 +406,7 @@ export function OrderPortalPage() {
                 href={`https://wa.me/${companyDigits.startsWith('0') ? `58${companyDigits.slice(1)}` : companyDigits}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline"
               >
                 <MessageCircle className="size-3.5" aria-hidden /> Escribir por WhatsApp
               </a>
@@ -401,7 +427,7 @@ export function OrderPortalPage() {
           </div>
         )}
         {reported && (
-          <p role="status" className="mt-4 flex items-center gap-2 rounded-lg border bg-card p-4 text-sm font-medium text-primary">
+          <p role="status" className="mt-4 flex items-center gap-2 rounded-2xl border bg-card p-4 text-sm font-medium text-primary">
             <Check className="size-4 shrink-0" aria-hidden />
             Recibimos tu comprobante. Lo revisamos y te avisamos por WhatsApp.
           </p>
@@ -410,16 +436,53 @@ export function OrderPortalPage() {
     )
   }
 
-  const phoneValid = isValidVePhone(form.phone)
-  const nameValid = isValidPersonName(form.name)
-
   return (
-    <main className="mx-auto max-w-lg px-4 pt-6 pb-36">
-      <header className="mb-6 space-y-1.5">
-        <Logo name={c.name} />
-        <p className="text-sm text-muted-foreground">
-          Pide tu agua en menos de un minuto. Pagas al recibir o antes por pago móvil.
-        </p>
+    <main className="mx-auto max-w-xl px-4 pt-5 pb-36">
+      {/* Hero Header Card */}
+      <header className="mb-5 overflow-hidden rounded-2xl border bg-card">
+        <div className="p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <Logo name={c.name} />
+            <div className="flex items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary">
+                <span className="size-1.5 rounded-full bg-primary" aria-hidden />
+                Pedidos abiertos
+              </span>
+              {c.rate_ves ? (
+                <span className="rounded-full border border-border bg-secondary px-2.5 py-1 font-mono text-[11px] font-medium text-muted-foreground tabular-nums">
+                  BCV · {formatVes(c.rate_ves)}
+                </span>
+              ) : null}
+            </div>
+          </div>
+
+          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+            Haz tu pedido en menos de un minuto. Pagas al recibir o antes por pago móvil.
+          </p>
+
+          <div className="mt-3.5 flex flex-wrap gap-2 text-xs text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5 rounded-md bg-secondary px-2.5 py-1">
+              <Truck className="size-3.5 text-primary" aria-hidden /> Entrega directa a tu puerta
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-md bg-secondary px-2.5 py-1">
+              <Sparkles className="size-3.5 text-primary" aria-hidden /> Sin registro ni contraseñas
+            </span>
+          </div>
+        </div>
+
+        {/* Live liquid-fill progress bar */}
+        <div className="border-t bg-secondary/40 px-5 py-2.5">
+          <div className="mb-1.5 flex items-center justify-between text-[11px] font-medium">
+            <span className="tracking-wider text-muted-foreground uppercase">Progreso del pedido</span>
+            <span className="font-mono font-semibold text-foreground tabular-nums">{readinessPct}%</span>
+          </div>
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-border">
+            <div
+              className="h-full rounded-full bg-primary transition-[width] duration-300"
+              style={{ width: `${Math.max(readinessPct, 6)}%` }}
+            />
+          </div>
+        </div>
       </header>
 
       <form id="order-form" onSubmit={onSubmit} noValidate className="space-y-5">
@@ -428,21 +491,26 @@ export function OrderPortalPage() {
           id="section-products"
           tabIndex={-1}
           className={cn(
-            'rounded-lg border bg-card transition-colors outline-none',
+            'overflow-hidden rounded-2xl border bg-card transition-colors outline-none',
             errors.items && 'border-destructive',
           )}
         >
-          <div className="flex items-center justify-between gap-2 border-b px-4 py-3">
+          <div className="flex items-center justify-between gap-2 border-b px-5 py-3.5">
             <div className="flex items-center gap-2.5">
               <StepBadge step={1} done={step1Done} />
-              <h2 className="text-base font-extrabold">¿Qué necesitas?</h2>
+              <div>
+                <h2 className="text-base font-extrabold leading-tight">¿Qué necesitas?</h2>
+                <p className="text-xs text-muted-foreground">Toca para agregar a tu pedido</p>
+              </div>
             </div>
             {totalItems > 0 && (
-              <span className="rounded-full bg-primary/15 px-2.5 py-0.5 font-mono text-xs font-semibold text-primary tabular-nums">
-                {totalItems} {totalItems === 1 ? 'unidad' : 'unidades'}
+              <span className="inline-flex items-center gap-1 rounded-full bg-primary/15 px-2.5 py-1 font-mono text-xs font-semibold text-primary tabular-nums">
+                <ShoppingBag className="size-3" aria-hidden />
+                {totalItems}
               </span>
             )}
           </div>
+
           <ul className="divide-y">
             {c.products.map((p) => {
               const q = qty[p.id] ?? 0
@@ -451,83 +519,112 @@ export function OrderPortalPage() {
                 <li
                   key={p.id}
                   className={cn(
-                    'flex items-center gap-3 px-4 py-3.5 transition-colors',
+                    'flex items-center gap-3.5 px-5 py-4 transition-colors',
                     q > 0 && 'bg-primary/[0.05]',
                   )}
                 >
+                  <span
+                    className={cn(
+                      'inline-flex size-10 shrink-0 items-center justify-center rounded-xl border transition-colors',
+                      q > 0
+                        ? 'border-primary/40 bg-primary/15 text-primary'
+                        : 'border-border bg-secondary text-muted-foreground',
+                    )}
+                    aria-hidden
+                  >
+                    <Droplets className="size-4" />
+                  </span>
+
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold text-foreground">{p.name}</p>
-                    <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
-                      {formatUsd(p.price_usd)}
-                      {c.rate_ves ? ` · ${formatVes(round2(p.price_usd * c.rate_ves))}` : ''}
+                    <p className="text-sm font-semibold leading-snug text-foreground">{p.name}</p>
+                    <p className="mt-0.5 flex flex-wrap items-baseline gap-x-2 text-xs tabular-nums">
+                      <span className="font-mono font-semibold text-foreground">{formatUsd(p.price_usd)}</span>
+                      {c.rate_ves ? (
+                        <span className="font-mono text-muted-foreground">{formatVes(round2(p.price_usd * c.rate_ves))}</span>
+                      ) : null}
                     </p>
                     {q > 0 && (
                       <p className="mt-1 font-mono text-xs font-semibold text-primary tabular-nums">
-                        Subtotal: {formatUsd(lineTotal)}
+                        {q} × {formatUsd(p.price_usd)} = {formatUsd(lineTotal)}
                       </p>
                     )}
                   </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      aria-label={`Quitar ${p.name}`}
-                      disabled={q === 0}
-                      onClick={() => {
-                        setQty((s) => ({ ...s, [p.id]: Math.max(0, q - 1) }))
-                        clearError('items')
-                      }}
-                      className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-border bg-secondary text-foreground transition-colors hover:bg-border disabled:opacity-35"
-                    >
-                      <Minus className="size-4" aria-hidden />
-                    </button>
-                    <span
-                      className={cn(
-                        'w-7 text-center font-mono text-sm font-bold tabular-nums',
-                        q > 0 ? 'text-foreground' : 'text-muted-foreground',
-                      )}
-                      aria-live="polite"
-                    >
-                      {q}
-                    </span>
+
+                  {q === 0 ? (
                     <button
                       type="button"
                       aria-label={`Agregar ${p.name}`}
-                      disabled={q >= 50}
                       onClick={() => {
-                        setQty((s) => ({ ...s, [p.id]: q + 1 }))
+                        setQty((s) => ({ ...s, [p.id]: 1 }))
                         clearError('items')
                       }}
-                      className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-primary bg-primary text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-35"
+                      className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border border-primary/40 bg-primary/10 px-3.5 text-xs font-bold text-primary transition-colors hover:bg-primary hover:text-primary-foreground"
                     >
-                      <Plus className="size-4" aria-hidden />
+                      <Plus className="size-3.5" aria-hidden />
+                      Agregar
                     </button>
-                  </div>
+                  ) : (
+                    <div className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-secondary p-1">
+                      <button
+                        type="button"
+                        aria-label={`Quitar ${p.name}`}
+                        onClick={() => {
+                          setQty((s) => ({ ...s, [p.id]: Math.max(0, q - 1) }))
+                          clearError('items')
+                        }}
+                        className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-card text-foreground transition-colors hover:bg-border"
+                      >
+                        <Minus className="size-3.5" aria-hidden />
+                      </button>
+                      <span
+                        className="w-6 text-center font-mono text-sm font-bold text-foreground tabular-nums"
+                        aria-live="polite"
+                      >
+                        {q}
+                      </span>
+                      <button
+                        type="button"
+                        aria-label={`Agregar ${p.name}`}
+                        disabled={q >= 50}
+                        onClick={() => {
+                          setQty((s) => ({ ...s, [p.id]: q + 1 }))
+                          clearError('items')
+                        }}
+                        className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-35"
+                      >
+                        <Plus className="size-3.5" aria-hidden />
+                      </button>
+                    </div>
+                  )}
                 </li>
               )
             })}
             {c.products.length === 0 && (
-              <li className="px-4 py-6 text-center text-sm text-muted-foreground">No hay productos disponibles en este momento.</li>
+              <li className="px-5 py-6 text-center text-sm text-muted-foreground">No hay productos disponibles en este momento.</li>
             )}
           </ul>
           {errors.items && (
-            <p role="alert" className="border-t border-destructive/30 bg-destructive-muted/40 px-4 py-2.5 text-xs font-medium text-destructive">
+            <p role="alert" className="border-t border-destructive/30 bg-destructive-muted/40 px-5 py-2.5 text-xs font-medium text-destructive">
               {errors.items}
             </p>
           )}
         </section>
 
         {/* Step 2: Delivery details */}
-        <section className="space-y-4 rounded-lg border bg-card p-4">
-          <div className="flex items-center justify-between gap-2">
+        <section className="space-y-4 rounded-2xl border bg-card p-5">
+          <div className="flex items-center justify-between gap-2 border-b pb-3.5">
             <div className="flex items-center gap-2.5">
               <StepBadge step={2} done={step2Done} />
-              <h2 className="text-base font-extrabold">¿A dónde te lo llevamos?</h2>
+              <div>
+                <h2 className="text-base font-extrabold leading-tight">¿A dónde te lo llevamos?</h2>
+                <p className="text-xs text-muted-foreground">Tus datos quedan guardados en este dispositivo</p>
+              </div>
             </div>
             {hadSavedBuyer && (
               <button
                 type="button"
                 onClick={resetBuyer}
-                className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-muted-foreground hover:bg-secondary hover:text-foreground"
+                className="inline-flex items-center gap-1 rounded-md border border-border bg-secondary px-2.5 py-1 text-xs font-medium text-muted-foreground hover:text-foreground"
                 title="Limpiar datos guardados"
               >
                 <RotateCcw className="size-3" aria-hidden /> Limpiar
@@ -535,63 +632,72 @@ export function OrderPortalPage() {
             )}
           </div>
 
-          <Field
-            id="w-phone"
-            label="Celular (WhatsApp)"
-            error={errors.phone}
-            hint="11 números empezando con 0 (ej: 04121234567)"
-            meta={
-              <span
-                className={cn(
-                  'inline-flex items-center gap-1 font-mono text-xs tabular-nums',
-                  phoneValid ? 'font-semibold text-success' : 'text-muted-foreground',
-                )}
-              >
-                {phoneValid && <Check className="size-3.5" aria-hidden />}
-                {form.phone.length}/11
-              </span>
-            }
-          >
-            <Input
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field
               id="w-phone"
-              type="tel"
-              inputMode="numeric"
-              autoComplete="tel-national"
-              className="font-mono tracking-wide tabular-nums"
-              placeholder="04121234567"
-              value={form.phone}
-              onChange={(e) => handlePhoneChange(e.target.value)}
-              onBlur={() => validateFieldOnBlur('phone')}
-              aria-invalid={!!errors.phone}
-              aria-describedby={errors.phone ? 'w-phone-error' : undefined}
-            />
-          </Field>
-
-          <Field
-            id="w-name"
-            label="Nombre y apellido"
-            error={errors.name}
-            hint="Solo letras y espacios, sin números ni signos"
-            meta={
-              nameValid ? (
-                <span className="inline-flex items-center gap-1 text-xs font-semibold text-success">
-                  <Check className="size-3.5" aria-hidden /> Listo
+              label="Celular (WhatsApp)"
+              error={errors.phone}
+              hint="11 números con 0 inicial"
+              meta={
+                <span
+                  className={cn(
+                    'inline-flex items-center gap-1 font-mono text-xs tabular-nums',
+                    phoneValid ? 'font-semibold text-success' : 'text-muted-foreground',
+                  )}
+                >
+                  {phoneValid && <Check className="size-3.5" aria-hidden />}
+                  {form.phone.length}/11
                 </span>
-              ) : null
-            }
-          >
-            <Input
+              }
+            >
+              <div className="relative flex items-center">
+                <Phone className="pointer-events-none absolute left-3.5 size-4 text-muted-foreground" aria-hidden />
+                <Input
+                  id="w-phone"
+                  type="tel"
+                  inputMode="numeric"
+                  autoComplete="tel-national"
+                  className="pl-10 font-mono tracking-wide tabular-nums"
+                  placeholder="04121234567"
+                  value={form.phone}
+                  onChange={(e) => handlePhoneChange(e.target.value)}
+                  onBlur={() => validateFieldOnBlur('phone')}
+                  aria-invalid={!!errors.phone}
+                  aria-describedby={errors.phone ? 'w-phone-error' : undefined}
+                />
+              </div>
+            </Field>
+
+            <Field
               id="w-name"
-              autoComplete="name"
-              maxLength={80}
-              placeholder="Ej: María Pérez"
-              value={form.name}
-              onChange={(e) => handleNameChange(e.target.value)}
-              onBlur={() => validateFieldOnBlur('name')}
-              aria-invalid={!!errors.name}
-              aria-describedby={errors.name ? 'w-name-error' : undefined}
-            />
-          </Field>
+              label="Nombre y apellido"
+              error={errors.name}
+              hint="Solo letras, sin signos"
+              meta={
+                nameValid ? (
+                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-success">
+                    <Check className="size-3.5" aria-hidden /> Listo
+                  </span>
+                ) : null
+              }
+            >
+              <div className="relative flex items-center">
+                <User className="pointer-events-none absolute left-3.5 size-4 text-muted-foreground" aria-hidden />
+                <Input
+                  id="w-name"
+                  autoComplete="name"
+                  maxLength={80}
+                  className="pl-10"
+                  placeholder="Ej: María Pérez"
+                  value={form.name}
+                  onChange={(e) => handleNameChange(e.target.value)}
+                  onBlur={() => validateFieldOnBlur('name')}
+                  aria-invalid={!!errors.name}
+                  aria-describedby={errors.name ? 'w-name-error' : undefined}
+                />
+              </div>
+            </Field>
+          </div>
 
           <Field
             id="w-address"
@@ -599,17 +705,21 @@ export function OrderPortalPage() {
             error={errors.address}
             hint="Calle, casa o edificio y un punto de referencia"
           >
-            <Input
-              id="w-address"
-              autoComplete="street-address"
-              maxLength={300}
-              placeholder="Ej: Av. Principal, Casa 12, frente a la farmacia"
-              value={form.address}
-              onChange={(e) => setField('address', e.target.value)}
-              onBlur={() => validateFieldOnBlur('address')}
-              aria-invalid={!!errors.address}
-              aria-describedby={errors.address ? 'w-address-error' : undefined}
-            />
+            <div className="relative flex items-center">
+              <MapPin className="pointer-events-none absolute left-3.5 size-4 text-muted-foreground" aria-hidden />
+              <Input
+                id="w-address"
+                autoComplete="street-address"
+                maxLength={300}
+                className="pl-10"
+                placeholder="Ej: Av. Principal, Casa 12, frente a la farmacia"
+                value={form.address}
+                onChange={(e) => setField('address', e.target.value)}
+                onBlur={() => validateFieldOnBlur('address')}
+                aria-invalid={!!errors.address}
+                aria-describedby={errors.address ? 'w-address-error' : undefined}
+              />
+            </div>
           </Field>
 
           {c.zones.length > 0 && (
@@ -631,9 +741,9 @@ export function OrderPortalPage() {
             </Field>
           )}
 
-          {/* Day: 1-tap segmented buttons (faster than dropdown) */}
+          {/* Day: 1-tap segmented buttons */}
           {dates.length > 0 && (
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <span className="block text-sm font-medium leading-none">Día de entrega</span>
               <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Día de entrega">
                 {dates.map((d, i) => {
@@ -646,12 +756,13 @@ export function OrderPortalPage() {
                       aria-checked={selected}
                       onClick={() => setField('date', d)}
                       className={cn(
-                        'flex h-11 flex-col items-center justify-center rounded-md border px-2 text-xs font-semibold transition-colors',
+                        'flex h-11 items-center justify-center gap-1.5 rounded-lg border px-2 text-xs font-semibold transition-colors',
                         selected
                           ? 'border-primary bg-primary/15 text-primary'
                           : 'border-border bg-secondary text-foreground hover:border-muted-foreground/40',
                       )}
                     >
+                      {selected && <Check className="size-3.5 shrink-0" aria-hidden />}
                       <span>{i === 0 ? 'Hoy' : i === 1 ? 'Mañana' : formatDate(d)}</span>
                     </button>
                   )
@@ -663,7 +774,7 @@ export function OrderPortalPage() {
           {/* Slot: 1-tap buttons if <= 4 options, centered Select if more */}
           {c.slots.length > 0 && (
             c.slots.length <= 4 ? (
-              <div id="w-slot" tabIndex={-1} className="space-y-1.5 outline-none">
+              <div id="w-slot" tabIndex={-1} className="space-y-2 outline-none">
                 <span className="block text-sm font-medium leading-none">Turno de entrega</span>
                 <div
                   className={cn('grid gap-2', c.slots.length === 1 ? 'grid-cols-1' : 'grid-cols-2')}
@@ -680,7 +791,7 @@ export function OrderPortalPage() {
                         aria-checked={selected}
                         onClick={() => setField('slot', s.id)}
                         className={cn(
-                          'flex h-11 items-center justify-center gap-1.5 rounded-md border px-3 text-sm font-semibold transition-colors',
+                          'flex h-11 items-center justify-center gap-1.5 rounded-lg border px-3 text-sm font-semibold transition-colors',
                           selected
                             ? 'border-primary bg-primary/15 text-primary'
                             : errors.slot
@@ -722,25 +833,56 @@ export function OrderPortalPage() {
         </section>
 
         {/* Step 3: Payment & Notes */}
-        <section className="space-y-4 rounded-lg border bg-card p-4">
-          <div className="flex items-center gap-2.5">
+        <section className="space-y-4 rounded-2xl border bg-card p-5">
+          <div className="flex items-center gap-2.5 border-b pb-3.5">
             <StepBadge step={3} done={Boolean(form.payment)} />
             <div>
-              <h2 className="text-base font-extrabold">Pago y detalles</h2>
+              <h2 className="text-base font-extrabold leading-tight">Pago y detalles</h2>
               <p className="text-xs text-muted-foreground">Opcional — también puedes decidir al recibir</p>
             </div>
           </div>
 
-          <Field id="w-pay" label="¿Cómo vas a pagar?">
-            <Select id="w-pay" value={form.payment} onChange={(e) => setField('payment', e.target.value)}>
-              <option value="">Decidir al recibir</option>
-              {Object.entries(PAYMENT_LABELS).map(([k, v]) => (
-                <option key={k} value={k}>
-                  {v}
-                </option>
-              ))}
-            </Select>
-          </Field>
+          <div className="space-y-2">
+            <span className="block text-sm font-medium leading-none">¿Cómo vas a pagar?</span>
+            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="¿Cómo vas a pagar?">
+              <button
+                type="button"
+                role="radio"
+                aria-checked={form.payment === ''}
+                onClick={() => setField('payment', '')}
+                className={cn(
+                  'inline-flex h-10 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors',
+                  form.payment === ''
+                    ? 'border-primary bg-primary/15 text-primary'
+                    : 'border-border bg-secondary text-foreground hover:border-muted-foreground/40',
+                )}
+              >
+                {form.payment === '' && <Check className="size-3.5" aria-hidden />}
+                Decidir al recibir
+              </button>
+              {Object.entries(PAYMENT_LABELS).map(([k, v]) => {
+                const selected = form.payment === k
+                return (
+                  <button
+                    key={k}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    onClick={() => setField('payment', k)}
+                    className={cn(
+                      'inline-flex h-10 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors',
+                      selected
+                        ? 'border-primary bg-primary/15 text-primary'
+                        : 'border-border bg-secondary text-foreground hover:border-muted-foreground/40',
+                    )}
+                  >
+                    {selected && <Check className="size-3.5" aria-hidden />}
+                    {v}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
 
           <Field id="w-notes" label="Nota para el repartidor (opcional)">
             <Input
@@ -769,22 +911,24 @@ export function OrderPortalPage() {
         </p>
       </form>
 
-      {/* Sticky summary & CTA bar */}
-      <div className="fixed inset-x-0 bottom-0 border-t bg-background/95 px-4 pt-3 pb-[max(env(safe-area-inset-bottom),12px)] backdrop-blur-sm">
-        <div className="mx-auto max-w-lg space-y-2">
+      {/* Floating Dock Summary & CTA */}
+      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 px-4 pb-[max(env(safe-area-inset-bottom),14px)]">
+        <div className="pointer-events-auto mx-auto max-w-xl rounded-2xl border border-border bg-card/95 px-4 py-3 shadow-e2 backdrop-blur-md">
           <ErrorText>{order.isError ? toSpanishError(order.error) : null}</ErrorText>
           <div className="flex items-center gap-3">
             <div className="min-w-0 flex-1">
               <div className="flex items-baseline gap-2">
-                <p className="font-display text-xl font-extrabold tabular-nums">{formatUsd(totalUsd)}</p>
+                <p className="font-display text-2xl font-extrabold leading-none tabular-nums">{formatUsd(totalUsd)}</p>
                 {totalItems > 0 && (
-                  <span className="text-xs text-muted-foreground tabular-nums">
-                    ({totalItems} {totalItems === 1 ? 'art.' : 'arts.'})
+                  <span className="rounded-full bg-secondary px-2 py-0.5 font-mono text-[11px] font-semibold text-muted-foreground tabular-nums">
+                    {totalItems} {totalItems === 1 ? 'ud.' : 'uds.'}
                   </span>
                 )}
               </div>
               {c.rate_ves ? (
-                <p className="text-xs text-muted-foreground tabular-nums">{formatVes(round2(totalUsd * c.rate_ves))}</p>
+                <p className="mt-1 font-mono text-xs text-muted-foreground tabular-nums">
+                  {formatVes(round2(totalUsd * c.rate_ves))}
+                </p>
               ) : null}
             </div>
             <Button
@@ -795,8 +939,14 @@ export function OrderPortalPage() {
               disabled={order.isPending}
               aria-busy={order.isPending}
             >
-              {order.isPending && <Loader2 className="animate-spin" aria-hidden />}
-              Hacer pedido
+              {order.isPending ? (
+                <Loader2 className="animate-spin" aria-hidden />
+              ) : (
+                <>
+                  Hacer pedido
+                  <ArrowRight className="size-4" aria-hidden />
+                </>
+              )}
             </Button>
           </div>
         </div>
