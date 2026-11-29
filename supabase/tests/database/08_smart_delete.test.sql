@@ -74,9 +74,11 @@ select is((select bottles_held from public.customers where id = pg_temp.id('cust
 select is(public.delete_or_archive_customer(pg_temp.id('cust')), 'deleted', 'unused customer is deleted');
 
 -- 3. Tank smart delete: unused vs with water movement.
+select pg_temp.logout();
 insert into public.tanks (id, tenant_id, name, capacity_l, water_type) values
   ('30000000-0000-4000-a000-000000000001', pg_temp.id('t'), 'Crudo A', 1000, 'raw'),
   ('30000000-0000-4000-a000-000000000002', pg_temp.id('t'), 'Crudo B', 1000, 'raw');
+select pg_temp.login(pg_temp.id('owner'));
 
 select is(public.delete_or_archive_tank('30000000-0000-4000-a000-000000000001'), 'deleted', 'unused tank is deleted');
 select public.record_cistern_fill('30000000-0000-4000-a000-000000000002', 500, 'Cisterna');

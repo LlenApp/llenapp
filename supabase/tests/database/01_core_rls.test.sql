@@ -35,7 +35,7 @@ grant execute on all functions in schema pg_temp to authenticated, anon;
 
 -- Fixture: two companies, each with owner/admin/seller.
 create temp table ids (k text primary key, v uuid);
-grant select, insert on ids to authenticated;
+grant select, insert on ids to authenticated, service_role;
 grant select on ids to anon;
 
 insert into ids values
