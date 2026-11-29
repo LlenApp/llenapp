@@ -102,11 +102,11 @@ export function AuditPage() {
 
       <ErrorText>{log.isError ? toSpanishError(log.error) : null}</ErrorText>
 
-      <section className="rounded-lg border bg-card">
-        <ul className="divide-y">
+      <section className="rounded-2xl border border-border/80 bg-card overflow-hidden">
+        <ul className="divide-y divide-border/50">
           {log.isPending &&
             Array.from({ length: 5 }, (_, i) => (
-              <li key={i} className="px-4 py-3">
+              <li key={i} className="px-5 py-3.5">
                 <Skeleton className="h-5 w-3/4" />
               </li>
             ))}

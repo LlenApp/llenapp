@@ -115,8 +115,8 @@ export function PinLock({
         </div>
       </header>
       <main className="flex flex-1 items-center justify-center p-6">
-        <div className="w-full max-w-xs text-center">
-          <h1 className="text-lg font-semibold">Ingresa tu PIN</h1>
+        <div className="w-full max-w-xs rounded-3xl border border-border/80 bg-card p-6 text-center shadow-sm">
+          <h1 className="font-display text-xl font-bold">Ingresa tu PIN</h1>
           <p className="mt-1 text-sm text-muted-foreground">Cada venta queda a tu nombre.</p>
 
           <div className="mt-6 flex justify-center gap-3" aria-live="polite" aria-label={`${pin.length} de 4 dígitos`}>
@@ -124,8 +124,8 @@ export function PinLock({
               <span
                 key={i}
                 className={cn(
-                  'size-3.5 rounded-full border border-foreground/40',
-                  i < pin.length && 'border-primary bg-primary',
+                  'size-3.5 rounded-full border border-foreground/40 transition-all',
+                  i < pin.length && 'scale-110 border-primary bg-primary',
                 )}
               />
             ))}
@@ -135,20 +135,20 @@ export function PinLock({
             {busy ? <Loader2 className="mx-auto size-4 animate-spin text-muted-foreground" aria-label="Verificando" /> : message}
           </p>
 
-          <div className="mt-4 grid grid-cols-3 gap-2">
+          <div className="mt-4 grid grid-cols-3 gap-2.5">
             {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((d) => (
-              <Button key={d} variant="outline" size="pos" className="h-16 text-xl" onClick={() => press(d)}>
+              <Button key={d} variant="outline" size="pos" className="h-15 rounded-2xl border-border/80 font-display text-xl font-bold" onClick={() => press(d)}>
                 {d}
               </Button>
             ))}
             <span />
-            <Button variant="outline" size="pos" className="h-16 text-xl" onClick={() => press('0')}>
+            <Button variant="outline" size="pos" className="h-15 rounded-2xl border-border/80 font-display text-xl font-bold" onClick={() => press('0')}>
               0
             </Button>
             <Button
               variant="ghost"
               size="pos"
-              className="h-16"
+              className="h-15 rounded-2xl"
               onClick={() => setBoth(pinRef.current.slice(0, -1))}
               aria-label="Borrar"
             >

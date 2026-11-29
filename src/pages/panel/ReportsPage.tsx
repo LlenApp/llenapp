@@ -82,16 +82,16 @@ export function ReportsPage() {
 
       <ErrorText>{report.isError ? toSpanishError(report.error) : null}</ErrorText>
 
-      <div className="mb-4 grid grid-cols-2 gap-2 md:grid-cols-4">
+      <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">
         {[
           { label: 'Ventas', value: r ? String(r.totals.sales) : null, sub: r && r.totals.voided ? `${r.totals.voided} anuladas` : undefined },
           { label: 'Total $', value: r ? formatUsd(r.totals.usd) : null },
           { label: 'Total Bs', value: r ? formatVes(r.totals.ves) : null },
           { label: 'Agua vendida', value: r ? formatLiters(r.totals.liters) : null },
         ].map((t) => (
-          <div key={t.label} className="rounded-lg border bg-card px-3 py-3">
+          <div key={t.label} className="rounded-2xl border border-border/80 bg-card px-4 py-3.5">
             <p className="text-xs text-muted-foreground">{t.label}</p>
-            {t.value === null ? <Skeleton className="mt-1 h-6 w-20" /> : <p className="mt-0.5 truncate text-lg font-semibold">{t.value}</p>}
+            {t.value === null ? <Skeleton className="mt-1 h-6 w-20" /> : <p className="mt-0.5 truncate text-lg font-bold font-display tabular-nums">{t.value}</p>}
             {t.sub && <p className="text-xs text-muted-foreground">{t.sub}</p>}
           </div>
         ))}

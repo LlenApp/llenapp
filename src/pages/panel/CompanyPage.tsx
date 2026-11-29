@@ -100,7 +100,7 @@ export function CompanyPage() {
       />
 
       {company.isPending ? (
-        <div className="space-y-4 rounded-lg border bg-card p-4">
+        <div className="space-y-4 rounded-2xl border border-border/80 bg-card p-5">
           {FIELDS.map((f) => (
             <Skeleton key={f.key} className="h-14" />
           ))}
@@ -108,7 +108,7 @@ export function CompanyPage() {
       ) : company.isError ? (
         <p role="alert" className="text-sm text-destructive">{toSpanishError(company.error)}</p>
       ) : (
-        <form onSubmit={onSubmit} noValidate className="max-w-xl space-y-4 rounded-lg border bg-card p-4 md:p-6">
+        <form onSubmit={onSubmit} noValidate className="max-w-xl space-y-4 rounded-2xl border border-border/80 bg-card p-5 md:p-6">
           <fieldset disabled={!canEdit || save.isPending} className="space-y-4">
             {FIELDS.map((f) => (
               <div key={f.key} className="space-y-1.5">

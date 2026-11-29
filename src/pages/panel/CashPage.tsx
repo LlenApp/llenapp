@@ -125,9 +125,9 @@ export function CashPage() {
           .map((r) => {
             const open = data.data!.shifts.find((s) => s.register_id === r.id && s.status === 'open')
             return (
-              <div key={r.id} className="rounded-lg border bg-card p-4">
+              <div key={r.id} className="rounded-2xl border border-border/80 bg-card p-5">
                 <div className="flex items-center justify-between gap-2">
-                  <p className={cn('truncate text-sm font-bold', !r.is_active && 'text-muted-foreground line-through')}>{r.name}</p>
+                  <p className={cn('truncate text-sm font-bold font-display', !r.is_active && 'text-muted-foreground line-through')}>{r.name}</p>
                   <div className="flex items-center gap-1.5">
                     {!r.is_active ? (
                       <Badge variant="outline">Inactiva</Badge>
@@ -172,7 +172,7 @@ export function CashPage() {
             )
           })}
         {data.data && data.data.registers.filter((r) => showInactive || r.is_active).length === 0 && (
-          <div className="rounded-lg border bg-card p-6 text-sm text-muted-foreground sm:col-span-2">
+          <div className="rounded-2xl border border-border/80 bg-card p-6 text-sm text-muted-foreground sm:col-span-2">
             No tienes cajas activas. Crea la primera con <strong>Nueva caja</strong> para abrir turnos y cobrar en el POS.
           </div>
         )}
@@ -185,9 +185,9 @@ export function CashPage() {
         </div>
       )}
 
-      <section className="rounded-lg border bg-card">
-        <div className="flex items-center justify-between border-b px-4 py-2.5">
-          <h2 className="text-base font-bold">Turnos</h2>
+      <section className="rounded-2xl border border-border/80 bg-card overflow-hidden">
+        <div className="flex items-center justify-between border-b border-border/60 px-5 py-3">
+          <h2 className="text-base font-bold font-display">Turnos</h2>
           <Button
             variant="ghost"
             size="sm"

@@ -123,11 +123,11 @@ export function CustomersPage() {
         <Button onClick={() => setAdding(true)}><Plus aria-hidden /> Cliente</Button>
       </div>
 
-      <div className="mb-4 flex max-w-full gap-1 overflow-x-auto [scrollbar-width:none] rounded-md bg-input/60 p-1 sm:inline-flex" role="tablist">
+      <div className="mb-5 flex max-w-full gap-1 overflow-x-auto [scrollbar-width:none] rounded-full border border-border bg-card p-1 sm:inline-flex" role="tablist">
         {TABS.map((t) => (
           <button key={t.key} role="tab" aria-selected={tab === t.key} onClick={() => setTab(t.key)}
-            className={cn('h-9 shrink-0 rounded-sm px-3.5 text-[13px]', tab === t.key ? 'bg-card font-bold text-foreground shadow-e1' : 'font-semibold text-muted-foreground hover:text-foreground')}>
-            {t.label}{t.key === 'hoy' && due.data ? <span className="text-xs"> {due.data.length}</span> : null}
+            className={cn('h-9 shrink-0 rounded-full px-4 text-[13px] transition-colors', tab === t.key ? 'bg-primary font-semibold text-primary-foreground shadow-sm' : 'font-medium text-muted-foreground hover:text-foreground')}>
+            {t.label}{t.key === 'hoy' && due.data ? <span className="ml-1 text-xs opacity-80">{due.data.length}</span> : null}
           </button>
         ))}
       </div>
@@ -228,15 +228,15 @@ function CustomerBase({ tenantId }: { tenantId: string }) {
 
       <ErrorText>{customers.isError ? toSpanishError(customers.error) : null}</ErrorText>
 
-      <section className="rounded-lg border bg-card">
-        <div className="hidden grid-cols-[1fr_90px_110px_120px] gap-3 border-b px-4 py-2 text-xs text-muted-foreground md:grid">
+      <section className="rounded-2xl border border-border/80 bg-card overflow-hidden">
+        <div className="hidden grid-cols-[1fr_90px_110px_120px] gap-3 border-b border-border/60 px-5 py-2.5 text-xs font-medium text-muted-foreground md:grid">
           <span>Cliente</span><span className="text-right">Pedidos</span><span className="text-right">Total</span><span className="text-right">Última compra</span>
         </div>
-        <ul className="divide-y">
-          {customers.isPending && <li className="space-y-2 p-4"><Skeleton className="h-10" /><Skeleton className="h-10" /></li>}
+        <ul className="divide-y divide-border/50">
+          {customers.isPending && <li className="space-y-2 p-5"><Skeleton className="h-10" /><Skeleton className="h-10" /></li>}
           {list.map((c) => (
             <li key={c.id} className="flex items-center">
-              <Link to={`/panel/clientes/${c.id}`} className="grid min-w-0 flex-1 grid-cols-[1fr_auto] items-center gap-3 px-4 py-3 hover:bg-secondary md:grid-cols-[1fr_90px_110px_120px]">
+              <Link to={`/panel/clientes/${c.id}`} className="grid min-w-0 flex-1 grid-cols-[1fr_auto] items-center gap-3 px-5 py-3.5 transition-colors hover:bg-accent/40 md:grid-cols-[1fr_90px_110px_120px]">
                 <div className="min-w-0">
                   <p className="flex items-center gap-2 truncate text-sm font-medium">
                     <span className={cn(!c.is_active && 'text-muted-foreground line-through')}>{c.name}</span>
@@ -298,9 +298,9 @@ function CustomerBase({ tenantId }: { tenantId: string }) {
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg border bg-card px-4 py-3">
-      <p className="text-xs font-semibold text-muted-foreground">{label}</p>
-      <p className="mt-1 text-2xl font-bold tabular-nums">{value}</p>
+    <div className="rounded-2xl border border-border/80 bg-card px-4 py-3">
+      <p className="text-xs font-medium text-muted-foreground">{label}</p>
+      <p className="mt-1 text-2xl font-bold font-display tabular-nums">{value}</p>
     </div>
   )
 }

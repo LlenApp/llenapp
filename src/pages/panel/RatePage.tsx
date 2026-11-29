@@ -93,13 +93,13 @@ export function RatePage() {
     <>
       <PageHeader title="Tasa del día" description="Bolívares por dólar. Cada venta guarda la tasa que tenía en ese momento." />
 
-      <section className="mb-6 rounded-lg border bg-card p-4 md:p-6">
+      <section className="mb-6 rounded-2xl border border-border/80 bg-card p-5 md:p-6">
         {current.isPending ? (
           <Skeleton className="h-16 w-48" />
         ) : current.data ? (
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="text-3xl font-semibold">{formatRate(current.data.rate_ves)}</p>
+              <p className="text-3xl font-bold font-display tabular-nums">{formatRate(current.data.rate_ves)}</p>
               <p className="mt-1 text-sm text-muted-foreground">
                 {current.data.source === 'manual' ? 'Fijada a mano' : 'BCV'} · vigente desde {formatDate(current.data.rate_date)}
               </p>

@@ -80,9 +80,9 @@ export function QualityPage() {
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="space-y-3">
           <CheckForm tenantId={tenantId} />
-          <div className="rounded-lg border bg-card">
-            <h2 className="border-b px-4 py-3 text-base font-bold">Últimos controles</h2>
-            <ul className="divide-y">
+          <div className="rounded-2xl border border-border/80 bg-card overflow-hidden">
+            <h2 className="border-b border-border/60 px-5 py-3.5 text-base font-bold font-display">Últimos controles</h2>
+            <ul className="divide-y divide-border/50">
               {checks.isPending && <li className="px-4 py-3"><Skeleton className="h-10" /></li>}
               {checks.data?.map((c) => {
                 const tds = c.tds_ppm === null ? null : Number(c.tds_ppm)

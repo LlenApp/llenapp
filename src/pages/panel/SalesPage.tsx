@@ -92,38 +92,38 @@ export function SalesPage() {
         </div>
       </div>
 
-      <div className="mb-4 grid grid-cols-3 gap-2">
+      <div className="mb-4 grid grid-cols-3 gap-3">
         <Stat label="Ventas" value={String(completed.length)} />
         <Stat label="Total $" value={formatUsd(totalUsd)} />
         <Stat label="Total Bs" value={formatVes(totalVes)} />
       </div>
 
-      <section className="rounded-lg border bg-card">
-        <ul className="divide-y">
+      <section className="rounded-2xl border border-border/80 bg-card overflow-hidden">
+        <ul className="divide-y divide-border/50">
           {sales.isPending &&
             Array.from({ length: 4 }, (_, i) => (
-              <li key={i} className="px-4 py-3">
+              <li key={i} className="px-5 py-3.5">
                 <Skeleton className="h-5 w-2/3" />
               </li>
             ))}
           {sales.data?.map((s) => (
             <li key={s.id}>
-              <Link to={`/panel/ventas/${s.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-secondary">
-                <span className="text-sm text-muted-foreground">{noteNumber(Number(s.number))}</span>
+              <Link to={`/panel/ventas/${s.id}`} className="flex items-center gap-3 px-5 py-3.5 transition-colors hover:bg-accent/40">
+                <span className="text-sm font-mono tabular-nums text-muted-foreground">{noteNumber(Number(s.number))}</span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm">{s.seller || 'Vendedor'}</span>
+                  <span className="block truncate text-sm font-medium">{s.seller || 'Vendedor'}</span>
                   <span className="text-xs text-muted-foreground">{formatTime(s.created_at)}</span>
                 </span>
                 {s.stock_warning && s.status === 'completed' && <Badge variant="warning">Revisar</Badge>}
                 {s.status === 'voided' && <Badge variant="outline">Anulada</Badge>}
-                <span className={s.status === 'voided' ? 'text-muted-foreground line-through' : 'tabular-nums'}>
+                <span className={s.status === 'voided' ? 'font-mono tabular-nums text-muted-foreground line-through' : 'font-mono font-semibold tabular-nums'}>
                   {formatUsd(Number(s.total_usd))}
                 </span>
               </Link>
             </li>
           ))}
           {sales.data?.length === 0 && (
-            <li className="px-4 py-6 text-center text-sm text-muted-foreground">No hubo ventas este día.</li>
+            <li className="px-5 py-8 text-center text-sm text-muted-foreground">No hubo ventas este día.</li>
           )}
         </ul>
       </section>
@@ -133,9 +133,9 @@ export function SalesPage() {
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg border bg-card px-3 py-2.5">
+    <div className="rounded-2xl border border-border/80 bg-card px-4 py-3">
       <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="truncate text-base font-semibold">{value}</p>
+      <p className="mt-0.5 truncate text-lg font-bold font-display tabular-nums">{value}</p>
     </div>
   )
 }

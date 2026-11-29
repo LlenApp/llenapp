@@ -63,7 +63,7 @@ function PortalCard({ slug, companyName, tenantId, canEdit }: { slug: string; co
   })
 
   return (
-    <section className="max-w-xl rounded-lg border bg-card p-4 md:p-6">
+    <section className="max-w-xl rounded-2xl border border-border/80 bg-card p-5 md:p-6">
       <h2 className="text-base font-bold">Pedidos por la web</h2>
       <p className="mt-1 text-sm text-muted-foreground">
         Comparte este enlace o el QR. Los clientes piden con su celular, sin crear cuenta. En Productos marca cuáles se venden por la web.
@@ -134,7 +134,7 @@ function PaymentDataCard({ tenantId, canEdit }: { tenantId: string; canEdit: boo
   })
 
   return (
-    <section className="max-w-xl rounded-lg border bg-card p-4 md:p-6">
+    <section className="max-w-xl rounded-2xl border border-border/80 bg-card p-5 md:p-6">
       <h2 className="text-base font-bold">Datos para que el cliente pague</h2>
       <p className="mt-1 text-sm text-muted-foreground">
         Se muestran en el portal y en el seguimiento del pedido, junto al botón "Ya pagué" para subir el comprobante.
@@ -280,8 +280,20 @@ function TemplatesEditor({ tenantId, canEdit }: { tenantId: string; canEdit: boo
         .map((key) => ({ tenant_id: tenantId, key, body: (values[key] ?? '').trim() }))
         .filter((r) => r.body.length >= 5)
       if (rows.length === 0) throw new Error('Escribe al menos un mensaje de 5 o más letras, o pulsa "Restaurar sugeridos".')
-      const { error } = await supabase.from('message_templates').upsert(rows, { onConflict: 'tenant_id,key' })
-      if (error) throw error
+      const existing = templates.data ?? {}
+      for (const r of rows) {
+        if (existing[r.key] !== undefined) {
+          const { error } = await supabase
+            .from('message_templates')
+            .update({ body: r.body })
+            .eq('tenant_id', tenantId)
+            .eq('key', r.key)
+          if (error) throw error
+        } else {
+          const { error } = await supabase.from('message_templates').insert(r)
+          if (error) throw error
+        }
+      }
     },
     onSuccess: () => {
       setDraft(null)
@@ -301,7 +313,7 @@ function TemplatesEditor({ tenantId, canEdit }: { tenantId: string; canEdit: boo
   })
 
   return (
-    <section className="max-w-xl rounded-lg border bg-card p-4 md:p-6">
+    <section className="max-w-xl rounded-2xl border border-border/80 bg-card p-5 md:p-6">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h2 className="text-base font-bold">Mensajes de WhatsApp</h2>

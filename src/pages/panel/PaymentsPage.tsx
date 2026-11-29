@@ -58,14 +58,14 @@ export function PaymentsPage() {
     <>
       <PageHeader title="Pago móvil" description="Compara cada referencia con tu banco y márcala." />
 
-      <div className="mb-4 inline-flex rounded-md bg-input/60 p-1" role="tablist">
+      <div className="mb-5 inline-flex rounded-full border border-border bg-card p-1" role="tablist">
         {(['pending', 'done'] as Tab[]).map((t) => (
           <button
             key={t}
             role="tab"
             aria-selected={tab === t}
             onClick={() => setTab(t)}
-            className={cn('h-9 rounded-sm px-3.5 text-[13px]', tab === t ? 'bg-card font-bold text-foreground shadow-e1' : 'font-semibold text-muted-foreground hover:text-foreground')}
+            className={cn('h-9 rounded-full px-4 text-[13px] transition-colors', tab === t ? 'bg-primary font-semibold text-primary-foreground shadow-sm' : 'font-medium text-muted-foreground hover:text-foreground')}
           >
             {t === 'pending' ? 'Por verificar' : 'Revisados'}
           </button>
@@ -74,19 +74,19 @@ export function PaymentsPage() {
 
       <ErrorText>{review.isError ? toSpanishError(review.error) : payments.isError ? toSpanishError(payments.error) : null}</ErrorText>
 
-      <section className="rounded-lg border bg-card">
-        <ul className="divide-y">
+      <section className="rounded-2xl border border-border/80 bg-card overflow-hidden">
+        <ul className="divide-y divide-border/50">
           {payments.isPending &&
             Array.from({ length: 3 }, (_, i) => (
-              <li key={i} className="px-4 py-3">
+              <li key={i} className="px-5 py-3.5">
                 <Skeleton className="h-10" />
               </li>
             ))}
           {payments.data?.map((p) => (
-            <li key={p.id} className="px-4 py-3">
+            <li key={p.id} className="px-5 py-3.5">
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                 <div className="min-w-0 flex-1">
-                  <p className="text-base font-semibold">{formatVes(Number(p.amount))}</p>
+                  <p className="text-base font-bold font-display tabular-nums">{formatVes(Number(p.amount))}</p>
                   <p className="text-xs text-muted-foreground">
                     Ref. <span className="font-mono text-foreground">{p.reference}</span> · {formatUsd(Number(p.amount_usd))}
                   </p>

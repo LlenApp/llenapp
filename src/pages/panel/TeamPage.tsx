@@ -59,17 +59,17 @@ export function TeamPage() {
         </Button>
       </div>
 
-      <section className="rounded-lg border bg-card">
+      <section className="rounded-2xl border border-border/80 bg-card overflow-hidden">
         <ErrorText>{team.isError ? toSpanishError(team.error) : null}</ErrorText>
-        <ul className="divide-y">
+        <ul className="divide-y divide-border/50">
           {team.isPending &&
             Array.from({ length: 3 }, (_, i) => (
-              <li key={i} className="px-4 py-3">
+              <li key={i} className="px-5 py-3.5">
                 <Skeleton className="h-5 w-1/2" />
               </li>
             ))}
           {team.data?.map((m) => (
-            <li key={m.user_id} className="flex flex-wrap items-center gap-3 px-4 py-3">
+            <li key={m.user_id} className="flex flex-wrap items-center gap-3 px-5 py-3.5">
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium">{m.profile?.full_name || 'Sin nombre'}</p>
                 {m.profile?.phone && <p className="text-xs text-muted-foreground">{m.profile.phone}</p>}

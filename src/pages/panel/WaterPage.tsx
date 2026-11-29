@@ -73,7 +73,7 @@ export function WaterPage() {
         <Button variant="outline" className="h-12" onClick={() => setAction({ kind: 'produce' })}>
           <Snowflake aria-hidden /> Hielo
         </Button>
-        <Button variant="outline" className="h-12" onClick={() => setAction({ kind: 'tank', tank: null })}>
+        <Button variant="outline" className="h-12 rounded-xl border-border/80" onClick={() => setAction({ kind: 'tank', tank: null })}>
           <Plus aria-hidden /> Tanque
         </Button>
       </div>
@@ -120,9 +120,9 @@ export function WaterPage() {
         </div>
       )}
 
-      <section className="mt-6 rounded-lg border bg-card">
-        <h2 className="border-b px-4 py-3 text-base font-bold">Últimos movimientos</h2>
-        <ul className="divide-y">
+      <section className="mt-6 rounded-2xl border border-border/80 bg-card overflow-hidden">
+        <h2 className="border-b border-border/60 px-5 py-3.5 text-base font-bold font-display">Últimos movimientos</h2>
+        <ul className="divide-y divide-border/50">
           {movements.data?.map((m) => (
             <li key={m.id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
               <div className="min-w-0">
@@ -165,27 +165,27 @@ function TankGroup({
   onAdjust: (t: Tank) => void
 }) {
   return (
-    <section className="rounded-lg border bg-card">
-      <div className="flex items-baseline justify-between border-b px-4 py-3">
-        <h2 className="text-base font-bold">Agua {title.toLowerCase()}</h2>
-        <p className="text-sm">
+    <section className="rounded-2xl border border-border/80 bg-card overflow-hidden">
+      <div className="flex items-baseline justify-between border-b border-border/60 px-5 py-3.5">
+        <h2 className="text-base font-bold font-display">Agua {title.toLowerCase()}</h2>
+        <p className="text-sm font-mono tabular-nums">
           {formatLiters(level)} <span className="text-muted-foreground">/ {formatLiters(capacity)}</span>
         </p>
       </div>
-      <ul className="divide-y">
+      <ul className="divide-y divide-border/50">
         {tanks.map((t) => {
           const pct = Math.max(0, Math.min(100, (t.level_l / t.capacity_l) * 100))
           const negative = t.level_l < 0
           return (
-            <li key={t.id} className="flex items-center gap-3 px-4 py-3">
+            <li key={t.id} className="flex items-center gap-3 px-5 py-3.5">
               <div className="w-24 shrink-0">
                 <p className="truncate text-sm font-medium">{t.name}</p>
-                <p className="text-xs text-muted-foreground">{formatLiters(t.capacity_l)}</p>
+                <p className="text-xs text-muted-foreground font-mono tabular-nums">{formatLiters(t.capacity_l)}</p>
               </div>
-              <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted" aria-hidden>
-                <div className="h-full rounded-full bg-primary" style={{ width: `${pct}%` }} />
+              <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-muted/60" aria-hidden>
+                <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${pct}%` }} />
               </div>
-              <span className={cn('w-20 text-right text-sm', negative && 'text-warning')}>
+              <span className={cn('w-20 text-right text-sm font-mono tabular-nums', negative && 'text-warning')}>
                 {formatLiters(t.level_l)}
               </span>
               <Button variant="ghost" size="icon-sm" aria-label={`Medir ${t.name}`} title="Ajustar nivel medido" onClick={() => onAdjust(t)}>
