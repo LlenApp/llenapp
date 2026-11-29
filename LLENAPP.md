@@ -50,7 +50,7 @@
 ### GitHub y Respaldos en Google Drive
 - **Repositorio local**: `C:\Users\DELL Latitude 7420\Desktop\LlenApp` (rama `main`; notas personales anteriores guardadas localmente en `notas-anteriores/`, ignorado en git)
 - **Remote actual**: `https://github.com/LlenApp/llenapp.git` — **100 % transferido a la cuenta `LlenApp` (`startupllenapp@gmail.com`) y sincronizado** (todos los commits subidos).
-- **Workflows**: `.github/workflows/ci.yml`, `bcv-rate.yml`, `backup.yml` (respaldo diario 3:00 a.m. VE cifrado con GPG AES256 y subido vía `rclone` a `gdrive:respaldos-erp/`). **Pendiente**: re-vincular `RCLONE_CONFIG` al Drive de `startupllenapp@gmail.com`.
+- **Workflows**: `.github/workflows/ci.yml`, `bcv-rate.yml`, `backup.yml` (respaldo diario 3:00 a.m. VE cifrado con GPG AES256 y subido vía `rclone` a `gdrive:respaldos-erp/`). **Activo y probado** con `RCLONE_CONFIG` vinculado a `startupllenapp@gmail.com`.
 
 ---
 
@@ -133,7 +133,8 @@
   - Repo GitHub renombrado de `agua-erp` a `https://github.com/IamDalesso/llenapp.git` y sincronizado (`git push`).
   - Organización Supabase renombrada de `AguaLivery` a **`LlenApp`**, proyecto renombrado de `AGUALIVERY ERP` a **`LlenApp`**, y `startupllenapp@gmail.com` invitado como **Owner**.
 
-- **SEO e Indexación**: `public/robots.txt`, `public/sitemap.xml` y metadatos `canonical`, `robots`, Open Graph (`es_VE`) y Twitter Card en `index.html` (sin alterar los 3 hashes SHA-256 del CSP). Desplegado en producción (`llenapp.com` y `control.llenapp.com` con `_headers`). **Pendiente**: verificar `llenapp.com` en Google Search Console (DNS TXT en Cloudflare), enviar `sitemap.xml` y solicitar indexación de `https://llenapp.com/`.
+- **SEO e Indexación**: `public/robots.txt`, `public/sitemap.xml` y metadatos `canonical`, `robots`, Open Graph (`es_VE`) y Twitter Card en `index.html` (sin alterar los 3 hashes SHA-256 del CSP). Desplegado en producción (`llenapp.com` y `control.llenapp.com` con `_headers`). Verificado en Google Search Console (`google-site-verification=...` en DNS Cloudflare) con `https://llenapp.com/sitemap.xml` enviado.
+- **Respaldos en Google Drive**: `rclone` (`gdrive:respaldos-erp/`) re-vinculado a `startupllenapp@gmail.com`, secreto `RCLONE_CONFIG` actualizado en `github.com/LlenApp/llenapp` y prueba manual de `backup.yml` exitosa (`backup-2026-11-29_1901.tar.gz.gpg` en Drive).
 - **Documentación y marca**:
   - Manual de uso oficial **Versión 1.0** generado en PDF (diseño Manual de Marca v1.0, 14 páginas, sin pendientes): `docs/Manual-de-uso-LlenApp-v1.0.pdf` (y copia en `Downloads`).
   - Wallpapers empresariales 16:9 (`1920×1080`) en Oscuro/Claro y wallpapers iPhone 16 Plus (`1290×2796`) con patrón monograma `[ll]`, en `Downloads`.
@@ -142,8 +143,8 @@
   - Visual 2K (`2560×1440`) del ecosistema de 4 portales (Landing, Acceso, Control Empresas, Control Base de datos) en `Downloads/LlenApp-Ecosistema-4-Portales-2K-2560x1440.png`.
 
 ### Pendientes Inmediatos (próxima sesión)
-1. **Respaldos en Google Drive**: Instalar `rclone` (`winget install Rclone.Rclone`), correr `rclone config` vinculando `gdrive` con `startupllenapp@gmail.com`, pegar el contenido de `rclone.conf` en el secreto `RCLONE_CONFIG` de `github.com/LlenApp/llenapp` (`Settings → Secrets and variables → Actions`), y correr una prueba manual de `backup.yml`.
-2. **Paquete Legal (en Claude Sonnet)**: Subir `LLENAPP.md` a Claude para redactar el borrador de Términos y Condiciones + Contrato de Suscripción SaaS + Política de Privacidad (adaptado a Venezuela).
+1. **Paquete Legal (en Claude Sonnet)**: Subir `LLENAPP.md` a Claude para redactar el borrador de Términos y Condiciones + Contrato de Suscripción SaaS + Política de Privacidad (adaptado a Venezuela).
+2. **Confirmar indexación en Google (24–72 h)**: Verificar `site:llenapp.com` en Google y revisar en Search Console que `sitemap.xml` pase a estado **Correcto**.
 3. **Opcional**: Dar de alta la primera planta cliente real desde `https://control.llenapp.com`.
 
 ---
