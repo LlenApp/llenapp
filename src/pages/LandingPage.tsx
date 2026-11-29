@@ -14,13 +14,13 @@ import {
   Sparkles,
   Truck,
   Vault,
-  WifiOff,
 } from 'lucide-react'
 import { LlenappWordmark } from '@/components/Logo'
 import { InstallAppButton } from '@/components/InstallAppButton'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { formatRate, formatVes } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 const BASE_ITEMS = [
@@ -83,9 +83,21 @@ function LiquidTubeMini({ label, pct, liters }: { label: string; pct: number; li
 export function LandingPage() {
   const [previewTab, setPreviewTab] = useState<'planta' | 'pos' | 'portal'>('planta')
   const [openFaq, setOpenFaq] = useState<number | null>(0)
+  const [bcvRate, setBcvRate] = useState<number>(926.3592)
 
   useEffect(() => {
     document.title = 'LlenApp · ERP para plantas de agua'
+    let active = true
+    fetch('https://ve.dolarapi.com/v1/dolares/oficial')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        const val = Number(d?.promedio)
+        if (active && Number.isFinite(val) && val > 1) setBcvRate(val)
+      })
+      .catch(() => {})
+    return () => {
+      active = false
+    }
   }, [])
 
   return (
@@ -153,7 +165,7 @@ export function LandingPage() {
               <div className="flex items-center gap-1.5" aria-hidden>
                 <span className="size-2.5 rounded-full bg-border" />
                 <span className="size-2.5 rounded-full bg-border" />
-                <span className="size-2.5 rounded-full bg-primary" />
+                <span className="size-2.5 rounded-full bg-border" />
               </div>
               <span className="font-mono text-xs text-muted-foreground">llenapp.com · Planta Central (Demo interactiva)</span>
             </div>
@@ -198,8 +210,8 @@ export function LandingPage() {
                   </div>
                   <div className="rounded-2xl border border-border/80 bg-background/70 p-4">
                     <p className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">Tasa BCV</p>
-                    <p className="mt-1 font-display text-2xl font-extrabold tabular-nums">46,50</p>
-                    <p className="mt-0.5 text-[11px] text-muted-foreground">Sincronizada hoy</p>
+                    <p className="mt-1 font-display text-2xl font-extrabold tabular-nums">{formatRate(bcvRate)}</p>
+                    <p className="mt-0.5 text-[11px] text-muted-foreground">Oficial al día</p>
                   </div>
                   <div className="rounded-2xl border border-border/80 bg-background/70 p-4">
                     <p className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">Calidad TDS</p>
@@ -271,14 +283,11 @@ export function LandingPage() {
                       <span>2× Bolsa de Hielo 5kg</span>
                       <span className="font-mono font-semibold">$4,00</span>
                     </div>
-                    <div className="flex items-center gap-1.5 pt-1 text-[11px] text-muted-foreground">
-                      <WifiOff className="size-3.5 text-primary" aria-hidden /> Modo offline activo · tasa congelada
-                    </div>
                   </div>
                   <div className="mt-4 flex items-center justify-between border-t border-border/80 pt-3">
                     <div>
-                      <p className="text-[11px] text-muted-foreground uppercase">Total (BCV 46,50)</p>
-                      <p className="font-display text-2xl font-extrabold tabular-nums">$8,50 · Bs. 395,25</p>
+                      <p className="text-[11px] text-muted-foreground uppercase">Total (BCV {formatRate(bcvRate)})</p>
+                      <p className="font-display text-2xl font-extrabold tabular-nums">$8,50 · {formatVes(8.5 * bcvRate)}</p>
                     </div>
                     <span className="rounded-full bg-primary px-4 py-2 text-xs font-bold text-primary-foreground">
                       Cobrar ↵
@@ -304,7 +313,7 @@ export function LandingPage() {
                     Selecciona Pago móvil, Efectivo $/Bs o USDT, adjunta la referencia y recibe enlace de rastreo.
                   </p>
                 </div>
-                <div className="rounded-2xl border border-primary/40 bg-primary/10 p-4">
+                <div className="rounded-2xl border border-border/80 bg-background/70 p-4">
                   <p className="text-[11px] font-semibold text-primary uppercase">3. Reparto y botellones</p>
                   <p className="mt-1 font-display text-base font-extrabold">En ruta · QR #000142</p>
                   <p className="mt-2 text-xs leading-relaxed text-muted-foreground">

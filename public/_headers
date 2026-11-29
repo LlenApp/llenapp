@@ -4,7 +4,7 @@
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=()
   Strict-Transport-Security: max-age=31536000; includeSubDomains
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-WUQ8NgFaFPC9y0NaUaL1Y8dr6ebDz7TMBbdx1lhz1Bw=' 'sha256-JlvsLMiWyYsRfNCCHmXJl5VjR/HfBW8G/w8jbnkDA+U=' 'sha256-A8mEKhS++6moPbglMF7dcqaqsOzgj72q4cG5Ek0mrPw=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://xoobhoqopxeeuikdvjco.supabase.co; font-src 'self' data:; connect-src 'self' https://xoobhoqopxeeuikdvjco.supabase.co wss://xoobhoqopxeeuikdvjco.supabase.co https://cloudflareinsights.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-WUQ8NgFaFPC9y0NaUaL1Y8dr6ebDz7TMBbdx1lhz1Bw=' 'sha256-JlvsLMiWyYsRfNCCHmXJl5VjR/HfBW8G/w8jbnkDA+U=' 'sha256-A8mEKhS++6moPbglMF7dcqaqsOzgj72q4cG5Ek0mrPw=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://xoobhoqopxeeuikdvjco.supabase.co; font-src 'self' data:; connect-src 'self' https://xoobhoqopxeeuikdvjco.supabase.co wss://xoobhoqopxeeuikdvjco.supabase.co https://cloudflareinsights.com https://ve.dolarapi.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'
   Cache-Control: public, max-age=0, must-revalidate
 
 /assets/*.js
