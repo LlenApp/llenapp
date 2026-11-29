@@ -14,6 +14,7 @@ import { formatLiters, formatQty, formatUsd, parseAmount } from '@/lib/format'
 import { useProducts, type Product } from '@/lib/queries'
 import { smartDeleteProduct } from '@/lib/smart-delete'
 import { supabase } from '@/lib/supabase'
+import { cn } from '@/lib/utils'
 import { toSpanishError } from '@/lib/errors'
 
 const numberText = (min: number, max: number, message: string) =>
@@ -356,8 +357,30 @@ function ProductDialog({
                 <option value="units">Por unidad</option>
               </Select>
             </Field>
-            <Field id="p-unit" label="Unidad" hint="Ej: und, bolsa, botellón">
-              <Input id="p-unit" value={form.unit_label} onChange={(e) => set('unit_label', e.target.value)} />
+            <Field id="p-unit" label="Etiqueta (presentación)" hint="Cómo aparece al contar o vender">
+              <Input
+                id="p-unit"
+                placeholder="Ej: recarga, botellón, bolsa"
+                value={form.unit_label}
+                onChange={(e) => set('unit_label', e.target.value)}
+              />
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                {['recarga', 'botellón', 'bolsa', 'und', 'litro'].map((tag) => (
+                  <button
+                    key={tag}
+                    type="button"
+                    onClick={() => set('unit_label', tag)}
+                    className={cn(
+                      'rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors',
+                      form.unit_label === tag
+                        ? 'border-primary bg-primary/15 text-primary'
+                        : 'border-border bg-background text-muted-foreground hover:text-foreground',
+                    )}
+                  >
+                    {tag}
+                  </button>
+                ))}
+              </div>
             </Field>
           </div>
 
