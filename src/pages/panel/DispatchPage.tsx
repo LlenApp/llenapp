@@ -186,17 +186,17 @@ export function DispatchPage() {
   }
 
   const card = (o: OrderRow) => (
-    <li key={o.id} className="rounded-md border bg-background p-3 text-sm">
+    <li key={o.id} className="rounded-2xl border border-border/80 bg-background/80 p-3.5 text-sm transition-colors hover:border-primary/40">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <Link to={`/panel/pedidos/${o.id}`} className="font-medium underline-offset-2 hover:underline">
-            <span className="text-xs text-muted-foreground">#{String(o.number).padStart(4, '0')}</span> {o.contact_name}
+          <Link to={`/panel/pedidos/${o.id}`} className="font-semibold underline-offset-2 hover:underline">
+            <span className="font-mono text-xs text-muted-foreground">#{String(o.number).padStart(4, '0')}</span> {o.contact_name}
           </Link>
           <p className="text-xs text-muted-foreground">{[zoneName(o.zone_id), slotName(o.slot_id)].filter(Boolean).join(' · ')}</p>
           <p className="line-clamp-2 text-xs">{o.address}</p>
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1">
-          <span className="text-sm">{formatUsd(o.total_usd)}</span>
+          <span className="font-mono text-sm font-bold tabular-nums">{formatUsd(o.total_usd)}</span>
           {o.status !== 'cancelled' && o.status !== 'delivered' && paymentStatusOf(o.status, o.order_payment_reports) !== 'unpaid' && (
             <PaymentBadge status={paymentStatusOf(o.status, o.order_payment_reports)} />
           )}

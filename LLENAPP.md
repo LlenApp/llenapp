@@ -49,7 +49,7 @@
 
 ### Hecho recientemente
 - **Producción & Cuentas**: Dominio `llenapp.com` + `control.llenapp.com`, Zoho Mail, Supabase `LlenApp` (BD limpia `0` empresas), GitHub `LlenApp/llenapp`, respaldos diarios `rclone` en `startupllenapp@gmail.com` probados (`backup-2026-11-29_1901.tar.gz.gpg`).
-- **UI & PWA (v1.00)**: Paleta obsidiana (`#0B0F19` / `#111622`) + Azul `#2F7DFF`, `LandingPage` con visor interactivo (`Tanques / POS / Portal`), Planes con glow azul, FAQ, `ControlApp` Master–Detail + Salud 0–100 + MRR + botones `Aplicar Básico / Pro`, `AppShell` con sidebar colapsable (abierto/solo íconos + buscador + tarjeta `Pasar a Plan Pro`), `HomePage` con gráfica de ventas 7 días, y `.safe-top` + `sw.js` `v4`.
+- **UI & PWA (v1.00)**: Paleta obsidiana (`#0B0F19` / `#111622`) + Azul `#2F7DFF`, `LandingPage` con visor interactivo (`Tanques / POS / Portal` + BCV en vivo), Planes (`$15` / `$29` + `$50` lanzamiento), FAQ, `ControlApp` Master–Detail + Salud 0–100 + enlaces directos, `AppShell` sidebar colapsable + `Pasar a Plan Pro`, `HomePage` gráfica 7d, `ProductsPage` (fix `product_recipes` update vs insert + botón `Desarchivar` + guías), `OrdersPage` + `DispatchPage` pulidos, y `.safe-top` + `sw.js` `v4`.
 - **SEO**: `robots.txt`, `sitemap.xml`, OG/canonical y verificación Google Search Console.
 - **CI / Tests BD**: Corregidos permisos de fixture en `01_core_rls.test.sql` (`grant ... to authenticated, service_role` en `ids`) y `08_smart_delete.test.sql` (`pg_temp.logout()` en tanques de prueba + ejecución previa de `control_reset_tenant` antes de verificar estado post-reset).
 - **Marca**: Carpeta `marca/` organizada (`logos/`, `flyers-rrss/`, `recursos/`).

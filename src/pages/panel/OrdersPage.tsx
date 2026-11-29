@@ -150,44 +150,44 @@ export function OrdersPage() {
         </div>
       </div>
 
-      <div className="mb-3 flex flex-wrap items-center gap-2">
-        <div className="flex max-w-full gap-1 overflow-x-auto [scrollbar-width:none] rounded-md bg-input/60 p-1" role="tablist">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex max-w-full gap-1 overflow-x-auto [scrollbar-width:none] rounded-full border border-border bg-card p-1" role="tablist">
           {TABS.map((t) => (
             <button key={t.key} role="tab" aria-selected={!q && tab === t.key} onClick={() => { setTab(t.key); setSearch('') }}
-              className={cn('h-9 shrink-0 rounded-sm px-3.5 text-[13px]', !q && tab === t.key ? 'bg-card font-bold text-foreground shadow-e1' : 'font-semibold text-muted-foreground hover:text-foreground')}>
-              {t.label} <span className={cn('text-xs', t.key === 'review' && counts.review > 0 && 'text-warning')}>{counts[t.key]}</span>
+              className={cn('h-8 shrink-0 rounded-full px-3.5 text-xs transition-colors', !q && tab === t.key ? 'bg-primary font-bold text-primary-foreground' : 'font-semibold text-muted-foreground hover:text-foreground')}>
+              {t.label} <span className={cn('ml-0.5 font-mono text-[11px]', !q && tab === t.key ? 'opacity-85' : t.key === 'review' && counts.review > 0 ? 'text-warning' : 'text-muted-foreground')}>{counts[t.key]}</span>
             </button>
           ))}
         </div>
-        <Input className="h-9 w-full sm:w-64" placeholder="Buscar nombre, teléfono o número" value={search} onChange={(e) => setSearch(e.target.value)} />
+        <Input className="h-9 w-full rounded-full sm:w-64" placeholder="Buscar nombre, teléfono o número" value={search} onChange={(e) => setSearch(e.target.value)} />
       </div>
 
       <ErrorText>{orders.isError ? toSpanishError(orders.error) : null}</ErrorText>
 
-      <section className="rounded-lg border bg-card">
-        <ul className="divide-y">
+      <section className="overflow-hidden rounded-2xl border border-border/80 bg-card">
+        <ul className="divide-y divide-border/70">
           {orders.isPending && <li className="space-y-2 p-4"><Skeleton className="h-10" /><Skeleton className="h-10" /></li>}
           {list.map((o) => (
-            <li key={o.id} className="flex items-center">
-              <Link to={`/panel/pedidos/${o.id}`} className="flex min-w-0 flex-1 items-center gap-3 px-4 py-3 hover:bg-secondary">
+            <li key={o.id} className="flex items-center transition-colors hover:bg-secondary/40">
+              <Link to={`/panel/pedidos/${o.id}`} className="flex min-w-0 flex-1 items-center gap-3 px-4 py-3.5">
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium">
-                    <span className="text-xs text-muted-foreground">#{pad(o.number)}</span> {o.contact_name}
+                  <p className="truncate text-sm font-semibold">
+                    <span className="font-mono text-xs text-muted-foreground">#{pad(o.number)}</span> {o.contact_name}
                   </p>
                   <p className="truncate text-xs text-muted-foreground">
                     {formatDate(o.delivery_date)}{o.slot ? ` · ${o.slot.name}` : ''}{o.zone ? ` · ${o.zone.name}` : ''}
                     {o.channel === 'web' ? ' · web' : ''}
                   </p>
-                  <div className="mt-1 flex flex-wrap gap-1 sm:hidden">
+                  <div className="mt-1.5 flex flex-wrap gap-1 sm:hidden">
                     <StatusBadge status={o.status} />
                     {o.status !== 'cancelled' && <PaymentBadge status={o.payment} />}
                   </div>
                 </div>
-                <div className="hidden gap-1 sm:flex">
+                <div className="hidden gap-1.5 sm:flex">
                   <StatusBadge status={o.status} />
                   {o.status !== 'cancelled' && <PaymentBadge status={o.payment} />}
                 </div>
-                <span className="w-20 text-right text-sm">{formatUsd(o.total_usd)}</span>
+                <span className="w-20 text-right font-mono text-sm font-semibold tabular-nums">{formatUsd(o.total_usd)}</span>
               </Link>
               {o.status === 'cancelled' && (
                 <div className="pr-3">

@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Loader2, Plus, Trash2 } from 'lucide-react'
+import { Loader2, Plus, RotateCcw, Trash2 } from 'lucide-react'
 import { z } from 'zod'
 import { useAuth } from '@/auth/context'
 import { PageHeader } from '@/components/AppShell'
@@ -92,6 +92,14 @@ export function ProductsPage() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['products', tenantId] }),
   })
 
+  const quickRestore = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from('products').update({ is_active: true }).eq('id', id)
+      if (error) throw error
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['products', tenantId] }),
+  })
+
   const allProducts = products.data ?? []
   const activeProducts = allProducts.filter((p) => p.is_active)
   const archivedProducts = allProducts.filter((p) => !p.is_active)
@@ -107,8 +115,8 @@ export function ProductsPage() {
         </Button>
       </div>
 
-      <section className="rounded-lg border bg-card">
-        <ul className="divide-y">
+      <section className="overflow-hidden rounded-2xl border border-border/80 bg-card">
+        <ul className="divide-y divide-border/70">
           {products.isPending &&
             Array.from({ length: 5 }, (_, i) => (
               <li key={i} className="px-4 py-3">
@@ -116,11 +124,11 @@ export function ProductsPage() {
               </li>
             ))}
           {visibleProducts.map((p) => (
-            <li key={p.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3">
+            <li key={p.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3.5 transition-colors hover:bg-secondary/35">
               <button type="button" className="min-w-0 flex-1 text-left" onClick={() => setEditing(p)}>
                 <span className="flex flex-wrap items-center gap-2">
-                  {p.shortcut && p.is_active && <kbd className="rounded border px-1 text-[11px] text-muted-foreground">F{p.shortcut}</kbd>}
-                  <span className={p.is_active ? 'font-medium' : 'text-muted-foreground line-through'}>{p.name}</span>
+                  {p.shortcut && p.is_active && <kbd className="rounded-md border bg-background px-1.5 py-0.5 font-mono text-[11px] font-semibold text-muted-foreground">F{p.shortcut}</kbd>}
+                  <span className={p.is_active ? 'font-semibold' : 'text-muted-foreground line-through'}>{p.name}</span>
                   {!p.is_active && <Badge variant="secondary">Archivado</Badge>}
                   {p.is_active && p.web_enabled && <Badge variant="outline">Web</Badge>}
                 </span>
@@ -137,7 +145,19 @@ export function ProductsPage() {
                   </Badge>
                 </button>
               )}
-              <span className="w-20 text-right font-mono text-sm tabular-nums">{formatUsd(p.price_usd)}</span>
+              <span className="w-20 text-right font-mono text-sm font-semibold tabular-nums">{formatUsd(p.price_usd)}</span>
+              {!p.is_active && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-8 rounded-full px-3 text-xs font-semibold"
+                  disabled={quickRestore.isPending}
+                  onClick={() => quickRestore.mutate(p.id)}
+                >
+                  <RotateCcw className="size-3.5" aria-hidden /> Desarchivar
+                </Button>
+              )}
               <Button
                 type="button"
                 variant="ghost"
@@ -245,14 +265,22 @@ function ProductDialog({
             if (error) throw error
           }
         } else {
-          const { error } = await supabase.from('product_recipes').upsert({
-            product_id: id,
-            tenant_id: tenantId,
+          const recipePayload = {
             liters_per_unit: parseAmount(v.liters),
             consumed_at: v.water,
             apply_loss: v.water === 'sale' && v.apply_loss,
-          })
-          if (error) throw error
+          }
+          if (product?.recipe) {
+            const { error } = await supabase.from('product_recipes').update(recipePayload).eq('product_id', id)
+            if (error) throw error
+          } else {
+            const { error } = await supabase.from('product_recipes').insert({
+              ...recipePayload,
+              product_id: id,
+              tenant_id: tenantId,
+            })
+            if (error) throw error
+          }
         }
       }
     },
@@ -305,7 +333,7 @@ function ProductDialog({
                 aria-invalid={!!errors.price_usd}
               />
             </Field>
-            <Field id="p-shortcut" label="Atajo">
+            <Field id="p-shortcut" label="Atajo" hint="Tecla rápida F1–F9 en el POS">
               <Select id="p-shortcut" value={form.shortcut} onChange={(e) => set('shortcut', e.target.value)}>
                 <option value="">Ninguno</option>
                 {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => (
@@ -318,7 +346,7 @@ function ProductDialog({
             </Field>
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <Field id="p-stock" label="Existencia" error={errors.stock_mode}>
+            <Field id="p-stock" label="Existencia" error={errors.stock_mode} hint="'Por unidad' para tapas/bolsas; 'No lleva' para recargas">
               <Select
                 id="p-stock"
                 value={form.stock_mode}
@@ -328,15 +356,15 @@ function ProductDialog({
                 <option value="units">Por unidad</option>
               </Select>
             </Field>
-            <Field id="p-unit" label="Unidad">
+            <Field id="p-unit" label="Unidad" hint="Ej: und, bolsa, botellón">
               <Input id="p-unit" value={form.unit_label} onChange={(e) => set('unit_label', e.target.value)} />
             </Field>
           </div>
 
           {water && (
-            <fieldset className="space-y-3 rounded-md border p-3">
-              <legend className="px-1 text-sm font-medium">Agua (receta)</legend>
-              <Field id="p-water" label="¿Usa agua filtrada?">
+            <fieldset className="space-y-3 rounded-xl border border-border/80 bg-background/40 p-3.5">
+              <legend className="px-1.5 text-sm font-semibold">Agua (receta)</legend>
+              <Field id="p-water" label="¿Usa agua filtrada?" hint="Elige si descuenta litros del tanque al vender o al fabricar hielo">
                 <Select id="p-water" value={form.water} onChange={(e) => set('water', e.target.value as FormValues['water'])}>
                   <option value="none">No</option>
                   <option value="sale">Sí, se descuenta al vender (recargas)</option>
@@ -345,7 +373,7 @@ function ProductDialog({
               </Field>
               {form.water !== 'none' && (
                 <>
-                  <Field id="p-liters" label="Litros por unidad" error={errors.liters} hint="1 kg de hielo = 1 L">
+                  <Field id="p-liters" label="Litros por unidad" error={errors.liters} hint="Litros de agua filtrada que consume (1 kg de hielo = 1 L)">
                     <Input
                       id="p-liters"
                       inputMode="decimal"
@@ -356,14 +384,17 @@ function ProductDialog({
                     />
                   </Field>
                   {form.water === 'sale' && (
-                    <label className="flex items-center gap-2 text-sm">
+                    <label className="flex items-start gap-2 text-sm">
                       <input
                         type="checkbox"
                         checked={form.apply_loss}
                         onChange={(e) => set('apply_loss', e.target.checked)}
-                        className="size-4 accent-primary"
+                        className="mt-0.5 size-4 accent-primary"
                       />
-                      Aplicar merma por recarga
+                      <span>
+                        <span className="font-medium">Aplicar merma por recarga</span>
+                        <span className="block text-xs text-muted-foreground">Descuenta el % de desperdicio por lavado/enjuague del botellón.</span>
+                      </span>
                     </label>
                   )}
                 </>
@@ -372,7 +403,7 @@ function ProductDialog({
           )}
 
           <div className="grid grid-cols-2 gap-3">
-            <Field id="p-order" label="Orden">
+            <Field id="p-order" label="Orden" hint="Posición en el menú (1 va primero)">
               <Input id="p-order" inputMode="numeric" value={form.sort_order} onChange={(e) => set('sort_order', e.target.value)} />
             </Field>
             <label className="flex items-end gap-2 pb-2 text-sm">
