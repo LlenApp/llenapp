@@ -795,9 +795,14 @@ function TenantExpanded({
           {' · '}Última venta: {tenant.last_sale_at ? formatDate(tenant.last_sale_at.slice(0, 10)) : 'ninguna'}
           {' · '}Último acceso: {tenant.last_login_at ? formatDate(tenant.last_login_at.slice(0, 10)) : 'nunca'}
         </span>
-        <a href={`${base}/${tenant.slug}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-mono text-primary hover:underline">
-          {base}/{tenant.slug} <ExternalLink className="size-3.5" aria-hidden />
-        </a>
+        <div className="flex flex-wrap items-center gap-3">
+          <a href={`${base}/login`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-primary hover:underline">
+            Centro de empresa <ExternalLink className="size-3.5" aria-hidden />
+          </a>
+          <a href={`${base}/${tenant.slug}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-mono text-muted-foreground hover:text-foreground hover:underline">
+            Portal pedidos (/{tenant.slug}) <ExternalLink className="size-3.5" aria-hidden />
+          </a>
+        </div>
       </div>
 
       {/* Pulso e inventario de los últimos 14 días */}
