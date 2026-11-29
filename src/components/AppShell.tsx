@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useState, type ReactNode } from 'react'
 import { Link, NavLink, Outlet } from 'react-router'
 import type { LucideIcon } from 'lucide-react'
-import { AlertTriangle, ChevronRight, ExternalLink, KeyRound, LogOut, Menu, ShoppingCart, Truck } from 'lucide-react'
+import { AlertTriangle, ChevronRight, ExternalLink, KeyRound, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Search, ShoppingCart, Sparkles, Truck } from 'lucide-react'
 import { useAuth, ROLE_LABELS } from '@/auth/context'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -43,6 +43,26 @@ export function AppShell({ nav, title }: { nav: NavItem[]; title?: string }) {
   const companyName = title ?? membership?.tenant_name
   const roleLabel = membership ? ROLE_LABELS[membership.role] : 'Equipo'
   const [changingPassword, setChangingPassword] = useState(false)
+  const [collapsed, setCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem('sidebar-collapsed') === '1'
+    } catch {
+      return false
+    }
+  })
+  const [navSearch, setNavSearch] = useState('')
+
+  const toggleCollapsed = () => {
+    setCollapsed((prev) => {
+      const next = !prev
+      try {
+        localStorage.setItem('sidebar-collapsed', next ? '1' : '0')
+      } catch {
+        // ignore storage errors
+      }
+      return next
+    })
+  }
 
   useEffect(() => {
     document.title = companyName ? `${companyName} · Panel | LlenApp` : 'Panel · LlenApp'
@@ -51,54 +71,76 @@ export function AppShell({ nav, title }: { nav: NavItem[]; title?: string }) {
   const hasPos = hasModule('pos')
   const hasDelivery = hasModule('delivery')
   const hasWeb = hasModule('web_orders') && !!membership?.tenant_slug
+  const isBasicPlan = !hasModule('web_orders') || !hasModule('delivery') || !hasModule('quality')
 
   const mobileNav = nav.filter((i) => i.mobile !== false)
   const overflow = nav.length > mobileNav.length
   const bottomNav: NavItem[] = overflow ? [...mobileNav, { to: moreHref(nav), label: 'Más', icon: Menu }] : mobileNav
 
+  const q = navSearch.trim().toLowerCase()
+  const visibleNav = q ? nav.filter((i) => i.label.toLowerCase().includes(q)) : nav
   const groups: NavGroup[] = ['Operación', 'Planta', 'Dirección']
   const grouped = groups
-    .map((g) => ({ group: g, items: nav.filter((i) => (i.group ?? 'Operación') === g) }))
+    .map((g) => ({ group: g, items: visibleNav.filter((i) => (i.group ?? 'Operación') === g) }))
     .filter((g) => g.items.length > 0)
 
   return (
     <div className="min-h-svh md:flex">
-      {/* Sidebar (tablet / desktop) */}
-      <aside className="sticky top-0 hidden h-svh w-64 shrink-0 flex-col border-r bg-card safe-top md:flex">
-        <div className="flex h-16 items-center justify-between gap-2 px-4 pt-2">
-          <Logo name={companyName} className="min-w-0 flex-1" />
-          {hasWeb && (
-            <a
-              href={portalUrl(membership!.tenant_slug)}
-              target="_blank"
-              rel="noreferrer"
-              title="Abrir portal público de pedidos"
-              aria-label="Abrir portal público de pedidos"
-              className="inline-flex size-8 shrink-0 items-center justify-center rounded-md border text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+      {/* Sidebar (tablet / desktop) — Workly-inspired collapsible mode */}
+      <aside
+        className={cn(
+          'sticky top-0 hidden h-svh shrink-0 flex-col border-r border-border/80 bg-card transition-[width] duration-200 safe-top md:flex',
+          collapsed ? 'w-[74px]' : 'w-64',
+        )}
+      >
+        <div className={cn('flex h-16 items-center gap-2 pt-2', collapsed ? 'justify-center px-2' : 'justify-between px-4')}>
+          {!collapsed && <Logo name={companyName} className="min-w-0 flex-1" />}
+          <div className="flex items-center gap-1">
+            {!collapsed && hasWeb && (
+              <a
+                href={portalUrl(membership!.tenant_slug)}
+                target="_blank"
+                rel="noreferrer"
+                title="Abrir portal público de pedidos"
+                aria-label="Abrir portal público de pedidos"
+                className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-border/80 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+              >
+                <ExternalLink className="size-3.5" strokeWidth={1.75} aria-hidden />
+              </a>
+            )}
+            <button
+              type="button"
+              onClick={toggleCollapsed}
+              title={collapsed ? 'Expandir menú' : 'Colapsar menú'}
+              aria-label={collapsed ? 'Expandir menú' : 'Colapsar menú'}
+              className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-border/80 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
             >
-              <ExternalLink className="size-3.5" aria-hidden />
-            </a>
-          )}
+              {collapsed ? <PanelLeftOpen className="size-4" strokeWidth={1.75} aria-hidden /> : <PanelLeftClose className="size-4" strokeWidth={1.75} aria-hidden />}
+            </button>
+          </div>
         </div>
 
-        <div className="px-4 pb-2 empty:hidden">
-          <TenantSwitcher />
-        </div>
+        {!collapsed && (
+          <div className="px-4 pb-2 empty:hidden">
+            <TenantSwitcher />
+          </div>
+        )}
 
         {/* Direct operational launchers (/pos & /reparto) */}
         {(hasPos || hasDelivery) && (
-          <div className={cn('grid gap-1.5 px-4 pb-3', hasPos && hasDelivery ? 'grid-cols-[1fr_auto]' : 'grid-cols-1')}>
+          <div className={cn('grid gap-1.5 pb-3', collapsed ? 'grid-cols-1 px-2.5' : hasPos && hasDelivery ? 'grid-cols-[1fr_auto] px-4' : 'grid-cols-1 px-4')}>
             {hasPos && (
-              <Button asChild size="sm" className="justify-center font-bold">
+              <Button asChild size="sm" className={cn('justify-center rounded-xl font-bold', collapsed && 'px-0')} title="Punto de venta">
                 <Link to="/pos">
-                  <ShoppingCart aria-hidden /> Punto de venta
+                  <ShoppingCart strokeWidth={1.75} aria-hidden />
+                  {!collapsed && 'Punto de venta'}
                 </Link>
               </Button>
             )}
-            {hasDelivery && (
-              <Button asChild size="sm" variant="outline" title="Abrir vista de repartidor">
+            {hasDelivery && !collapsed && (
+              <Button asChild size="sm" variant="outline" className="rounded-xl" title="Abrir vista de repartidor">
                 <Link to="/reparto">
-                  <Truck aria-hidden />
+                  <Truck strokeWidth={1.75} aria-hidden />
                   {!hasPos && 'Modo reparto'}
                 </Link>
               </Button>
@@ -106,34 +148,55 @@ export function AppShell({ nav, title }: { nav: NavItem[]; title?: string }) {
           </div>
         )}
 
-        <nav className="flex-1 space-y-4 overflow-y-auto border-t px-3 py-3 [scrollbar-width:thin]" aria-label="Principal">
+        {!collapsed && (
+          <div className="px-3 pb-2.5">
+            <div className="relative">
+              <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden />
+              <input
+                type="search"
+                value={navSearch}
+                onChange={(e) => setNavSearch(e.target.value)}
+                placeholder="Buscar módulo…"
+                aria-label="Buscar módulo"
+                className="h-8 w-full rounded-lg border border-border/80 bg-background/70 pr-2.5 pl-8 text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
+              />
+            </div>
+          </div>
+        )}
+
+        <nav className="flex-1 space-y-4 overflow-y-auto border-t border-border/70 px-2.5 py-3 [scrollbar-width:thin]" aria-label="Principal">
           {grouped.map(({ group, items }) => (
             <div key={group}>
-              <p className="mb-1 px-2.5 text-[11px] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
-                {group}
-              </p>
+              {!collapsed && (
+                <p className="mb-1 px-2.5 text-[10px] font-semibold tracking-[0.09em] text-muted-foreground uppercase">
+                  {group}
+                </p>
+              )}
               <div className="space-y-0.5">
                 {items.map((item) => (
                   <NavLink
                     key={item.to}
                     to={item.to}
                     end={item.end}
+                    title={collapsed ? item.label : undefined}
                     className={({ isActive }) =>
                       cn(
-                        'group flex h-9.5 items-center gap-2.5 rounded-md px-2.5 text-[13.5px] font-semibold transition-colors',
+                        'group flex h-9.5 items-center rounded-xl text-[13px] font-semibold transition-colors',
+                        collapsed ? 'justify-center px-0' : 'gap-2.5 px-2.5',
                         isActive
-                          ? 'bg-foreground text-background'
-                          : 'text-foreground/90 hover:bg-secondary hover:text-foreground',
+                          ? 'border-r-2 border-primary bg-gradient-to-r from-primary/20 via-primary/10 to-transparent text-foreground'
+                          : 'text-muted-foreground hover:bg-secondary/70 hover:text-foreground',
                       )
                     }
                   >
                     {({ isActive }) => (
                       <>
                         <item.icon
-                          className={cn('size-4 shrink-0', isActive ? 'text-background' : 'text-muted-foreground group-hover:text-foreground')}
+                          strokeWidth={1.75}
+                          className={cn('size-4 shrink-0', isActive ? 'text-primary' : 'text-muted-foreground group-hover:text-foreground')}
                           aria-hidden
                         />
-                        <span className="truncate">{item.label}</span>
+                        {!collapsed && <span className="truncate">{item.label}</span>}
                       </>
                     )}
                   </NavLink>
@@ -143,34 +206,64 @@ export function AppShell({ nav, title }: { nav: NavItem[]; title?: string }) {
           ))}
         </nav>
 
-        <div className="space-y-2 border-t p-3.5">
-          <InstallAppButton className="w-full" size="sm" />
-          <ThemeToggle />
-          <div className="rounded-md border bg-background/50 p-2.5">
-            <div className="flex items-center gap-2.5">
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-full border bg-secondary text-xs font-extrabold text-foreground">
+        <div className={cn('space-y-2 border-t border-border/70', collapsed ? 'p-2' : 'p-3')}>
+          {!collapsed && isBasicPlan && membership?.role === 'owner' && (
+            <div className="rounded-2xl border border-primary/35 bg-gradient-to-b from-primary/15 to-primary/5 p-3">
+              <p className="flex items-center gap-1.5 text-xs font-extrabold text-foreground">
+                <Sparkles className="size-3.5 text-primary" aria-hidden /> Pasar a Plan Pro
+              </p>
+              <p className="mt-1 text-[11px] leading-snug text-muted-foreground">
+                Activa portal web, despacho, app chofer y bitácora sanitaria.
+              </p>
+              <Button asChild size="sm" className="mt-2.5 h-8 w-full rounded-full text-xs font-bold">
+                <a href={`mailto:ventas@llenapp.com?subject=Subir%20a%20Plan%20Pro%20-%20${encodeURIComponent(membership.tenant_name)}`}>
+                  Actualizar plan
+                </a>
+              </Button>
+            </div>
+          )}
+
+          {!collapsed && (
+            <>
+              <InstallAppButton className="w-full rounded-xl" size="sm" />
+              <ThemeToggle />
+            </>
+          )}
+
+          <div className={cn('rounded-xl border border-border/80 bg-background/50', collapsed ? 'p-1.5' : 'p-2.5')}>
+            <div className={cn('flex items-center', collapsed ? 'justify-center' : 'gap-2.5')}>
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-border bg-secondary text-xs font-extrabold text-foreground">
                 {initials(user?.full_name)}
               </span>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-xs font-semibold">{user?.full_name || 'Usuario'}</p>
-                <p className="text-[11px] text-muted-foreground">{roleLabel}</p>
+              {!collapsed && (
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-xs font-semibold">{user?.full_name || 'Usuario'}</p>
+                  <p className="text-[11px] text-muted-foreground">{roleLabel}</p>
+                </div>
+              )}
+            </div>
+            {!collapsed ? (
+              <div className="mt-2 grid grid-cols-2 gap-1">
+                <Button variant="ghost" size="sm" className="h-8 justify-start rounded-lg px-2 text-xs" onClick={() => setChangingPassword(true)}>
+                  <KeyRound strokeWidth={1.75} aria-hidden /> Clave
+                </Button>
+                <Button variant="ghost" size="sm" className="h-8 justify-start rounded-lg px-2 text-xs" onClick={signOut}>
+                  <LogOut strokeWidth={1.75} aria-hidden /> Salir
+                </Button>
               </div>
-            </div>
-            <div className="mt-2 grid grid-cols-2 gap-1">
-              <Button variant="ghost" size="sm" className="h-8 justify-start px-2 text-xs" onClick={() => setChangingPassword(true)}>
-                <KeyRound aria-hidden /> Clave
+            ) : (
+              <Button variant="ghost" size="icon-sm" className="mt-1.5 w-full" onClick={signOut} title="Salir" aria-label="Salir">
+                <LogOut className="size-3.5" strokeWidth={1.75} aria-hidden />
               </Button>
-              <Button variant="ghost" size="sm" className="h-8 justify-start px-2 text-xs" onClick={signOut}>
-                <LogOut aria-hidden /> Salir
-              </Button>
-            </div>
+            )}
           </div>
 
-          {/* Page 9 Rule 3: LlenApp signature at the foot */}
-          <div className="flex items-center justify-center gap-1.5 pt-0.5 text-[11px] text-muted-foreground">
-            <span>Con tecnología</span>
-            <LlenappWordmark size="sm" className="text-foreground" />
-          </div>
+          {!collapsed && (
+            <div className="flex items-center justify-center gap-1.5 pt-0.5 text-[11px] text-muted-foreground">
+              <span>Con tecnología</span>
+              <LlenappWordmark size="sm" className="text-foreground" />
+            </div>
+          )}
         </div>
       </aside>
 

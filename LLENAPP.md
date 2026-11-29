@@ -49,13 +49,13 @@
 
 ### Hecho recientemente
 - **Producción & Cuentas**: Dominio `llenapp.com` + `control.llenapp.com`, Zoho Mail, Supabase `LlenApp` (BD limpia `0` empresas), GitHub `LlenApp/llenapp`, respaldos diarios `rclone` en `startupllenapp@gmail.com` probados (`backup-2026-11-29_1901.tar.gz.gpg`).
-- **UI & PWA**: Corrección de cabeceras `.safe-top`, eliminación de `window-controls-overlay` (`sw.js` `v4`), y pulido visual en `LandingPage` (nav desktop, hero, tarjetas, planes y footer estructurado con enlaces y copyright alineado), `ControlApp`, `PosPage` y `AppShell`.
+- **UI & PWA (v1.00)**: Paleta obsidiana (`#0B0F19` / `#111622`) + Azul `#2F7DFF`, `LandingPage` con visor interactivo (`Tanques / POS / Portal`), Planes con glow azul, FAQ, `ControlApp` Master–Detail + Salud 0–100 + MRR + botones `Aplicar Básico / Pro`, `AppShell` con sidebar colapsable (abierto/solo íconos + buscador + tarjeta `Pasar a Plan Pro`), `HomePage` con gráfica de ventas 7 días, y `.safe-top` + `sw.js` `v4`.
 - **SEO**: `robots.txt`, `sitemap.xml`, OG/canonical y verificación Google Search Console.
 - **CI / Tests BD**: Corregidos permisos de fixture en `01_core_rls.test.sql` (`grant ... to authenticated, service_role` en `ids`) y `08_smart_delete.test.sql` (`pg_temp.logout()` en tanques de prueba + ejecución previa de `control_reset_tenant` antes de verificar estado post-reset).
 - **Marca**: Carpeta `marca/` organizada (`logos/`, `flyers-rrss/`, `recursos/`).
 
 ### Pendientes Inmediatos
-1. **v1.00 — Rediseño visual completo + mejoras operativas** (ver detalle en [`DESIGN.md`](./DESIGN.md)): Landing con visor interactivo + Planes + FAQ, Control Master–Detail + Salud de cuenta + 7d/30d, Panel con Sidebar colapsable + gráfica 7d, y Portal/POS alineados.
-2. **v1.01 — Cobros SaaS + Bot de Telegram**: Reporte de pago mensual desde el panel + alertas instantáneas a Telegram.
-3. **Paquete Legal (Claude Sonnet)**: Subir `LLENAPP.md` para redactar Términos, Contrato SaaS y Privacidad (Venezuela / no fiscal).
-4. **Confirmar indexación Google (24–72 h)**: Revisar `site:llenapp.com` y estado de `sitemap.xml`.
+1. **v1.01 — Cobros SaaS + Bot de Telegram**: Reporte de pago mensual desde el panel + alertas instantáneas a Telegram + botón `+30 días` en Control.
+2. **Paquete Legal (Claude Sonnet)**: Subir `LLENAPP.md` para redactar Términos, Contrato SaaS y Privacidad (Venezuela / no fiscal).
+3. **Confirmar indexación Google (24–72 h)**: Revisar `site:llenapp.com` y estado de `sitemap.xml`.
+4. **Probar con primera planta piloto/cliente**: Alta desde `https://control.llenapp.com`.

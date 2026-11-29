@@ -452,7 +452,7 @@ export function OrderPortalPage() {
   return (
     <main className="mx-auto max-w-xl px-5 pt-[calc(1.25rem+max(env(safe-area-inset-top,0px),env(titlebar-area-height,0px)))] pb-36">
       {/* Hero Header Card */}
-      <header className="mb-5 overflow-hidden rounded-2xl border bg-card">
+      <header className="mb-5 overflow-hidden rounded-3xl border border-border/80 bg-card">
         <div className="p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <Logo name={c.name} />

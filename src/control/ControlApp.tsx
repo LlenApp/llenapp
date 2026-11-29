@@ -76,6 +76,25 @@ type MemberRow = {
   last_sign_in_at: string | null
 }
 
+const PRO_MODULES = ['web_orders', 'delivery', 'customers', 'quality']
+
+function computeHealth(t: ControlTenant): { score: number; label: string; dotClass: string; badgeVariant: 'success' | 'warning' | 'destructive' } {
+  let score = 20
+  if (t.license.status === 'active') score += 30
+  else if (t.license.status === 'warning') score += 15
+  if (t.sales_30d > 0) score += 20
+  if (t.last_sale_at) {
+    const daysSince = (Date.now() - new Date(t.last_sale_at).getTime()) / 86_400_000
+    if (daysSince <= 7) score += 20
+    else if (daysSince <= 21) score += 10
+  }
+  if (t.members >= 2) score += 10
+  const clamped = Math.min(100, Math.max(0, score))
+  if (clamped >= 75) return { score: clamped, label: 'Saludable', dotClass: 'bg-success', badgeVariant: 'success' }
+  if (clamped >= 50) return { score: clamped, label: 'Atención', dotClass: 'bg-warning', badgeVariant: 'warning' }
+  return { score: clamped, label: 'Riesgo', dotClass: 'bg-destructive', badgeVariant: 'destructive' }
+}
+
 const LICENSE_BADGE: Record<ControlTenant['license']['status'], { label: string; variant: 'success' | 'warning' | 'destructive' }> = {
   active: { label: 'Activa', variant: 'success' },
   warning: { label: 'Por vencer', variant: 'warning' },
@@ -233,6 +252,12 @@ function ControlDashboard({ creds, onSignOut }: { creds: ControlCredentials; onS
   const tenants = overview.data?.tenants ?? []
   const modules = overview.data?.modules ?? []
   const totalUsd30d = tenants.reduce((s, t) => s + Number(t.usd_30d), 0)
+  const activeCount = tenants.filter((t) => t.license.status === 'active').length
+  const warningCount = tenants.filter((t) => t.license.status === 'warning').length
+  const suspendedCount = tenants.filter((t) => t.license.status === 'suspended').length
+  const estimatedMrr = tenants
+    .filter((t) => t.license.status !== 'suspended')
+    .reduce((s, t) => s + (PRO_MODULES.some((m) => t.modules.includes(m)) ? 40 : 18), 0)
 
   const q = search.trim().toLowerCase()
   const filteredTenants = tenants.filter((t) => {
@@ -245,25 +270,30 @@ function ControlDashboard({ creds, onSignOut }: { creds: ControlCredentials; onS
       (t.owner?.name ?? '').toLowerCase().includes(q)
     )
   })
+  const selectedTenant = filteredTenants.find((t) => t.id === expanded) ?? filteredTenants[0] ?? null
 
   return (
-    <div className="min-h-svh">
-      <header className="sticky top-0 z-10 border-b bg-card safe-top">
+    <div className="relative min-h-svh overflow-x-clip bg-background">
+      <div
+        aria-hidden
+        className="pointer-events-none fixed -top-40 left-1/2 h-[420px] w-[780px] -translate-x-1/2 rounded-full bg-primary/12 blur-[130px]"
+      />
+      <header className="sticky top-0 z-20 border-b border-border/80 bg-background/85 backdrop-blur-xl safe-top">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-3 md:px-8">
-          <div className="flex items-center gap-6">
+          <div className="flex flex-wrap items-center gap-4">
             <div className="flex items-center gap-2.5">
               <LlenappWordmark size="md" />
-              <span className="rounded border px-2 py-0.5 text-[11px] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
+              <span className="rounded-full border border-primary/35 bg-primary/10 px-2.5 py-0.5 text-[10px] font-bold tracking-[0.08em] text-primary uppercase">
                 Control
               </span>
             </div>
-            <nav className="flex items-center gap-1 rounded-md border bg-background p-1" aria-label="Secciones de control">
+            <nav className="flex items-center gap-1 rounded-full border border-border bg-card p-1" aria-label="Secciones de control">
               <button
                 type="button"
                 onClick={() => setSection('tenants')}
                 className={cn(
-                  'inline-flex h-8 items-center gap-1.5 rounded px-3 text-xs font-semibold transition-colors',
-                  section === 'tenants' ? 'bg-foreground text-background' : 'text-muted-foreground hover:text-foreground',
+                  'inline-flex h-8 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition-colors',
+                  section === 'tenants' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground',
                 )}
               >
                 <Building2 className="size-3.5" aria-hidden /> Empresas ({tenants.length})
@@ -272,8 +302,8 @@ function ControlDashboard({ creds, onSignOut }: { creds: ControlCredentials; onS
                 type="button"
                 onClick={() => setSection('database')}
                 className={cn(
-                  'inline-flex h-8 items-center gap-1.5 rounded px-3 text-xs font-semibold transition-colors',
-                  section === 'database' ? 'bg-foreground text-background' : 'text-muted-foreground hover:text-foreground',
+                  'inline-flex h-8 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition-colors',
+                  section === 'database' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground',
                 )}
               >
                 <Database className="size-3.5" aria-hidden /> Base de datos
@@ -285,43 +315,86 @@ function ControlDashboard({ creds, onSignOut }: { creds: ControlCredentials; onS
             <div className="hidden lg:block">
               <ThemeToggle />
             </div>
-            <Button size="sm" onClick={() => setWizard(true)}>
+            <Button size="sm" className="rounded-full px-4 font-bold" onClick={() => setWizard(true)}>
               <Plus aria-hidden /> Nueva empresa
             </Button>
-            <Button variant="ghost" size="sm" onClick={onSignOut}>
+            <Button variant="ghost" size="sm" className="rounded-full" onClick={onSignOut}>
               <LogOut aria-hidden /> Salir
             </Button>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl space-y-6 px-4 py-6 md:px-8">
+      <main className="relative mx-auto max-w-6xl space-y-6 px-5 py-6 md:px-8">
         {section === 'database' ? (
           <DatabaseConsole creds={creds} tenants={tenants} modules={modules} />
         ) : (
           <>
-            <section className="grid grid-cols-2 gap-3 md:grid-cols-4">
-              <StatCard label="Empresas" value={String(tenants.length)} />
-              <StatCard label="Licencias activas" value={String(tenants.filter((t) => t.license.status === 'active').length)} />
-              <StatCard
-                label="Por vencer / Pausadas"
-                value={`${tenants.filter((t) => t.license.status === 'warning').length} / ${tenants.filter((t) => t.license.status === 'suspended').length}`}
-              />
-              <StatCard label="Volumen plantas (30d)" value={formatUsd(totalUsd30d)} />
+            {/* Bento Ejecutivo Simétrico */}
+            <section className="grid gap-4 lg:grid-cols-12">
+              <div className="grid grid-cols-2 gap-3 rounded-3xl border border-border/80 bg-card p-5 sm:grid-cols-4 lg:col-span-8">
+                <div>
+                  <p className="text-[11px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">Empresas</p>
+                  <p className="mt-1.5 font-display text-2xl font-extrabold tabular-nums md:text-3xl">{tenants.length}</p>
+                  <p className="mt-0.5 text-[11px] text-muted-foreground">Registradas</p>
+                </div>
+                <div>
+                  <p className="text-[11px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">Activas</p>
+                  <p className="mt-1.5 font-display text-2xl font-extrabold text-success tabular-nums md:text-3xl">{activeCount}</p>
+                  <p className="mt-0.5 text-[11px] text-muted-foreground">Operando</p>
+                </div>
+                <div>
+                  <p className="text-[11px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">Aviso / Pausa</p>
+                  <p className="mt-1.5 font-display text-2xl font-extrabold tabular-nums md:text-3xl">
+                    {warningCount} <span className="text-muted-foreground">/</span> {suspendedCount}
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-muted-foreground">Seguimiento</p>
+                </div>
+                <div>
+                  <p className="text-[11px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">MRR est.</p>
+                  <p className="mt-1.5 font-display text-2xl font-extrabold text-primary tabular-nums md:text-3xl">{formatUsd(estimatedMrr)}</p>
+                  <p className="mt-0.5 text-[11px] text-muted-foreground">Básico + Pro</p>
+                </div>
+              </div>
+
+              <div className="flex flex-col justify-between rounded-3xl border border-primary/35 bg-card p-5 lg:col-span-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="text-[11px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">Volumen plantas (30d)</p>
+                    <p className="mt-1.5 font-display text-2xl font-extrabold tabular-nums md:text-3xl">{formatUsd(totalUsd30d)}</p>
+                  </div>
+                  <Button size="sm" className="rounded-full font-bold" onClick={() => setWizard(true)}>
+                    <Plus aria-hidden /> Alta
+                  </Button>
+                </div>
+                <div className="mt-4 space-y-1.5">
+                  <div className="flex justify-between text-[11px] text-muted-foreground">
+                    <span>Salud de cartera</span>
+                    <span className="font-mono tabular-nums">{tenants.length ? Math.round((activeCount / tenants.length) * 100) : 0}% al día</span>
+                  </div>
+                  <div className="h-2 overflow-hidden rounded-full bg-background">
+                    <div
+                      className="h-full rounded-full bg-primary transition-all"
+                      style={{ width: `${tenants.length ? Math.round((activeCount / tenants.length) * 100) : 0}%` }}
+                    />
+                  </div>
+                </div>
+              </div>
             </section>
 
+            {/* Filter Pill Bar */}
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
                 <div className="relative">
-                  <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden />
+                  <Search className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden />
                   <Input
-                    className="h-9 w-64 pl-8 text-xs"
+                    className="h-9 w-64 rounded-full pl-9 text-xs"
                     placeholder="Buscar planta, slug o dueño…"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                   />
                 </div>
-                <div className="inline-flex rounded-md border bg-card p-1">
+                <div className="inline-flex rounded-full border border-border bg-card p-1">
                   {(
                     [
                       ['all', 'Todas'],
@@ -335,7 +408,7 @@ function ControlDashboard({ creds, onSignOut }: { creds: ControlCredentials; onS
                       type="button"
                       onClick={() => setStatusFilter(key)}
                       className={cn(
-                        'rounded px-2.5 py-1 text-xs font-semibold transition-colors',
+                        'rounded-full px-3 py-1 text-xs font-semibold transition-colors',
                         statusFilter === key ? 'bg-foreground text-background' : 'text-muted-foreground hover:text-foreground',
                       )}
                     >
@@ -347,6 +420,7 @@ function ControlDashboard({ creds, onSignOut }: { creds: ControlCredentials; onS
               <Button
                 variant="outline"
                 size="sm"
+                className="rounded-full"
                 disabled={filteredTenants.length === 0}
                 onClick={() =>
                   downloadCsv(
@@ -371,73 +445,103 @@ function ControlDashboard({ creds, onSignOut }: { creds: ControlCredentials; onS
             </div>
 
             <ErrorText>{overview.isError ? (overview.error as Error).message : null}</ErrorText>
-            {overview.isPending && <Skeleton className="h-48" />}
+            {overview.isPending && <Skeleton className="h-64 rounded-3xl" />}
 
-            <div className="space-y-3">
-              {filteredTenants.map((t) => {
-                const lic = LICENSE_BADGE[t.license.status]
-                const isOpen = expanded === t.id
-                return (
-                  <section key={t.id} className={cn('rounded-lg border bg-card', t.license.status === 'suspended' && 'opacity-80')}>
-                    <button
-                      type="button"
-                      onClick={() => setExpanded(isOpen ? null : t.id)}
-                      aria-expanded={isOpen}
-                      className="flex w-full flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3.5 text-left transition-colors hover:bg-secondary/50"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <p className="font-display text-base font-extrabold tracking-tight">{t.name}</p>
-                        <p className="truncate text-xs text-muted-foreground">
-                          <span className="font-mono text-foreground">/{t.slug}</span>
-                          {' · '}
-                          {t.owner ? `${t.owner.name || t.owner.email} (${t.owner.email})` : 'sin dueño'}
-                          {' · '}
-                          {t.members} persona(s) · {t.customers} cliente(s)
-                        </p>
-                      </div>
-                      <div className="text-right">
-                        <p className="font-display text-sm font-extrabold tabular-nums">{formatUsd(Number(t.usd_30d))}</p>
-                        <p className="text-xs text-muted-foreground">{t.sales_30d} ventas · {t.orders_30d} pedidos (30d)</p>
-                      </div>
-                      <Badge variant={lic.variant}>{lic.label}</Badge>
-                    </button>
+            {/* Master–Detail Bento Container */}
+            {!overview.isPending && filteredTenants.length === 0 ? (
+              <div className="flex flex-col items-center justify-center rounded-3xl border border-border/80 bg-card px-6 py-14 text-center">
+                <span className="flex size-12 items-center justify-center rounded-2xl border border-border bg-background text-muted-foreground">
+                  <Building2 className="size-5" aria-hidden />
+                </span>
+                <p className="mt-4 font-display text-lg font-extrabold tracking-tight">
+                  {tenants.length === 0 ? 'Sin plantas registradas' : 'Sin coincidencias'}
+                </p>
+                <p className="mt-1 max-w-sm text-xs leading-relaxed text-muted-foreground">
+                  {tenants.length === 0
+                    ? 'Crea la primera planta cliente para activar su POS, inventario de tanques y portal de pedidos.'
+                    : 'Ninguna planta coincide con la búsqueda o el filtro de licencia actual.'}
+                </p>
+                {tenants.length === 0 && (
+                  <Button size="sm" className="mt-5 rounded-full px-5 font-bold" onClick={() => setWizard(true)}>
+                    <Plus aria-hidden /> Crear primera planta
+                  </Button>
+                )}
+              </div>
+            ) : !overview.isPending && selectedTenant ? (
+              <div className="grid gap-4 lg:grid-cols-[340px_1fr]">
+                {/* Master List */}
+                <aside className="space-y-2 rounded-3xl border border-border/80 bg-card p-3">
+                  <p className="px-2.5 pt-1 text-[11px] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
+                    Plantas ({filteredTenants.length})
+                  </p>
+                  <div className="space-y-1.5">
+                    {filteredTenants.map((t) => {
+                      const lic = LICENSE_BADGE[t.license.status]
+                      const health = computeHealth(t)
+                      const isSelected = selectedTenant.id === t.id
+                      return (
+                        <button
+                          key={t.id}
+                          type="button"
+                          onClick={() => setExpanded(t.id)}
+                          className={cn(
+                            'flex w-full items-center gap-3 rounded-2xl border p-3 text-left transition-colors',
+                            isSelected
+                              ? 'border-primary/60 bg-primary/10'
+                              : 'border-transparent hover:border-border hover:bg-secondary/50',
+                          )}
+                        >
+                          <span className={cn('size-2.5 shrink-0 rounded-full', health.dotClass)} title={`Salud ${health.score}/100`} />
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate font-display text-sm font-extrabold tracking-tight">{t.name}</p>
+                            <p className="truncate font-mono text-[11px] text-muted-foreground">/{t.slug}</p>
+                          </div>
+                          <div className="text-right">
+                            <p className="font-mono text-xs font-bold tabular-nums">{formatUsd(Number(t.usd_30d))}</p>
+                            <Badge variant={lic.variant} className="mt-0.5 text-[10px]">{lic.label}</Badge>
+                          </div>
+                        </button>
+                      )
+                    })}
+                  </div>
+                </aside>
 
-                    {isOpen && (
-                      <TenantExpanded
-                        creds={creds}
-                        tenant={t}
-                        modules={modules}
-                        onChanged={refresh}
-                        onDeleted={() => {
-                          setExpanded(null)
-                          refresh()
-                        }}
-                      />
-                    )}
-                  </section>
-                )
-              })}
-              {!overview.isPending && filteredTenants.length === 0 && (
-                <div className="flex flex-col items-center justify-center rounded-xl border bg-card px-6 py-12 text-center">
-                  <span className="flex size-12 items-center justify-center rounded-xl border bg-background text-muted-foreground">
-                    <Building2 className="size-5" aria-hidden />
-                  </span>
-                  <p className="mt-4 font-display text-base font-extrabold tracking-tight">
-                    {tenants.length === 0 ? 'Sin plantas registradas' : 'Sin coincidencias'}
-                  </p>
-                  <p className="mt-1 max-w-sm text-xs text-muted-foreground">
-                    {tenants.length === 0
-                      ? 'Crea la primera planta cliente para activar su POS, inventario de tanques y portal de pedidos.'
-                      : 'Ninguna planta coincide con la búsqueda o el filtro de licencia actual.'}
-                  </p>
-                  {tenants.length === 0 && (
-                    <Button size="sm" className="mt-5" onClick={() => setWizard(true)}>
-                      <Plus aria-hidden /> Crear primera planta
-                    </Button>
-                  )}
-                </div>
-              )}
-            </div>
+                {/* Detail Bento Panel */}
+                <section className="overflow-hidden rounded-3xl border border-border/80 bg-card">
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/80 px-5 py-4">
+                    <div>
+                      <div className="flex items-center gap-2.5">
+                        <h2 className="font-display text-xl font-extrabold tracking-tight">{selectedTenant.name}</h2>
+                        <Badge variant={computeHealth(selectedTenant).badgeVariant}>
+                          Salud {computeHealth(selectedTenant).score}/100
+                        </Badge>
+                      </div>
+                      <p className="mt-0.5 text-xs text-muted-foreground">
+                        {selectedTenant.owner ? `${selectedTenant.owner.name || selectedTenant.owner.email} (${selectedTenant.owner.email})` : 'Sin dueño asignado'}
+                        {' · '}
+                        {selectedTenant.members} persona(s) · {selectedTenant.customers} cliente(s)
+                        {totalUsd30d > 0 ? ` · ${Math.round((Number(selectedTenant.usd_30d) / totalUsd30d) * 100)}% del volumen` : ''}
+                      </p>
+                    </div>
+                    <Badge variant={LICENSE_BADGE[selectedTenant.license.status].variant}>
+                      {LICENSE_BADGE[selectedTenant.license.status].label}
+                    </Badge>
+                  </div>
+
+                  <TenantExpanded
+                    key={selectedTenant.id}
+                    creds={creds}
+                    tenant={selectedTenant}
+                    modules={modules}
+                    onChanged={refresh}
+                    onDeleted={() => {
+                      setExpanded(null)
+                      refresh()
+                    }}
+                  />
+                </section>
+              </div>
+            ) : null}
           </>
         )}
       </main>
@@ -611,14 +715,6 @@ function DatabaseConsole({
   )
 }
 
-function StatCard({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-xl border bg-card p-4 transition-colors hover:bg-secondary/40">
-      <p className="text-[11px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">{label}</p>
-      <p className="mt-1.5 font-display text-2xl font-extrabold tracking-tight tabular-nums md:text-[26px]">{value}</p>
-    </div>
-  )
-}
 
 function TenantExpanded({
   creds,
@@ -678,8 +774,21 @@ function TenantExpanded({
   const base = creds.clientOrigin.replace(/\/+$/, '')
   const maxDayUsd = Math.max(1, ...(stats.data?.days.map((d) => Number(d.usd)) ?? [1]))
 
+  const applyPlan = useMutation({
+    mutationFn: async (plan: 'base' | 'pro') => {
+      for (const code of PRO_MODULES) {
+        const shouldEnable = plan === 'pro'
+        const isEnabled = tenant.modules.includes(code)
+        if (isEnabled !== shouldEnable) {
+          await callControl(creds, { action: 'set_module', tenant_id: tenant.id, module_code: code, enabled: shouldEnable })
+        }
+      }
+    },
+    onSuccess: onChanged,
+  })
+
   return (
-    <div className="space-y-5 border-t px-4 py-4">
+    <div className="space-y-5 px-5 py-5">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
         <span>
           Creada: {formatDate(tenant.created_at.slice(0, 10))}
@@ -735,7 +844,31 @@ function TenantExpanded({
 
       {/* Módulos */}
       <div>
-        <h3 className="mb-2 text-xs font-semibold tracking-[0.06em] text-muted-foreground uppercase">Módulos contratados</h3>
+        <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-xs font-semibold tracking-[0.06em] text-muted-foreground uppercase">Módulos contratados</h3>
+          <div className="flex items-center gap-1.5">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="h-7 rounded-full px-2.5 text-[11px]"
+              disabled={applyPlan.isPending}
+              onClick={() => applyPlan.mutate('base')}
+            >
+              Aplicar Básico
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="h-7 rounded-full border-primary/50 px-2.5 text-[11px] text-primary"
+              disabled={applyPlan.isPending}
+              onClick={() => applyPlan.mutate('pro')}
+            >
+              Aplicar Pro
+            </Button>
+          </div>
+        </div>
         <div className="flex flex-wrap gap-2">
           {modules.map((m) => {
             const on = tenant.modules.includes(m.code)

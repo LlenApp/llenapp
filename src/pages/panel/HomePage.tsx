@@ -51,6 +51,37 @@ export function HomePage() {
     },
   })
 
+  const sales7d = useQuery({
+    queryKey: ['sales-7d', tenantId],
+    enabled: pos,
+    refetchInterval: 120_000,
+    queryFn: async () => {
+      const todayStr = todayInCaracas()
+      const startDate = new Date(`${todayStr}T00:00:00-04:00`)
+      startDate.setDate(startDate.getDate() - 6)
+      const { data, error } = await supabase
+        .from('sales')
+        .select('total_usd, created_at')
+        .eq('tenant_id', tenantId)
+        .eq('status', 'completed')
+        .gte('created_at', startDate.toISOString())
+      if (error) throw error
+
+      const buckets = new Map<string, number>()
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(startDate)
+        d.setDate(startDate.getDate() + i)
+        const key = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Caracas' }).format(d)
+        buckets.set(key, 0)
+      }
+      for (const row of data) {
+        const key = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Caracas' }).format(new Date(row.created_at))
+        buckets.set(key, (buckets.get(key) ?? 0) + Number(row.total_usd))
+      }
+      return [...buckets.entries()].map(([date, usd]) => ({ date, usd }))
+    },
+  })
+
   const pendingMobile = useQuery({
     queryKey: ['pending-mobile', tenantId],
     enabled: pos,
@@ -217,27 +248,64 @@ export function HomePage() {
         </section>
       )}
 
-      {/* Brand Manual Page 2 motif: Two filling levels (Agua filtrada & Agua cruda) in Azul llenado */}
-      {water && (
-        <section className="grid gap-4 md:grid-cols-2">
-          <LiquidCard
-            title="Agua filtrada"
-            subtitle="Lista para llenado de botellones y hielo"
-            level={sum(filtered)}
-            capacity={cap(filtered)}
-            pct={filteredPct}
-            count={filtered.length}
-          />
-          <LiquidCard
-            title="Agua cruda"
-            subtitle="Reserva de cisterna antes de ósmosis"
-            level={sum(raw)}
-            capacity={cap(raw)}
-            pct={rawPct}
-            count={raw.length}
-          />
-        </section>
-      )}
+      {/* Brand Manual Page 2 motif: Two filling levels (Agua filtrada & Agua cruda) + 7d Sales Bento */}
+      <section className="grid gap-4 lg:grid-cols-12">
+        {pos && (
+          <div className="rounded-2xl border border-border/80 bg-card p-5 lg:col-span-5">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <p className="text-[11px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">Tendencia</p>
+                <h2 className="mt-0.5 font-display text-lg font-extrabold tracking-tight">Ventas últimos 7 días</h2>
+              </div>
+              <span className="font-mono text-xs font-semibold text-primary tabular-nums">
+                {formatUsd((sales7d.data ?? []).reduce((s, d) => s + d.usd, 0))}
+              </span>
+            </div>
+            <div className="mt-5 flex h-28 items-end gap-2">
+              {(() => {
+                const days = sales7d.data ?? []
+                const maxUsd = Math.max(1, ...days.map((d) => d.usd))
+                return days.map((d) => {
+                  const pct = d.usd > 0 ? Math.max(12, Math.round((d.usd / maxUsd) * 100)) : 6
+                  const label = d.date.slice(5)
+                  return (
+                    <div key={d.date} className="flex h-full flex-1 flex-col items-center justify-end gap-1.5" title={`${d.date}: ${formatUsd(d.usd)}`}>
+                      <div className="flex w-full flex-1 items-end">
+                        <div
+                          className={d.usd > 0 ? 'w-full rounded-t-md bg-primary transition-all' : 'w-full rounded-t-md bg-border/80'}
+                          style={{ height: `${pct}%` }}
+                        />
+                      </div>
+                      <span className="font-mono text-[10px] text-muted-foreground tabular-nums">{label}</span>
+                    </div>
+                  )
+                })
+              })()}
+            </div>
+          </div>
+        )}
+
+        {water && (
+          <div className={pos ? 'grid gap-4 sm:grid-cols-2 lg:col-span-7' : 'grid gap-4 sm:grid-cols-2 lg:col-span-12'}>
+            <LiquidCard
+              title="Agua filtrada"
+              subtitle="Lista para llenado de botellones y hielo"
+              level={sum(filtered)}
+              capacity={cap(filtered)}
+              pct={filteredPct}
+              count={filtered.length}
+            />
+            <LiquidCard
+              title="Agua cruda"
+              subtitle="Reserva de cisterna antes de ósmosis"
+              level={sum(raw)}
+              capacity={cap(raw)}
+              pct={rawPct}
+              count={raw.length}
+            />
+          </div>
+        )}
+      </section>
     </>
   )
 }

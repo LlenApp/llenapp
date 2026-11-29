@@ -74,20 +74,20 @@
 }
 
 .dark {
-  --background: #14161a; /* Tinta (Page 9: Fondo · #14161A) */
-  --foreground: #f5f3ec; /* Marfil (Page 9: Texto · #F5F3EC) */
-  --card: #1b1e24; /* Page 9: Tarjeta · #1B1E24 */
+  --background: #0b0f19; /* Obsidiana profunda */
+  --foreground: #f5f3ec; /* Marfil */
+  --card: #111622; /* Superficie Bento */
   --card-foreground: #f5f3ec;
-  --popover: #1b1e24;
+  --popover: #111622;
   --popover-foreground: #f5f3ec;
-  --secondary: #22262e;
+  --secondary: #171d2c;
   --secondary-foreground: #f5f3ec;
-  --muted: #22262e;
-  --muted-foreground: #b9b7ae; /* Piedra (Page 9: Texto suave · #B9B7AE) */
-  --border: #2b2f37; /* Page 9: Borde y botón − · #2B2F37 */
-  --border-subtle: #23272f;
-  --input: #2b2f37;
-  --skeleton: #23272f;
+  --muted: #171d2c;
+  --muted-foreground: #9ca3b5; /* Piedra fría legible sobre obsidiana */
+  --border: #232b3e;
+  --border-subtle: #1a2132;
+  --input: #232b3e;
+  --skeleton: #171d2c;
 
   --primary: #2f7dff; /* Azul llenado (Page 9: Acción · #2F7DFF) */
   --primary-hover: #5494ff;
