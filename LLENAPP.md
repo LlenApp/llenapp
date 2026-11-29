@@ -8,7 +8,7 @@
 - **LlenApp**: ERP multiempresa (multi-tenant) + Portal público de pedidos (PWA) + Consola maestra para plantas purificadoras/embotelladoras en Venezuela. Idioma UI: español venezolano; código/SQL/commits: inglés.
 - **URLs en vivo**: `https://llenapp.com` (`www.llenapp.com`) · `https://control.llenapp.com`
 - **Instalador Windows**: `desktop/Instalar-LlenApp-PC.ps1` (accesos directos App + POS).
-- **Activos de marca**: `marca/logos/` (isotipos SVG + avatares RRSS `1080×1080`), `marca/flyers-rrss/`, `marca/recursos/` (wallpapers, chemises, visual 2K). Manual PDF: `docs/Manual-de-uso-LlenApp-v1.0.pdf`.
+- **Activos de marca y documentación**: `marca/logos/` (isotipos SVG + avatares RRSS `1080×1080`), `marca/flyers-rrss/`, `marca/recursos/` (wallpapers, chemises, visual 2K). Manual de uso: `docs/Manual-de-uso-LlenApp-v1.0.md` + `.pdf`. Dossier legal para abogado: `docs/Dossier-Legal-Abogado-LlenApp-v1.0.md` + `.pdf`.
 
 ---
 
@@ -52,7 +52,7 @@
 - **UI & PWA (v1.00)**: Paleta obsidiana (`#0B0F19` / `#111622`) + Azul `#2F7DFF`, `LandingPage` con visor interactivo (`Tanques / POS / Portal` + BCV en vivo), Planes (`$15` / `$29` + `$50` lanzamiento), FAQ, `ControlApp` Master–Detail + Salud 0–100 + enlaces directos, `AppShell` sidebar colapsable + `Pasar a Plan Pro`, `HomePage` gráfica 7d, `ProductsPage` (fix `product_recipes` update vs insert + botón `Desarchivar` + `Etiqueta (presentación)`), `DeliverySettings` (fix `message_templates` update vs insert para evitar `42501`), `OrdersPage` + `DispatchPage` + resto del Panel (`WaterPage`, `CashPage`, `SalesPage`, `CustomersPage`, `QualityPage`, `CompanyPage`, `TeamPage`, `RatePage`, `ReportsPage`, `PaymentsPage`, `AuditPage`) + `PinLock` pulidos a v1.00 (`rounded-2xl`, `font-display`, `font-mono tabular-nums`, tabs tipo píldora), `.safe-top` y `sw.js` `v4`.
 - **SEO**: `robots.txt`, `sitemap.xml`, OG/canonical y verificación Google Search Console.
 - **CI / Tests BD**: Corregidos permisos de fixture en `01_core_rls.test.sql` (`grant ... to authenticated, service_role` en `ids`) y `08_smart_delete.test.sql` (`pg_temp.logout()` en tanques de prueba + ejecución previa de `control_reset_tenant` antes de verificar estado post-reset).
-- **Marca**: Carpeta `marca/` organizada (`logos/`, `flyers-rrss/`, `recursos/`).
+- **Documentación profesional (v1.00)**: Redactados y compilados en PDF corporativo (ReportLab) el `Dossier-Legal-Abogado-LlenApp-v1.0.md/.pdf` (6 págs.: modelo SaaS, planes `$15/$29`, blindaje no fiscal SENIAT, RLS/auditoría/AES-256, SAPI, limitación de responsabilidad) y el `Manual-de-uso-LlenApp-v1.0.md/.pdf` (7 págs.: guía completa de Panel, POS offline/PIN/F1-F9, Agua/BOM, Caja ciega, Portal Pro, Reparto, Calidad y Consola Control).
 
 ### Pendientes Inmediatos
 1. **v1.01 — Cobros SaaS + Bot de Telegram**: Reporte de pago mensual desde el panel + alertas instantáneas a Telegram + botón `+30 días` en Control.
