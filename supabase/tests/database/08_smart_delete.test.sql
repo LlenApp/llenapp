@@ -4,7 +4,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(13);
+select plan(14);
 
 create function pg_temp.new_user(p_email text) returns uuid language plpgsql as $$
 declare v_id uuid := gen_random_uuid();
@@ -98,9 +98,14 @@ select pg_temp.logout();
 
 -- 5. Reset re-seeds default cash register, slots and WhatsApp templates while keeping products/tanks empty.
 select pg_temp.as_server();
+select is(
+  (public.control_reset_tenant(pg_temp.id('t')) ? 'products'),
+  true,
+  'tenant reset returns deleted counts'
+);
+-- Note: Test 13 verifies post-reset state after control_reset_tenant has committed in-transaction.
 select ok(
-  (select (public.control_reset_tenant(pg_temp.id('t')) ->> 'products')::int) >= 0
-  and exists (select 1 from public.cash_registers where tenant_id = pg_temp.id('t'))
+  exists (select 1 from public.cash_registers where tenant_id = pg_temp.id('t'))
   and exists (select 1 from public.delivery_slots where tenant_id = pg_temp.id('t'))
   and (select count(*)::int from public.message_templates where tenant_id = pg_temp.id('t')) = 4
   and (select count(*)::int from public.products where tenant_id = pg_temp.id('t')) = 0,

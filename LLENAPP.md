@@ -51,7 +51,7 @@
 - **Producción & Cuentas**: Dominio `llenapp.com` + `control.llenapp.com`, Zoho Mail, Supabase `LlenApp` (BD limpia `0` empresas), GitHub `LlenApp/llenapp`, respaldos diarios `rclone` en `startupllenapp@gmail.com` probados (`backup-2026-11-29_1901.tar.gz.gpg`).
 - **UI & PWA**: Corrección de cabeceras `.safe-top`, eliminación de `window-controls-overlay` (`sw.js` `v4`), y pulido visual en `LandingPage` (nav desktop, hero, tarjetas, planes y footer estructurado con enlaces y copyright alineado), `ControlApp`, `PosPage` y `AppShell`.
 - **SEO**: `robots.txt`, `sitemap.xml`, OG/canonical y verificación Google Search Console.
-- **CI / Tests BD**: Corregidos permisos de fixture en `01_core_rls.test.sql` (`grant ... to authenticated, service_role` en tabla temporal `ids`) y `08_smart_delete.test.sql` (`pg_temp.logout()` antes de insertar tanques de prueba como `postgres`).
+- **CI / Tests BD**: Corregidos permisos de fixture en `01_core_rls.test.sql` (`grant ... to authenticated, service_role` en `ids`) y `08_smart_delete.test.sql` (`pg_temp.logout()` en tanques de prueba + ejecución previa de `control_reset_tenant` antes de verificar estado post-reset).
 - **Marca**: Carpeta `marca/` organizada (`logos/`, `flyers-rrss/`, `recursos/`).
 
 ### Pendientes Inmediatos
