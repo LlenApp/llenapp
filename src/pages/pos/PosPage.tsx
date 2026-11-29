@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { ArrowLeftRight, CloudOff, FlaskConical, LayoutDashboard, Lock, LogOut, Minus, Plus, RefreshCw, Trash2, Truck, Vault } from 'lucide-react'
+import { ArrowLeftRight, CloudOff, FlaskConical, LayoutDashboard, Lock, LogOut, Minus, Plus, RefreshCw, ShoppingCart, Trash2, Truck, Vault } from 'lucide-react'
 import { Link } from 'react-router'
 import { useAuth } from '@/auth/context'
 import { Button } from '@/components/ui/button'
@@ -529,28 +529,28 @@ function SaleScreen({
                   onClick={() => add(p)}
                   disabled={noRate}
                   className={cn(
-                    'relative flex h-24 flex-col justify-between rounded-lg border bg-card p-3 text-left transition-colors hover:border-primary/40 hover:bg-accent disabled:opacity-50',
-                    inCart > 0 && 'border-primary/50 bg-accent',
+                    'relative flex h-24 flex-col justify-between rounded-xl border bg-card p-3.5 text-left transition-colors hover:border-primary/50 hover:bg-secondary/60 disabled:opacity-50',
+                    inCart > 0 && 'border-primary bg-primary/10',
                   )}
                 >
                   <span className="flex items-start justify-between gap-2">
-                    <span className="text-sm leading-tight font-medium">{p.name}</span>
+                    <span className="text-sm leading-tight font-semibold">{p.name}</span>
                     {p.shortcut && (
-                      <kbd className="rounded border bg-background px-1 text-[11px] text-muted-foreground">
+                      <kbd className="rounded border bg-background px-1.5 py-0.5 font-mono text-[10px] font-semibold text-muted-foreground">
                         F{p.shortcut}
                       </kbd>
                     )}
                   </span>
                   <span className="flex items-end justify-between">
-                    <span className="text-base font-semibold">{formatUsd(p.price_usd)}</span>
+                    <span className="font-display text-base font-extrabold tabular-nums">{formatUsd(p.price_usd)}</span>
                     {p.stock_mode === 'units' && (
-                      <span className={cn('text-xs', low ? 'text-warning' : 'text-muted-foreground')}>
+                      <span className={cn('font-mono text-xs tabular-nums', low ? 'text-warning' : 'text-muted-foreground')}>
                         {formatQty(p.stock_qty - inCart)} {p.unit_label}
                       </span>
                     )}
                   </span>
                   {inCart > 0 && (
-                    <span className="absolute -top-2 -right-2 flex size-6 items-center justify-center rounded-full bg-primary text-xs text-primary-foreground">
+                    <span className="absolute -top-2 -right-2 flex size-6 items-center justify-center rounded-full bg-primary font-mono text-xs font-bold text-primary-foreground tabular-nums">
                       {formatQty(inCart)}
                     </span>
                   )}
@@ -575,25 +575,30 @@ function SaleScreen({
             <>
               <div className="min-h-0 flex-1 overflow-y-auto">
                 {cart.length === 0 ? (
-                  <p className="p-6 text-center text-sm text-muted-foreground">
-                    Toca un producto o usa F1–F9 para empezar.
-                  </p>
+                  <div className="flex h-full min-h-36 flex-col items-center justify-center gap-2 p-6 text-center">
+                    <span className="flex size-10 items-center justify-center rounded-xl border bg-card text-muted-foreground">
+                      <ShoppingCart className="size-4" aria-hidden />
+                    </span>
+                    <p className="text-sm font-medium text-muted-foreground">
+                      Toca un producto o usa <kbd className="rounded border bg-card px-1 font-mono text-xs">F1–F9</kbd> para empezar.
+                    </p>
+                  </div>
                 ) : (
                   <ul className="divide-y">
                     {cart.map((l) => (
                       <li key={l.product.id} className="flex items-center gap-2 px-4 py-2.5">
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-medium">{l.product.name}</p>
-                          <p className="text-xs text-muted-foreground">{formatUsd(l.product.price_usd)} c/u</p>
+                          <p className="truncate text-sm font-semibold">{l.product.name}</p>
+                          <p className="font-mono text-xs text-muted-foreground tabular-nums">{formatUsd(l.product.price_usd)} c/u</p>
                         </div>
                         <Button variant="outline" size="icon-sm" aria-label="Uno menos" onClick={() => add(l.product, -1)}>
                           <Minus />
                         </Button>
-                        <span className="w-8 text-center">{formatQty(l.qty)}</span>
+                        <span className="w-8 text-center font-mono font-semibold tabular-nums">{formatQty(l.qty)}</span>
                         <Button variant="outline" size="icon-sm" aria-label="Uno más" onClick={() => add(l.product, 1)}>
                           <Plus />
                         </Button>
-                        <span className="w-16 text-right text-sm">{formatUsd(round2(l.product.price_usd * l.qty))}</span>
+                        <span className="w-16 text-right font-mono text-sm font-semibold tabular-nums">{formatUsd(round2(l.product.price_usd * l.qty))}</span>
                       </li>
                     ))}
                   </ul>
@@ -602,8 +607,8 @@ function SaleScreen({
 
               <div className="space-y-3 border-t bg-card p-4">
                 <div className="flex items-baseline justify-between">
-                  <span className="text-sm text-muted-foreground">Total</span>
-                  <span className="text-3xl font-semibold" aria-live="polite">
+                  <span className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">Total</span>
+                  <span className="font-display text-3xl font-extrabold tracking-tight tabular-nums" aria-live="polite">
                     {formatUsd(totalUsd)}
                   </span>
                 </div>
@@ -611,7 +616,7 @@ function SaleScreen({
                   <span className="text-muted-foreground">
                     {effectiveRate ? `Tasa ${formatRate(effectiveRate.rate_ves)}` : 'Sin tasa'}
                   </span>
-                  <span className="tabular-nums">{effectiveRate ? formatVes(round2(totalUsd * effectiveRate.rate_ves)) : '—'}</span>
+                  <span className="font-mono font-medium tabular-nums">{effectiveRate ? formatVes(round2(totalUsd * effectiveRate.rate_ves)) : '—'}</span>
                 </div>
                 <div className="flex gap-2">
                   <Button

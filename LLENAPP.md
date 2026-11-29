@@ -49,7 +49,7 @@
 
 ### Hecho recientemente
 - **Producción & Cuentas**: Dominio `llenapp.com` + `control.llenapp.com`, Zoho Mail, Supabase `LlenApp` (BD limpia `0` empresas), GitHub `LlenApp/llenapp`, respaldos diarios `rclone` en `startupllenapp@gmail.com` probados (`backup-2026-11-29_1901.tar.gz.gpg`).
-- **UI & PWA**: Corrección de cabeceras `.safe-top` y eliminación de `window-controls-overlay` (`sw.js` `v4`).
+- **UI & PWA**: Corrección de cabeceras `.safe-top`, eliminación de `window-controls-overlay` (`sw.js` `v4`), y pulido visual en `ControlApp` (empty state + StatCards `rounded-xl`), `PosPage` (tarjetas/precios `font-display`/`font-mono` + estado vacío) y `AppShell` (`MorePage` móvil agrupado en Operación/Planta/Dirección/Cuenta).
 - **SEO**: `robots.txt`, `sitemap.xml`, OG/canonical y verificación Google Search Console.
 - **Marca**: Carpeta `marca/` organizada (`logos/`, `flyers-rrss/`, `recursos/`).
 

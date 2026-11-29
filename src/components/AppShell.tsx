@@ -246,14 +246,19 @@ export function MorePage({ nav }: { nav: NavItem[] }) {
   const hasDelivery = hasModule('delivery')
   const hasWeb = hasModule('web_orders') && !!membership?.tenant_slug
 
+  const groups: NavGroup[] = ['Operación', 'Planta', 'Dirección']
+  const grouped = groups
+    .map((g) => ({ group: g, items: nav.filter((i) => (i.group ?? 'Operación') === g) }))
+    .filter((g) => g.items.length > 0)
+
   return (
     <>
       <PageHeader title="Menú completo" description="Todos los módulos y accesos operativos de tu planta." />
 
       {(hasPos || hasDelivery || hasWeb) && (
-        <div className="mb-4 grid grid-cols-2 gap-2">
+        <div className="mb-5 grid grid-cols-2 gap-2">
           {hasPos && (
-            <Button asChild className="col-span-2">
+            <Button asChild className="col-span-2 font-bold">
               <Link to="/pos">
                 <ShoppingCart aria-hidden /> Abrir Punto de venta
               </Link>
@@ -276,27 +281,44 @@ export function MorePage({ nav }: { nav: NavItem[] }) {
         </div>
       )}
 
-      <ul className="divide-y overflow-hidden rounded-lg border bg-card">
-        {nav.map((item) => (
-          <li key={item.to}>
-            <NavLink to={item.to} end={item.end} className="flex min-h-13 items-center gap-3 px-4 text-[15px] font-semibold hover:bg-secondary">
-              <span className="flex size-8 items-center justify-center rounded-md border bg-background text-muted-foreground">
-                <item.icon className="size-4" aria-hidden />
-              </span>
-              <span className="flex-1">{item.label}</span>
-              <ChevronRight className="size-4 text-muted-foreground" aria-hidden />
-            </NavLink>
-          </li>
+      <div className="space-y-4">
+        {grouped.map(({ group, items }) => (
+          <section key={group}>
+            <p className="mb-1.5 px-1 text-[11px] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
+              {group}
+            </p>
+            <ul className="divide-y overflow-hidden rounded-xl border bg-card">
+              {items.map((item) => (
+                <li key={item.to}>
+                  <NavLink to={item.to} end={item.end} className="flex min-h-13 items-center gap-3 px-4 text-[15px] font-semibold transition-colors hover:bg-secondary">
+                    <span className="flex size-8 items-center justify-center rounded-md border bg-background text-muted-foreground">
+                      <item.icon className="size-4" aria-hidden />
+                    </span>
+                    <span className="flex-1">{item.label}</span>
+                    <ChevronRight className="size-4 text-muted-foreground" aria-hidden />
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
+          </section>
         ))}
-        <li>
-          <button type="button" onClick={() => setChangingPassword(true)} className="flex min-h-13 w-full items-center gap-3 px-4 text-left text-[15px] font-semibold hover:bg-secondary">
-            <span className="flex size-8 items-center justify-center rounded-md border bg-background text-muted-foreground">
-              <KeyRound className="size-4" aria-hidden />
-            </span>
-            Cambiar contraseña
-          </button>
-        </li>
-      </ul>
+
+        <section>
+          <p className="mb-1.5 px-1 text-[11px] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
+            Cuenta
+          </p>
+          <ul className="divide-y overflow-hidden rounded-xl border bg-card">
+            <li>
+              <button type="button" onClick={() => setChangingPassword(true)} className="flex min-h-13 w-full items-center gap-3 px-4 text-left text-[15px] font-semibold transition-colors hover:bg-secondary">
+                <span className="flex size-8 items-center justify-center rounded-md border bg-background text-muted-foreground">
+                  <KeyRound className="size-4" aria-hidden />
+                </span>
+                Cambiar contraseña
+              </button>
+            </li>
+          </ul>
+        </section>
+      </div>
 
       <section className="mt-4 space-y-3 rounded-lg border bg-card p-4">
         <InstallAppButton className="w-full" />

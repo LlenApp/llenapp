@@ -418,11 +418,24 @@ function ControlDashboard({ creds, onSignOut }: { creds: ControlCredentials; onS
                 )
               })}
               {!overview.isPending && filteredTenants.length === 0 && (
-                <p className="rounded-lg border bg-card p-8 text-center text-sm text-muted-foreground">
-                  {tenants.length === 0
-                    ? 'Aún no hay empresas registradas. Crea la primera con "Nueva empresa".'
-                    : 'Ninguna empresa coincide con el filtro actual.'}
-                </p>
+                <div className="flex flex-col items-center justify-center rounded-xl border bg-card px-6 py-12 text-center">
+                  <span className="flex size-12 items-center justify-center rounded-xl border bg-background text-muted-foreground">
+                    <Building2 className="size-5" aria-hidden />
+                  </span>
+                  <p className="mt-4 font-display text-base font-extrabold tracking-tight">
+                    {tenants.length === 0 ? 'Sin plantas registradas' : 'Sin coincidencias'}
+                  </p>
+                  <p className="mt-1 max-w-sm text-xs text-muted-foreground">
+                    {tenants.length === 0
+                      ? 'Crea la primera planta cliente para activar su POS, inventario de tanques y portal de pedidos.'
+                      : 'Ninguna planta coincide con la búsqueda o el filtro de licencia actual.'}
+                  </p>
+                  {tenants.length === 0 && (
+                    <Button size="sm" className="mt-5" onClick={() => setWizard(true)}>
+                      <Plus aria-hidden /> Crear primera planta
+                    </Button>
+                  )}
+                </div>
               )}
             </div>
           </>
@@ -600,9 +613,9 @@ function DatabaseConsole({
 
 function StatCard({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg border bg-card p-4">
+    <div className="rounded-xl border bg-card p-4 transition-colors hover:bg-secondary/40">
       <p className="text-[11px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">{label}</p>
-      <p className="mt-1.5 font-display text-2xl font-extrabold tabular-nums">{value}</p>
+      <p className="mt-1.5 font-display text-2xl font-extrabold tracking-tight tabular-nums md:text-[26px]">{value}</p>
     </div>
   )
 }
