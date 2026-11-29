@@ -80,25 +80,27 @@ export function PosPage() {
       const canConfigure = membership!.role === 'owner' || membership!.role === 'admin'
       return (
         <div className="flex min-h-svh flex-col">
-          <header className="flex h-14 items-center justify-between border-b bg-card px-4">
-            <Logo name={membership!.tenant_name} />
-            <div className="flex items-center gap-2">
-              <InstallAppButton variant="ghost" size="sm" label="Instalar" />
-              {canConfigure && (
-                <>
-                  <Button variant="ghost" size="sm" asChild>
-                    <Link to="/panel">
-                      <LayoutDashboard aria-hidden /> Panel
-                    </Link>
-                  </Button>
-                  <Button variant="outline" size="sm" asChild>
-                    <Link to="/panel/caja">Ir a Caja</Link>
-                  </Button>
-                </>
-              )}
-              <Button variant="ghost" size="sm" onClick={signOut}>
-                <LogOut aria-hidden /> Salir
-              </Button>
+          <header className="border-b bg-card safe-top">
+            <div className="flex h-14 items-center justify-between px-5">
+              <Logo name={membership!.tenant_name} />
+              <div className="flex items-center gap-2">
+                <InstallAppButton variant="ghost" size="sm" label="Instalar" />
+                {canConfigure && (
+                  <>
+                    <Button variant="ghost" size="sm" asChild>
+                      <Link to="/panel">
+                        <LayoutDashboard aria-hidden /> Panel
+                      </Link>
+                    </Button>
+                    <Button variant="outline" size="sm" asChild>
+                      <Link to="/panel/caja">Ir a Caja</Link>
+                    </Button>
+                  </>
+                )}
+                <Button variant="ghost" size="sm" onClick={signOut}>
+                  <LogOut aria-hidden /> Salir
+                </Button>
+              </div>
             </div>
           </header>
           <div className="flex flex-1 items-center justify-center p-6 text-center">
@@ -402,62 +404,64 @@ function SaleScreen({
   }
 
   const header = (
-    <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b bg-card px-4">
-      <div className="flex min-w-0 items-center gap-3">
-        <Logo name={companyName} />
-        {shift && (
-          <span className="hidden truncate text-xs text-muted-foreground md:inline">
-            {registerName ? `${registerName} · ` : ''}Turno de {shift.opened_by.split(' ')[0]} desde {formatTime(shift.opened_at)}
-          </span>
-        )}
-      </div>
-      <div className="flex items-center gap-2">
-        {queued.length > 0 && (
-          <Button variant="outline" size="sm" onClick={syncOfflineQueue} disabled={syncing} title="Ventas guardadas sin internet">
-            {syncing ? <RefreshCw className="animate-spin" aria-hidden /> : <CloudOff className="text-warning" aria-hidden />}
-            <span className="tabular-nums">{queued.length} en cola</span>
-          </Button>
-        )}
-        <InstallAppButton variant="ghost" size="sm" label="Instalar" className="hidden md:inline-flex" />
-        <span className="hidden text-sm text-muted-foreground sm:inline">{sellerName}</span>
-        {!posToken && (membership?.role === 'owner' || membership?.role === 'admin') && (
-          <Button variant="ghost" size="sm" asChild>
-            <Link to="/panel"><LayoutDashboard aria-hidden /><span className="hidden sm:inline">Panel</span></Link>
-          </Button>
-        )}
-        {!posToken && membership?.role === 'seller' && hasModule('quality') && (
-          <Button variant="ghost" size="sm" asChild>
-            <Link to="/calidad"><FlaskConical aria-hidden /><span className="hidden sm:inline">Calidad</span></Link>
-          </Button>
-        )}
-        {canDeliver && (
-          <Button variant="ghost" size="sm" asChild>
-            <Link to="/reparto"><Truck aria-hidden /><span className="hidden sm:inline">Reparto</span></Link>
-          </Button>
-        )}
-        {shift && step !== 'pay' && (
-          <>
-            <Button variant="ghost" size="sm" onClick={() => setCashDialog('movement')} title="Gasto, retiro o ingreso de caja">
-              <ArrowLeftRight aria-hidden />
-              <span className="hidden sm:inline">Movimiento</span>
+    <header className="shrink-0 border-b bg-card safe-top">
+      <div className="flex h-14 items-center justify-between gap-3 px-5">
+        <div className="flex min-w-0 items-center gap-3">
+          <Logo name={companyName} />
+          {shift && (
+            <span className="hidden truncate text-xs text-muted-foreground md:inline">
+              {registerName ? `${registerName} · ` : ''}Turno de {shift.opened_by.split(' ')[0]} desde {formatTime(shift.opened_at)}
+            </span>
+          )}
+        </div>
+        <div className="flex items-center gap-2">
+          {queued.length > 0 && (
+            <Button variant="outline" size="sm" onClick={syncOfflineQueue} disabled={syncing} title="Ventas guardadas sin internet">
+              {syncing ? <RefreshCw className="animate-spin" aria-hidden /> : <CloudOff className="text-warning" aria-hidden />}
+              <span className="tabular-nums">{queued.length} en cola</span>
             </Button>
-            <Button variant="outline" size="sm" onClick={() => setCashDialog('close')}>
-              <Vault aria-hidden />
-              <span className="hidden sm:inline">Cerrar turno</span>
+          )}
+          <InstallAppButton variant="ghost" size="sm" label="Instalar" className="hidden md:inline-flex" />
+          <span className="hidden text-sm text-muted-foreground sm:inline">{sellerName}</span>
+          {!posToken && (membership?.role === 'owner' || membership?.role === 'admin') && (
+            <Button variant="ghost" size="sm" asChild>
+              <Link to="/panel"><LayoutDashboard aria-hidden /><span className="hidden sm:inline">Panel</span></Link>
             </Button>
-          </>
-        )}
-        {onLock ? (
-          <Button variant="outline" size="sm" onClick={onLock}>
-            <Lock aria-hidden />
-            Cambiar vendedor
-          </Button>
-        ) : (
-          <Button variant="ghost" size="sm" onClick={onSignOut}>
-            <LogOut aria-hidden />
-            Salir
-          </Button>
-        )}
+          )}
+          {!posToken && membership?.role === 'seller' && hasModule('quality') && (
+            <Button variant="ghost" size="sm" asChild>
+              <Link to="/calidad"><FlaskConical aria-hidden /><span className="hidden sm:inline">Calidad</span></Link>
+            </Button>
+          )}
+          {canDeliver && (
+            <Button variant="ghost" size="sm" asChild>
+              <Link to="/reparto"><Truck aria-hidden /><span className="hidden sm:inline">Reparto</span></Link>
+            </Button>
+          )}
+          {shift && step !== 'pay' && (
+            <>
+              <Button variant="ghost" size="sm" onClick={() => setCashDialog('movement')} title="Gasto, retiro o ingreso de caja">
+                <ArrowLeftRight aria-hidden />
+                <span className="hidden sm:inline">Movimiento</span>
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => setCashDialog('close')}>
+                <Vault aria-hidden />
+                <span className="hidden sm:inline">Cerrar turno</span>
+              </Button>
+            </>
+          )}
+          {onLock ? (
+            <Button variant="outline" size="sm" onClick={onLock}>
+              <Lock aria-hidden />
+              Cambiar vendedor
+            </Button>
+          ) : (
+            <Button variant="ghost" size="sm" onClick={onSignOut}>
+              <LogOut aria-hidden />
+              Salir
+            </Button>
+          )}
+        </div>
       </div>
     </header>
   )

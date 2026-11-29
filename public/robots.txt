@@ -1,0 +1,12 @@
+User-agent: *
+Allow: /
+Disallow: /panel
+Disallow: /pos
+Disallow: /reparto
+Disallow: /calidad
+Disallow: /entrar
+Disallow: /login
+Disallow: /recuperar
+Disallow: /v/
+
+Sitemap: https://llenapp.com/sitemap.xml

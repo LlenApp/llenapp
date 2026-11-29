@@ -237,6 +237,13 @@
   }
 }
 
+@layer utilities {
+  /* Respect mobile notch / status bar (viewport-fit=cover) and desktop PWA titlebar fallback */
+  .safe-top {
+    padding-top: max(env(safe-area-inset-top, 0px), env(titlebar-area-height, 0px));
+  }
+}
+
 @media print {
   @page {
     margin: 4mm;

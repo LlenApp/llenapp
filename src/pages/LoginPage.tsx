@@ -80,7 +80,7 @@ export function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-svh flex-col items-center justify-center bg-background px-4 py-10">
+    <div className="flex min-h-svh flex-col items-center justify-center bg-background px-5 py-10 safe-top">
       <div className="w-full max-w-sm">
         <div className="mb-7 flex items-center justify-between">
           <Link to="/" className="inline-flex items-center text-foreground hover:opacity-90">

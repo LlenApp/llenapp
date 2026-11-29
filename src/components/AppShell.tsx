@@ -64,7 +64,7 @@ export function AppShell({ nav, title }: { nav: NavItem[]; title?: string }) {
   return (
     <div className="min-h-svh md:flex">
       {/* Sidebar (tablet / desktop) */}
-      <aside className="sticky top-0 hidden h-svh w-64 shrink-0 flex-col border-r bg-card md:flex">
+      <aside className="sticky top-0 hidden h-svh w-64 shrink-0 flex-col border-r bg-card safe-top md:flex">
         <div className="flex h-16 items-center justify-between gap-2 px-4 pt-2">
           <Logo name={companyName} className="min-w-0 flex-1" />
           {hasWeb && (
@@ -175,21 +175,23 @@ export function AppShell({ nav, title }: { nav: NavItem[]; title?: string }) {
       </aside>
 
       {/* Top bar (phone) */}
-      <header className="sticky top-0 z-10 flex h-14 items-center justify-between gap-2 border-b bg-card px-4 md:hidden">
-        <Logo name={companyName} className="min-w-0 flex-1" />
-        <div className="max-w-36">
-          <TenantSwitcher />
-        </div>
-        {hasPos && (
-          <Button asChild size="sm" className="h-8 px-2.5 text-xs">
-            <Link to="/pos">
-              <ShoppingCart className="size-3.5" aria-hidden /> POS
-            </Link>
+      <header className="sticky top-0 z-10 border-b bg-card safe-top md:hidden">
+        <div className="flex h-14 items-center justify-between gap-2 px-5">
+          <Logo name={companyName} className="min-w-0 flex-1" />
+          <div className="max-w-36">
+            <TenantSwitcher />
+          </div>
+          {hasPos && (
+            <Button asChild size="sm" className="h-8 px-2.5 text-xs">
+              <Link to="/pos">
+                <ShoppingCart className="size-3.5" aria-hidden /> POS
+              </Link>
+            </Button>
+          )}
+          <Button variant="ghost" size="icon-sm" onClick={signOut} aria-label="Salir">
+            <LogOut aria-hidden />
           </Button>
-        )}
-        <Button variant="ghost" size="icon-sm" onClick={signOut} aria-label="Salir">
-          <LogOut aria-hidden />
-        </Button>
+        </div>
       </header>
 
       <main className="min-w-0 flex-1 px-4 pt-5 pb-[calc(7.5rem+env(safe-area-inset-bottom))] md:px-8 md:pt-7 md:pb-12">
@@ -204,7 +206,7 @@ export function AppShell({ nav, title }: { nav: NavItem[]; title?: string }) {
 
       {/* Bottom tabs (phone): at most 4 destinations + "Más" */}
       <nav
-        className="fixed inset-x-2 bottom-2 z-10 mb-[env(safe-area-inset-bottom)] grid gap-1 rounded-[18px] border bg-card p-1.5 shadow-e1 md:hidden"
+        className="fixed inset-x-3 bottom-3 z-10 mb-[env(safe-area-inset-bottom)] grid gap-1 rounded-[18px] border bg-card p-1.5 shadow-e1 md:hidden"
         style={{ gridTemplateColumns: `repeat(${bottomNav.length}, minmax(0, 1fr))` }}
         aria-label="Principal"
       >

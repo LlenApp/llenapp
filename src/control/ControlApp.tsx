@@ -248,8 +248,8 @@ function ControlDashboard({ creds, onSignOut }: { creds: ControlCredentials; onS
 
   return (
     <div className="min-h-svh">
-      <header className="sticky top-0 z-10 border-b bg-card px-4 py-3 md:px-8">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">
+      <header className="sticky top-0 z-10 border-b bg-card safe-top">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-3 md:px-8">
           <div className="flex items-center gap-6">
             <div className="flex items-center gap-2.5">
               <LlenappWordmark size="md" />

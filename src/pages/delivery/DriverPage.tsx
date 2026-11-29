@@ -105,23 +105,25 @@ function DriverOrders({ tenantId, registerId, shift }: { tenantId: string; regis
 
   return (
     <div className="min-h-svh pb-10">
-      <header className="sticky top-0 z-10 flex h-14 items-center justify-between gap-2 border-b bg-card px-4">
-        <Logo name="Reparto" />
-        <div className="flex items-center gap-1">
-          {(membership!.role === 'owner' || membership!.role === 'admin') && (
-            <Button variant="ghost" size="sm" asChild>
-              <Link to="/panel"><LayoutDashboard aria-hidden /><span className="hidden sm:inline">Panel</span></Link>
-            </Button>
-          )}
-          {membership!.role !== 'station' && (
-            <Button variant="ghost" size="sm" asChild>
-              <Link to="/pos"><ShoppingCart aria-hidden /><span className="hidden sm:inline">Punto de venta</span></Link>
-            </Button>
-          )}
-          {shift && (
-            <Button variant="outline" size="sm" onClick={() => setClosing(true)}>Cerrar turno</Button>
-          )}
-          <Button variant="ghost" size="icon-sm" onClick={signOut} aria-label="Salir"><LogOut /></Button>
+      <header className="sticky top-0 z-10 border-b bg-card safe-top">
+        <div className="flex h-14 items-center justify-between gap-2 px-5">
+          <Logo name="Reparto" />
+          <div className="flex items-center gap-1">
+            {(membership!.role === 'owner' || membership!.role === 'admin') && (
+              <Button variant="ghost" size="sm" asChild>
+                <Link to="/panel"><LayoutDashboard aria-hidden /><span className="hidden sm:inline">Panel</span></Link>
+              </Button>
+            )}
+            {membership!.role !== 'station' && (
+              <Button variant="ghost" size="sm" asChild>
+                <Link to="/pos"><ShoppingCart aria-hidden /><span className="hidden sm:inline">Punto de venta</span></Link>
+              </Button>
+            )}
+            {shift && (
+              <Button variant="outline" size="sm" onClick={() => setClosing(true)}>Cerrar turno</Button>
+            )}
+            <Button variant="ghost" size="icon-sm" onClick={signOut} aria-label="Salir"><LogOut /></Button>
+          </div>
         </div>
       </header>
 

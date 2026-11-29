@@ -145,22 +145,24 @@ export function OpenShiftScreen({
 
   return (
     <div className="flex min-h-svh flex-col">
-      <header className="flex h-14 items-center justify-between border-b bg-card px-4">
-        <Logo name={companyName} />
-        <div className="flex items-center gap-2">
-          <span className="hidden text-sm text-muted-foreground sm:inline">{sellerName}</span>
-          <InstallAppButton variant="ghost" size="sm" label="Instalar" />
-          {isAdmin && (
-            <Button variant="ghost" size="sm" asChild>
-              <Link to="/panel">
-                <LayoutDashboard aria-hidden /> Panel
-              </Link>
+      <header className="border-b bg-card safe-top">
+        <div className="flex h-14 items-center justify-between px-5">
+          <Logo name={companyName} />
+          <div className="flex items-center gap-2">
+            <span className="hidden text-sm text-muted-foreground sm:inline">{sellerName}</span>
+            <InstallAppButton variant="ghost" size="sm" label="Instalar" />
+            {isAdmin && (
+              <Button variant="ghost" size="sm" asChild>
+                <Link to="/panel">
+                  <LayoutDashboard aria-hidden /> Panel
+                </Link>
+              </Button>
+            )}
+            <Button variant="ghost" size="sm" onClick={onLock ?? onSignOut}>
+              <LogOut aria-hidden />
+              {onLock ? 'Cambiar vendedor' : 'Salir'}
             </Button>
-          )}
-          <Button variant="ghost" size="sm" onClick={onLock ?? onSignOut}>
-            <LogOut aria-hidden />
-            {onLock ? 'Cambiar vendedor' : 'Salir'}
-          </Button>
+          </div>
         </div>
       </header>
       <main className="flex flex-1 items-center justify-center p-6">

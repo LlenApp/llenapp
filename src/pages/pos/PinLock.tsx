@@ -105,12 +105,14 @@ export function PinLock({
 
   return (
     <div className="flex min-h-svh flex-col">
-      <header className="flex h-14 items-center justify-between border-b bg-card px-4">
-        <Logo name={companyName} />
-        <Button variant="ghost" size="sm" onClick={onSignOut}>
-          <LogOut aria-hidden />
-          Cerrar estación
-        </Button>
+      <header className="border-b bg-card safe-top">
+        <div className="flex h-14 items-center justify-between px-5">
+          <Logo name={companyName} />
+          <Button variant="ghost" size="sm" onClick={onSignOut}>
+            <LogOut aria-hidden />
+            Cerrar estación
+          </Button>
+        </div>
       </header>
       <main className="flex flex-1 items-center justify-center p-6">
         <div className="w-full max-w-xs text-center">

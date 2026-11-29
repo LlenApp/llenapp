@@ -121,7 +121,7 @@
 
 ### Completado
 - **UI & Marca v1.0**: Renovación completa de Landing, Login, AppShell, Dashboard (tubos verticales), Portal de pedidos (chips, stepper, "Otra zona", dock flotante), Track, Nota pública, Repartidor y Control (`Empresas` + `Base de datos`).
-- **Correcciones críticas**: `<Select>` pixel-centered en Windows Chromium, sanitización de teléfonos VE (`+58412...` → `0412...`), borrado directo en Productos/Clientes/Pedidos cancelados, filtro `audit_reset_at` en Auditoría.
+- **Correcciones críticas**: `<Select>` pixel-centered en Windows Chromium, sanitización de teléfonos VE (`+58412...` → `0412...`), borrado directo en Productos/Clientes/Pedidos cancelados, filtro `audit_reset_at` en Auditoría, y corrección de cabeceras/márgenes seguros en PWA escritorio y móvil (eliminado `window-controls-overlay` en `public/manifest.webmanifest` que solapaba controles de ventana sobre botones superiores, caché SW actualizado a `llenapp-shell-v4`, utilidad `.safe-top` con `safe-area-inset-top`/`titlebar-area-height` y respiro horizontal `px-5` / bottom-nav `inset-x-3 bottom-3` en Landing, AppShell, POS, Reparto, Login, Portal y Control).
 - **Seguridad & Backend**: 25 índices FK, RLS `orders_delete_cancelled`, CORS estricto en 4 Edge Functions, rate-limit en `control`, fix decimal en `report-payment`, `410 Gone` en funciones legacy, HSTS + CSP estricta en `public/_headers`.
 - **Limpieza**: Eliminación completa del tenant demo `Agualivery` (BD en `0` registros).
 - **Producción en `startupllenapp@gmail.com`**:
@@ -133,6 +133,7 @@
   - Repo GitHub renombrado de `agua-erp` a `https://github.com/IamDalesso/llenapp.git` y sincronizado (`git push`).
   - Organización Supabase renombrada de `AguaLivery` a **`LlenApp`**, proyecto renombrado de `AGUALIVERY ERP` a **`LlenApp`**, y `startupllenapp@gmail.com` invitado como **Owner**.
 
+- **SEO e Indexación**: `public/robots.txt`, `public/sitemap.xml` y metadatos `canonical`, `robots`, Open Graph (`es_VE`) y Twitter Card en `index.html` (sin alterar los 3 hashes SHA-256 del CSP). Desplegado en producción (`llenapp.com` y `control.llenapp.com` con `_headers`). **Pendiente**: verificar `llenapp.com` en Google Search Console (DNS TXT en Cloudflare), enviar `sitemap.xml` y solicitar indexación de `https://llenapp.com/`.
 - **Documentación y marca**:
   - Manual de uso oficial **Versión 1.0** generado en PDF (diseño Manual de Marca v1.0, 14 páginas, sin pendientes): `docs/Manual-de-uso-LlenApp-v1.0.pdf` (y copia en `Downloads`).
   - Wallpapers empresariales 16:9 (`1920×1080`) en Oscuro/Claro y wallpapers iPhone 16 Plus (`1290×2796`) con patrón monograma `[ll]`, en `Downloads`.
