@@ -135,7 +135,10 @@
 
 - **Documentación y marca**:
   - Manual de uso oficial **Versión 1.0** generado en PDF (diseño Manual de Marca v1.0, 14 páginas, sin pendientes): `docs/Manual-de-uso-LlenApp-v1.0.pdf` (y copia en `Downloads`).
-  - Wallpapers empresariales 16:9 (`1920×1080`) generados en modo Oscuro y Claro en `Downloads`.
+  - Wallpapers empresariales 16:9 (`1920×1080`) en Oscuro/Claro y wallpapers iPhone 16 Plus (`1290×2796`) con patrón monograma `[ll]`, en `Downloads`.
+  - Flyers de Instagram (Post 4:5 y Story 9:16) en HTML/PNG, versión editorial en Figma (`UWErPWpEUd6SnRKnV1s6e7`) y versión en Canva (`DAHcP7WandI`).
+  - Mockups de chemise/polo empresarial (frente y espalda) en 5 ediciones (Negro clásico, Marfil Ejecutivo, Azul Tech, Stealth Fundador) sobre fondo oscuro con patrón `[ll]`, en `Downloads`.
+  - Visual 2K (`2560×1440`) del ecosistema de 4 portales (Landing, Acceso, Control Empresas, Control Base de datos) en `Downloads/LlenApp-Ecosistema-4-Portales-2K-2560x1440.png`.
 
 ### Pendientes Inmediatos (próxima sesión)
 1. **Respaldos en Google Drive**: Instalar `rclone` (`winget install Rclone.Rclone`), correr `rclone config` vinculando `gdrive` con `startupllenapp@gmail.com`, pegar el contenido de `rclone.conf` en el secreto `RCLONE_CONFIG` de `github.com/LlenApp/llenapp` (`Settings → Secrets and variables → Actions`), y correr una prueba manual de `backup.yml`.
