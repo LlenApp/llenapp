@@ -437,7 +437,7 @@ export function LandingPage() {
             <p className="text-xs font-semibold tracking-[0.08em] text-primary uppercase">Preguntas frecuentes</p>
             <h2 className="mt-1.5 text-2xl font-extrabold tracking-tight md:text-3xl">Dudas comunes antes de arrancar</h2>
           </div>
-          <div className="grid gap-3 md:grid-cols-2">
+          <div className="grid items-start gap-3 md:grid-cols-2">
             {FAQS.map((item, idx) => {
               const open = openFaq === idx
               return (
