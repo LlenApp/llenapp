@@ -55,7 +55,7 @@
 - **Marca**: Carpeta `marca/` organizada (`logos/`, `flyers-rrss/`, `recursos/`).
 
 ### Pendientes Inmediatos
-1. **Rediseño y pulido premium de UIs** (con Figma + código): Consola maestra (`control.llenapp.com`), Panel de empresas (`/panel/*`), Portal de clientes (`/:slug`), POS y Reparto.
-2. **Paquete Legal (Claude Sonnet)**: Subir `LLENAPP.md` para redactar Términos, Contrato SaaS y Privacidad (Venezuela / no fiscal).
-3. **Confirmar indexación Google (24–72 h)**: Revisar `site:llenapp.com` y estado de `sitemap.xml`.
-4. **Opcional**: Alta de primera planta cliente real en `https://control.llenapp.com`.
+1. **v1.00 — Rediseño visual completo + mejoras operativas** (ver detalle en [`DESIGN.md`](./DESIGN.md)): Landing con visor interactivo + Planes + FAQ, Control Master–Detail + Salud de cuenta + 7d/30d, Panel con Sidebar colapsable + gráfica 7d, y Portal/POS alineados.
+2. **v1.01 — Cobros SaaS + Bot de Telegram**: Reporte de pago mensual desde el panel + alertas instantáneas a Telegram.
+3. **Paquete Legal (Claude Sonnet)**: Subir `LLENAPP.md` para redactar Términos, Contrato SaaS y Privacidad (Venezuela / no fiscal).
+4. **Confirmar indexación Google (24–72 h)**: Revisar `site:llenapp.com` y estado de `sitemap.xml`.
