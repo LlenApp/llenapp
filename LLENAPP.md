@@ -39,8 +39,8 @@
 ## 4. Contexto Comercial y Legal (para Claude Sonnet)
 - **Producto**: SaaS web/PWA no fiscal (**LlenApp NO emite facturas fiscales ni sustituye máquinas fiscales/imprentas SENIAT**; notas internas con QR `/v/[id]` HMAC y leyenda `"Documento no fiscal"`).
 - **Planes verificados en código (`tier = 'base'` y `tier = 'pro'`)**:
-  - **Básico (\$15–\$20/mes + instalación)**: `core`, `pos` (PIN, F1–F9, offline, tasa BCV, cobros mixtos, Pago móvil, notas QR), `water_inventory` (tanques, cisterna, hielo, recetas BOM), `cash` (turnos, cierre ciego), `reports` (CSV/Excel).
-  - **Pro (\$35–\$45/mes + instalación)**: Todo Básico + `web_orders` (portal `/:slug`, rastreo, QR), `delivery` (pedidos, despacho Kanban, manifiesto, app chofer), `customers` (directorio, botellones, recompra WhatsApp `wa.me`), `quality` (TDS/pH/cloro y mantenimiento).
+  - **Básico (\$15/mes + instalación única \$100 / \$50 lanzamiento)**: `core`, `pos` (PIN, F1–F9, offline, tasa BCV, cobros mixtos, Pago móvil, notas QR), `water_inventory` (tanques, cisterna, hielo, recetas BOM), `cash` (turnos, cierre ciego), `reports` (CSV/Excel).
+  - **Pro (\$29/mes + instalación única \$100 / \$50 lanzamiento)**: Todo Básico + `web_orders` (portal `/:slug`, rastreo, QR), `delivery` (pedidos, despacho Kanban, manifiesto, app chofer), `customers` (directorio, botellones, recompra WhatsApp `wa.me`), `quality` (TDS/pH/cloro y mantenimiento).
 - **Datos y Licencia**: Aislamiento por `tenant_id` (RLS); datos propiedad de la planta cliente; respaldos diarios AES-256. Estados en `control.llenapp.com`: `active`, `warning`, `suspended`. Etapa actual: lanzamiento por persona natural previo a registro mercantil/SAPI.
 
 ---
