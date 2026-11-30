@@ -708,7 +708,7 @@ function EditCustomerDialog({
             </Field>
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <Field id="cu-days" label="Recordar cada (días)" hint="Vacío = lo de la empresa">
+            <Field id="cu-days" label="Recordar cada (días)">
               <Input id="cu-days" inputMode="numeric" className="tabular-nums" value={f.days} onChange={(e) => setF({ ...f, days: e.target.value.replace(/\D/g, '') })} />
             </Field>
             <label className="flex items-end gap-2 pb-2 text-sm">

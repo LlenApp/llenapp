@@ -198,7 +198,7 @@ function AddStaffDialog({ tenantId, isOwner, onClose }: { tenantId: string; isOw
             </label>
           )}
           {needsPin && (
-            <Field id="st-pin" label="PIN de 4 números" hint="Para entrar al punto de venta de la laptop.">
+            <Field id="st-pin" label="PIN de 4 números">
               <Input
                 id="st-pin"
                 inputMode="numeric"

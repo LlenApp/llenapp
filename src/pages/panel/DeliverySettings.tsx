@@ -86,7 +86,7 @@ function PortalCard({ slug, companyName, tenantId, canEdit }: { slug: string; co
         </div>
       </div>
       <fieldset disabled={!canEdit || save.isPending} className="mt-4 grid grid-cols-2 gap-3">
-        <Field id="max-orders" label="Pedidos por celular por hora" hint="Evita pedidos falsos o repetidos">
+        <Field id="max-orders" label="Pedidos por celular por hora">
           <Input id="max-orders" inputMode="numeric" className="tabular-nums" value={max} onChange={(e) => setEdits((s) => ({ ...s, max: e.target.value.replace(/\D/g, '') }))} />
         </Field>
         <Field id="rem-days" label="Recordar recompra cada (días)">

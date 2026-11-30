@@ -98,7 +98,7 @@ function InventoryForm({
             <option value="block">No dejar vender</option>
           </Select>
         </Field>
-        <Field id="loss" label="Merma por recarga (%)" hint="Agua que se pierde al llenar cada botellón. Normalmente 0.">
+        <Field id="loss" label="Merma por recarga (%)">
           <Input id="loss" inputMode="decimal" className="tabular-nums" value={loss} onChange={(e) => setLoss(e.target.value)} />
         </Field>
       </fieldset>

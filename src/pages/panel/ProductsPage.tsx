@@ -334,7 +334,7 @@ function ProductDialog({
                 aria-invalid={!!errors.price_usd}
               />
             </Field>
-            <Field id="p-shortcut" label="Atajo" hint="Tecla rápida F1–F9 en el POS">
+            <Field id="p-shortcut" label="Atajo">
               <Select id="p-shortcut" value={form.shortcut} onChange={(e) => set('shortcut', e.target.value)}>
                 <option value="">Ninguno</option>
                 {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => (
@@ -347,7 +347,7 @@ function ProductDialog({
             </Field>
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <Field id="p-stock" label="Existencia" error={errors.stock_mode} hint="'Por unidad' para tapas/bolsas; 'No lleva' para recargas">
+            <Field id="p-stock" label="Existencia" error={errors.stock_mode}>
               <Select
                 id="p-stock"
                 value={form.stock_mode}
@@ -357,7 +357,7 @@ function ProductDialog({
                 <option value="units">Por unidad</option>
               </Select>
             </Field>
-            <Field id="p-unit" label="Etiqueta (presentación)" hint="Cómo aparece al contar o vender">
+            <Field id="p-unit" label="Etiqueta (presentación)">
               <Input
                 id="p-unit"
                 placeholder="Ej: recarga, botellón, bolsa"
@@ -387,7 +387,7 @@ function ProductDialog({
           {water && (
             <fieldset className="space-y-3 rounded-xl border border-border/80 bg-background/40 p-3.5">
               <legend className="px-1.5 text-sm font-semibold">Agua (receta)</legend>
-              <Field id="p-water" label="¿Usa agua filtrada?" hint="Elige si descuenta litros del tanque al vender o al fabricar hielo">
+              <Field id="p-water" label="¿Usa agua filtrada?">
                 <Select id="p-water" value={form.water} onChange={(e) => set('water', e.target.value as FormValues['water'])}>
                   <option value="none">No</option>
                   <option value="sale">Sí, se descuenta al vender (recargas)</option>
@@ -396,7 +396,7 @@ function ProductDialog({
               </Field>
               {form.water !== 'none' && (
                 <>
-                  <Field id="p-liters" label="Litros por unidad" error={errors.liters} hint="Litros de agua filtrada que consume (1 kg de hielo = 1 L)">
+                  <Field id="p-liters" label="Litros por unidad" error={errors.liters}>
                     <Input
                       id="p-liters"
                       inputMode="decimal"
@@ -416,7 +416,6 @@ function ProductDialog({
                       />
                       <span>
                         <span className="font-medium">Aplicar merma por recarga</span>
-                        <span className="block text-xs text-muted-foreground">Descuenta el % de desperdicio por lavado/enjuague del botellón.</span>
                       </span>
                     </label>
                   )}
@@ -426,7 +425,7 @@ function ProductDialog({
           )}
 
           <div className="grid grid-cols-2 gap-3">
-            <Field id="p-order" label="Orden" hint="Posición en el menú (1 va primero)">
+            <Field id="p-order" label="Orden">
               <Input id="p-order" inputMode="numeric" value={form.sort_order} onChange={(e) => set('sort_order', e.target.value)} />
             </Field>
             <label className="flex items-end gap-2 pb-2 text-sm">

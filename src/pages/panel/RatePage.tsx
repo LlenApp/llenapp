@@ -141,7 +141,7 @@ export function RatePage() {
 
       <form onSubmit={onSubmit} noValidate className="mb-6 max-w-md space-y-3 rounded-lg border bg-card p-4 md:p-6">
         <h2 className="text-base font-bold">Fijar la tasa de hoy a mano</h2>
-        <Field id="rate" label="Bs por dólar" error={fieldError ?? undefined} hint="Se usa solo hoy. Mañana vuelve la tasa BCV.">
+        <Field id="rate" label="Bs por dólar" error={fieldError ?? undefined}>
           <Input
             id="rate"
             inputMode="decimal"

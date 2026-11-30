@@ -650,7 +650,6 @@ export function OrderPortalPage() {
               id="w-phone"
               label="Celular (WhatsApp)"
               error={errors.phone}
-              hint="11 números con 0 inicial"
               meta={
                 <span
                   className={cn(
@@ -685,7 +684,6 @@ export function OrderPortalPage() {
               id="w-name"
               label="Nombre y apellido"
               error={errors.name}
-              hint="Solo letras, sin signos"
               meta={
                 nameValid ? (
                   <span className="inline-flex items-center gap-1 text-xs font-semibold text-success">
@@ -716,7 +714,6 @@ export function OrderPortalPage() {
             id="w-address"
             label="Dirección exacta"
             error={errors.address}
-            hint="Calle, casa o edificio y un punto de referencia"
           >
             <div className="relative flex items-center">
               <MapPin className="pointer-events-none absolute left-3.5 size-4 text-muted-foreground" aria-hidden />
@@ -758,7 +755,6 @@ export function OrderPortalPage() {
                 <Field
                   id="w-other-zone"
                   label="¿Cuál es tu sector?"
-                  hint="Solo se envía como referencia para este pedido"
                 >
                   <Input
                     id="w-other-zone"
