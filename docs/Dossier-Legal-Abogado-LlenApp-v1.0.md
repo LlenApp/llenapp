@@ -65,6 +65,8 @@ Desde la consola maestra (`control.llenapp.com`), el proveedor puede gestionar e
 
 ## 4. Arquitectura de Datos, Privacidad y Seguridad
 
+<!-- DIAGRAM:SECURITY -->
+
 Para la redacción de la **Política de Privacidad** y la cláusula de **Tratamiento y Confidencialidad de Datos**:
 
 1. **Aislamiento Multi-Tenant (RLS):** Cada empresa opera bajo un identificador único (`tenant_id`). Todas las tablas operativas en PostgreSQL (Supabase) aplican *Row Level Security (RLS)* en el servidor, impidiendo técnicamente que una planta consulte, modifique o elimine registros de otra planta.
@@ -114,12 +116,12 @@ Para transparencia en la Política de Privacidad y anexos técnicos:
 
 ---
 
-## 8. Lista de Entregables Requeridos al Abogado
+## 8. Matriz de Cláusulas y Entregables Requeridos al Abogado
 
-1. **Contrato de Licencia de Uso de Software (SaaS B2B)** adaptado a la legislación venezolana (Código de Comercio, Código Civil, Ley de Mensajes de Datos y Firmas Electrónicas), con anexo de niveles de servicio (*best-effort*), suspensión por mora y cláusula arbitral/jurisdicción.
-2. **Términos y Condiciones Generales de Uso** (aplicables tanto a usuarios del sistema como a visitantes del portal público `llenapp.com/<empresa>`).
-3. **Política de Privacidad y Protección de Datos Personales** (roles de responsable/encargado entre la planta y LlenApp).
-4. **Aviso Legal de Sistema No Fiscal** (para landing page, onboarding y pie de documentos).
-5. **Estrategia de Propiedad Intelectual y Formalización:**
-   - Búsqueda de antecedentes fonéticos/gráficos y solicitud de registro de marca **`LlenApp`** + logotipo **`[ll]enapp`** ante el **SAPI** (Clases 9 y 42 de Niza).
-   - Recomendación sobre momento óptimo para constituir **C.A. / S.A.** y traspaso de titularidad/contratos desde persona natural.
+| Documento a redactar | Cláusulas críticas que debe contener | Base técnica verificada |
+|---|---|---|
+| **1. Contrato SaaS B2B** | Licencia revocable, pago mensual adelantado (\$15 / \$29), instalación (\$100 / \$50 lanzamiento), mora (`warning` → `suspended`), exportación de datos al cierre | `tenants.tier`, `ControlApp`, CSV export |
+| **2. Aviso No Fiscal** | Exclusión expresa de facturación SENIAT (Providencia SNAT/2011/00071); notas internas con leyenda `"DOCUMENTO NO FISCAL"` | `DeliveryNote.tsx`, `/v/:saleId` |
+| **3. Términos Portal Público** | Uso sin registro en `/:slug`, veracidad de datos del consumidor, no intermediación financiera en Pago Móvil | `OrderPortalPage.tsx`, `PayOrderCard.tsx` |
+| **4. Política de Privacidad** | Planta cliente = Responsable del tratamiento; LlenApp = Encargado técnico; aislamiento RLS, cifrado TLS/AES-256 | PostgreSQL RLS `tenant_id`, `backup.yml` |
+| **5. Propiedad Intelectual** | Reserva total de código, marca `[ll]enapp` y diseño; solicitud ante SAPI (Clases 9 y 42 de Niza) y ruta a C.A./S.A. | `Logo.tsx`, Manual de Marca v1.0 |

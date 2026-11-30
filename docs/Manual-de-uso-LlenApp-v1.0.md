@@ -108,6 +108,8 @@ Visualiza en tiempo real el nivel en litros de tus **tanques de agua cruda** y *
 
 ## 7. Punto de Venta — POS (`/pos`)
 
+<!-- DIAGRAM:POS_KEYS -->
+
 Diseñado para cobrar rápido en mostrador, incluso si falla internet:
 1. **Desbloqueo por PIN:** Si usas una estación compartida, el vendedor digita su PIN de 4 dígitos.
 2. **Armar pedido:** Haz clic en los productos o presiona **`F1`–`F9`** en el teclado. Ajusta cantidades con `+` / `-`.
@@ -121,6 +123,8 @@ Diseñado para cobrar rápido en mostrador, incluso si falla internet:
 ---
 
 ## 8. Operación a Domicilio — Plan Pro
+
+<!-- DIAGRAM:FLOW_PRO -->
 
 ### 8.1 Configuración de Despacho (`/panel/pedidos` → Configuración)
 - **Zonas de reparto:** Define sectores o urbanizaciones habilitadas.
