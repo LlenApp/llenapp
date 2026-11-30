@@ -1,127 +1,96 @@
-# Dossier Técnico–Comercial para Asesoría Legal — LlenApp v1.0
+# Acuerdo de Suscripción SaaS, Términos de Uso y Marco Técnico–Legal — LlenApp v1.0
 
-**Propósito del documento:** Proveer al abogado asesor todos los hechos técnicos, comerciales, operativos, de seguridad y de responsabilidad civil/tributaria de **LlenApp**, con el fin de redactar el paquete legal completo (Contrato SaaS B2B, Términos y Condiciones, Política de Privacidad, Aviso No Fiscal y estrategia de registro ante el SAPI).
+**Entre:** **Adrián Alessandro**, en su carácter de **CEO & Fundador de LlenApp** (en adelante, **"EL PROVEEDOR"**), correo de contacto `alessandro@llenapp.com`, y la planta purificadora de agua o fábrica de hielo cuyos datos figuran al pie del presente instrumento (en adelante, **"EL CLIENTE"** o **"EL SUSCRIPTOR"**).
 
-**Fecha de emisión:** 29 de noviembre de 2026  
-**Titular / Contacto principal:** `alessandro@llenapp.com` · `admin@llenapp.com`  
-**Dominios en producción:** `https://llenapp.com` (App + Portal Público + Panel) y `https://control.llenapp.com` (Consola Maestra)
+> **Declaración Preliminar:** El presente documento establece los Términos y Condiciones Generales de Suscripción, Licencia de Uso de Software como Servicio (SaaS), Privacidad de Datos y Deslinde de Responsabilidad Fiscal y Operativa que rigen la relación comercial y técnica entre **EL PROVEEDOR** y **EL CLIENTE** respecto a la plataforma **LlenApp** (`https://llenapp.com` y `https://control.llenapp.com`).
 
 ---
 
-## 1. Resumen Ejecutivo del Producto
+## CLÁUSULA PRIMERA. Objeto y Naturaleza de la Suscripción
 
-**LlenApp** es una plataforma de software como servicio (**SaaS**) web y aplicación web progresiva (**PWA**), multiempresa (*multi-tenant*), diseñada específicamente para plantas purificadoras, llenaderos de agua potable y fábricas de hielo en la República Bolivariana de Venezuela.
+1.1. **Objeto:** Mediante la suscripción a **LlenApp**, **EL PROVEEDOR** concede a **EL CLIENTE** un derecho de acceso y uso limitado sobre una plataforma tecnológica en la nube (*Software as a Service* — SaaS y Aplicación Web Progresiva — PWA) diseñada para la gestión operativa interna de plantas purificadoras, llenaderos de agua potable y fábricas de hielo en la República Bolivariana de Venezuela.
 
-- **Etapa societaria actual:** Lanzamiento comercial por persona natural previo a constitución de compañía anónima / S.A. y registro formal de marca ante el SAPI.
-- **Modelo de entrega:** Acceso 100% web/PWA sin instalación de servidores locales en la planta; incluye instalador de accesos directos para Windows (`Instalar-LlenApp-PC.ps1`).
-- **Relación contractual:** B2B entre el proveedor de LlenApp y cada planta cliente (*tenant*), además de una interfaz pública de pedidos sin contraseña (`https://llenapp.com/<slug-empresa>`) utilizada por los consumidores finales de cada planta.
+1.2. **A qué se suscribe EL CLIENTE:** La suscripción comprende únicamente el acceso remoto a la aplicación web según el plan elegido (**Plan Básico** o **Plan Pro**), el almacenamiento aislado de su información operativa bajo arquitectura *multi-tenant*, las actualizaciones funcionales continuas del sistema y las copias de seguridad automatizadas descritas en la Cláusula Sexta. No incluye suministro de hardware, impresoras térmicas, conexión a internet ni asesoría contable o tributaria.
 
 ---
 
-## 2. Estructura Comercial, Planes y Licenciamiento
+## CLÁUSULA SEGUNDA. Planes de Suscripción y Alcance Técnico
 
-### 2.1 Tarifas Vigentes (en USD referencial)
-| Concepto | Monto | Naturaleza |
+2.1. **Instalación y Puesta en Marcha:** La activación de una nueva empresa (*tenant*) requiere un pago único de instalación de **$100,00 USD** *(tarifa promocional de lanzamiento: **$50,00 USD**)*, que cubre el alta en plataforma, configuración inicial de parámetros base y habilitación de accesos.
+
+2.2. **Planes Mensuales:** **EL CLIENTE** se suscribe bajo una de las dos modalidades vigentes, cuyos módulos se habilitan y verifican en servidor mediante políticas de seguridad:
+
+| Modalidad | Canon Mensual | Módulos y Capacidades Incluidas |
 |---|---|---|
-| **Instalación y puesta en marcha** | **$100 USD** *(tarifa promocional de lanzamiento: **$50 USD**)* | Pago único por alta, configuración inicial y capacitación básica |
-| **Plan Básico** | **$15 USD / mes** | Suscripción mensual recurrente |
-| **Plan Pro** | **$29 USD / mes** | Suscripción mensual recurrente |
-
-> *Nota para el contrato:* Establecer claramente si la mensualidad se paga por adelantado dentro de los primeros días de cada período de 30 días, en USD o su equivalente en Bolívares (Bs) a la tasa oficial vigente del Banco Central de Venezuela (BCV), y el período de gracia antes de pasar de estado `active` a `warning` y posteriormente `suspended`.
-
-### 2.2 Módulos Técnicos Incluidos por Plan
-La habilitación de funcionalidades se controla tanto en la interfaz como en la base de datos mediante políticas de seguridad (*RLS*):
-
-- **Plan Básico (`tier = 'base'`) — Operación en planta:**
-  - `core`: Gestión de empresa, RIF, datos de contacto, personal y auditoría.
-  - `pos`: Punto de Venta con PIN de 4 dígitos por vendedor, atajos de teclado `F1`–`F9`, modo *offline* con cola de sincronización, tasa BCV diaria/manual, cobros mixtos (Efectivo $, Efectivo Bs, Pago Móvil, USDT), cálculo de vuelto y notas de entrega internas con QR.
-  - `water_inventory`: Control de tanques de agua cruda y filtrada, cisterna, trasvases, producción y recetas de descuento de litros (BOM) con merma.
-  - `cash`: Cajas registradoras, apertura/cierre ciego de turnos y movimientos de caja.
-  - `reports`: Reportes de ventas por fecha, forma de pago, producto y vendedor con exportación CSV/Excel.
-- **Plan Pro (`tier = 'pro'`) — Planta + Domicilio + Clientes + Calidad:**
-  - Todo lo incluido en el Plan Básico.
-  - `web_orders`: Portal público de pedidos (`https://llenapp.com/<empresa>`), seguimiento en vivo sin contraseña (`/pedido/<id>`) y reporte de comprobante de Pago Móvil.
-  - `delivery`: Bandeja de pedidos, tablero Kanban de despacho, manifiesto de ruta imprimible y vista móvil dedicada para repartidores (`/reparto`).
-  - `customers`: Base de datos de clientes, control de botellones prestados en calle y recordatorios de recompra vía WhatsApp (`wa.me`).
-  - `quality`: Registro de controles fisicoquímicos (TDS en ppm, pH, cloro libre en ppm) y calendario de mantenimiento preventivo.
-
-### 2.3 Estados de Cuenta y Suspensión
-Desde la consola maestra (`control.llenapp.com`), el proveedor puede gestionar el estado de cada empresa cliente:
-- **`active`**: Operación normal.
-- **`warning`**: Aviso preventivo de pago pendiente (la planta sigue operando).
-- **`suspended`**: Suspensión temporal de acceso por falta de pago o incumplimiento contractual (los datos históricos permanecen íntegros y respaldados durante el plazo de retención que fije el contrato).
+| **Plan Básico (`base`)** | **$15,00 USD / mes** | Gestión de empresa y personal (`core`); Punto de Venta con PIN de 4 dígitos, teclas `F1`–`F9`, modo *offline*, tasa BCV diaria/manual, cobros mixtos y notas internas con QR (`pos`); control de tanques, cisterna, filtración y recetas de agua con merma (`water_inventory`); cajas registradoras con cierre ciego (`cash`); reportes y exportación CSV (`reports`). |
+| **Plan Pro (`pro`)** | **$29,00 USD / mes** | Todos los módulos del Plan Básico, más: Portal público de pedidos sin contraseña `llenapp.com/<empresa>` y rastreo en vivo (`web_orders`); bandeja de pedidos, despacho Kanban, manifiesto imprimible y app móvil para repartidores (`delivery`); directorio de clientes, botellones prestados y recordatorios WhatsApp (`customers`); controles de calidad TDS/pH/cloro y mantenimiento preventivo (`quality`). |
 
 ---
 
-## 3. Naturaleza NO FISCAL del Sistema (Blindaje Tributario / SENIAT)
+## CLÁUSULA TERCERA. Tarifas, Forma de Pago, Mora y Suspensión
 
-**Este es un punto crítico que debe quedar blindado de forma expresa e inequívoca en el Contrato SaaS, los Términos y Condiciones y las Notas de Entrega:**
+3.1. **Periodicidad:** El canon mensual de suscripción se paga por períodos adelantados de treinta (30) días calendario, en Dólares de los Estados Unidos de América (USD) o su equivalente en Bolívares (Bs) calculado a la tasa oficial vigente del Banco Central de Venezuela (BCV) para la fecha efectiva del pago.
 
-1. **LlenApp NO es un sistema de facturación fiscal.** No sustituye máquinas fiscales, dispositivos de transmisión ni imprentas autorizadas por el SENIAT conforme a la normativa tributaria venezolana vigente (Providencia Administrativa SNAT/2011/00071 y normas conexas sobre facturación digital).
-2. **Documento emitido:** El sistema genera exclusivamente **Notas de Entrega internas de control operativo** numeradas secuencialmente, con código QR de verificación interna (`/v/<id>?s=<firma-hmac>`) y la leyenda obligatoria impresa en pantalla y en papel: **`"DOCUMENTO NO FISCAL"`**.
-3. **Responsabilidad tributaria exclusiva del cliente:** El cliente (planta purificadora) es el único responsable de emitir sus facturas fiscales por los medios legales autorizados, declarar sus impuestos (IVA, ISLR, IGTF, tasas municipales) y cumplir con los deberes formales ante el SENIAT. LlenApp no asume responsabilidad solidaria ni subsidiaria por multas, cierres o sanciones derivadas del uso indebido de notas internas como sustituto de factura fiscal.
+3.2. **Estados de Cuenta y Suspensión:** En caso de retraso en el pago del canon mensual, la cuenta podrá pasar preventivamente a estado de aviso (**`warning`**) manteniendo la operatividad temporal. Si persiste el incumplimiento tras el período de gracia otorgado, **EL PROVEEDOR** podrá suspender temporalmente el acceso operativo (**`suspended`**) hasta la regularización del saldo, conservando íntegros los registros históricos de **EL CLIENTE** durante el plazo de retención vigente.
 
 ---
 
-## 4. Arquitectura de Datos, Privacidad y Seguridad
+## CLÁUSULA CUARTA. Naturaleza No Fiscal del Sistema (Exclusión SENIAT)
+
+4.1. **Sistema Administrativo No Fiscal:** **EL CLIENTE** reconoce y acepta expresamente que **LlenApp NO es un sistema de facturación fiscal**, ni sustituye máquinas fiscales, dispositivos de transmisión o imprentas autorizadas por el Servicio Nacional Integrado de Administración Aduanera y Tributaria (**SENIAT**) conforme a la Providencia Administrativa **SNAT/2011/00071** y demás normativa tributaria aplicable.
+
+4.2. **Notas de Entrega Internas:** Los comprobantes generados en el Punto de Venta o consultables mediante código QR (`/v/<id>`) constituyen exclusivamente **Notas de Entrega internas de control operativo**, numeradas secuencialmente y con la leyenda obligatoria **`"DOCUMENTO NO FISCAL"`**.
+
+4.3. **Responsabilidad Tributaria Exclusiva:** Toda obligación de facturación fiscal, declaración y entero de tributos (IVA, ISLR, IGTF, patentes municipales) recae de forma exclusiva sobre **EL CLIENTE**, quien libera a **EL PROVEEDOR** de cualquier responsabilidad solidaria, multa o sanción derivada del uso indebido de notas internas como documento fiscal.
+
+---
+
+## CLÁUSULA QUINTA. Licencia de Uso y Propiedad Intelectual
+
+5.1. **Titularidad:** El código fuente, arquitectura de base de datos, interfaces, documentación, Manual de Marca v1.0 y el signo distintivo **`[ll]enapp` / LlenApp** son propiedad exclusiva de **EL PROVEEDOR** (en proceso de protección ante el Servicio Autónomo de la Propiedad Intelectual — **SAPI**, Clases 9 y 42 de Niza).
+
+5.2. **Alcance de la Licencia:** Se otorga a **EL CLIENTE** una licencia de uso **no exclusiva, intransferible, no sublicenciable y revocable** mientras permanezca activa su suscripción. Queda prohibida la copia, ingeniería inversa, descompilación o comercialización a terceros del software.
+
+5.3. **Propiedad de los Datos del Cliente:** Toda la información comercial y operativa ingresada por **EL CLIENTE** (productos, ventas, clientes, movimientos de agua) es de su exclusiva propiedad. Al finalizar la relación contractual sin saldos pendientes, **EL CLIENTE** podrá exportar sus registros en formato CSV/Excel desde los módulos correspondientes.
+
+---
+
+## CLÁUSULA SEXTA. Seguridad, Privacidad y Aislamiento de Datos
 
 <!-- DIAGRAM:SECURITY -->
 
-Para la redacción de la **Política de Privacidad** y la cláusula de **Tratamiento y Confidencialidad de Datos**:
+6.1. **Aislamiento Multi-Tenant:** La base de datos implementa políticas de *Row Level Security* (**RLS**) por identificador único de empresa (`tenant_id`) en PostgreSQL, impidiendo técnicamente el acceso cruzado entre distintas plantas suscriptoras.
 
-1. **Aislamiento Multi-Tenant (RLS):** Cada empresa opera bajo un identificador único (`tenant_id`). Todas las tablas operativas en PostgreSQL (Supabase) aplican *Row Level Security (RLS)* en el servidor, impidiendo técnicamente que una planta consulte, modifique o elimine registros de otra planta.
-2. **Control de Acceso y Roles:**
-   - `owner` (Dueño) y `admin` (Administrador): Acceso al panel administrativo, configuración, reportes y auditoría.
-   - `seller` (Vendedor / Repartidor): Acceso al POS y/o vista de reparto.
-   - `station` (Estación / Laptop): Sesión de mostrador bloqueada por PIN de 4 dígitos por vendedor con límite de intentos fallidos (`pos_unlock`).
-3. **Auditoría Inmutable:** La tabla `audit_log` registra mediante *triggers* de base de datos las inserciones, actualizaciones y eliminaciones relevantes junto con el usuario actor y marca de tiempo. Ningún usuario de la planta puede editar ni borrar registros de auditoría.
-4. **Seguridad de Transporte y Navegador:**
-   - Tráfico cifrado HTTPS con `Strict-Transport-Security` (HSTS), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff` y **Content Security Policy (CSP)** estricta con hashes SHA-256 en Cloudflare Pages.
-   - Firmas criptográficas HMAC-SHA256 para verificación pública de notas de entrega (`/v/<id>`) y autenticación de la consola de control.
-5. **Respaldos y Continuidad:**
-   - Copias de seguridad automáticas diarias (03:00 a.m. hora de Venezuela) de roles, esquema y datos, comprimidas y cifradas simétricamente con **GPG AES-256** antes de almacenarse en la nube de respaldo.
-6. **Datos Personales Recopilados:**
-   - **Del cliente B2B (planta):** Nombre comercial, razón social, RIF, dirección, teléfono, correo electrónico de usuarios/administradores.
-   - **De consumidores finales (Plan Pro):** Nombre, teléfono venezolano, dirección de entrega y referencia de pago móvil suministrados voluntariamente al realizar un pedido en `llenapp.com/<empresa>`. El responsable primario frente al consumidor final sobre el uso comercial de esos datos para despacho es la planta cliente; LlenApp actúa como encargado técnico del tratamiento/alojamiento.
+6.2. **Control de Acceso y Auditoría:** El acceso se segmenta por roles (`owner`, `admin`, `seller`, `station`), con PIN de 4 dígitos por vendedor y límite de intentos fallidos. Las operaciones críticas quedan registradas en la tabla de auditoría inmutable (`audit_log`), sin posibilidad de edición o borrado por parte del personal de la planta.
+
+6.3. **Cifrado y Respaldos:** El tráfico opera bajo cifrado HTTPS/HSTS con política estricta CSP-SHA256 y firmas HMAC-SHA256 para verificación de notas. Adicionalmente, se ejecutan respaldos automatizados diarios (03:00 a.m. hora de Venezuela) comprimidos y cifrados simétricamente con **GPG AES-256**.
 
 ---
 
-## 5. Propiedad Intelectual y Marca
+## CLÁUSULA SÉPTIMA. Términos del Portal Público y Pagos de Consumidores
 
-1. **Titularidad de LlenApp:** El código fuente, diseño visual (Manual de Marca v1.0, paleta obsidiana `#0B0F19` / `#111622` y Azul `#2F7DFF`), base de datos, estructura de APIs, documentación y el signo distintivo **`[ll]enapp` / LlenApp** son propiedad exclusiva de su creador/titular.
-2. **Licencia de Uso:** Se otorga al cliente una licencia de uso **no exclusiva, intransferible, limitada al territorio/empresa contratada y revocable** por incumplimiento de pago o uso abusivo. Queda prohibida la descompilación, ingeniería inversa, copia de interfaz, sublicenciamiento o reventa del software.
-3. **Propiedad de los Datos del Cliente:** Toda la información comercial ingresada por la planta (catálogo, clientes, ventas, movimientos de agua) pertenece exclusivamente a la planta cliente. En caso de terminación del contrato sin deuda pendiente, el cliente puede exportar sus registros en formato CSV/Excel desde los módulos de Reportes, Clientes y Caja.
+7.1. **Portal Público (`/:slug`):** En el Plan Pro, **EL CLIENTE** habilita un enlace público sin contraseña para que sus consumidores finales realicen pedidos y reporten referencias de Pago Móvil. **EL CLIENTE** actúa como responsable primario del tratamiento de los datos de sus consumidores (nombre, teléfono, dirección); **EL PROVEEDOR** actúa únicamente como encargado técnico del alojamiento.
 
----
-
-## 6. Limitación de Responsabilidad Operativa, Tasa BCV, Pagos y Salud
-
-El contrato debe delimitar expresamente cuatro riesgos propios del rubro en Venezuela:
-
-1. **Tasa de Cambio (BCV):** LlenApp consulta diariamente fuentes públicas de referencia oficial (BCV) y permite además fijación manual por el dueño. El uso de la tasa aplicada a cada venta y la verificación final de precios antes de cobrar es responsabilidad exclusiva del cliente.
-2. **Modo Offline:** El POS permite registrar ventas sin conexión a internet guardándolas localmente en el navegador del dispositivo hasta sincronizar. LlenApp no responde por pérdida de datos causada por borrado de caché del navegador, daño físico del equipo o falta de sincronización prolongada por parte del operador.
-3. **Pagos y WhatsApp (No Intermediación Financiera):** LlenApp **no es pasarela de pagos, banco ni custodio de fondos**. El módulo de Pago Móvil solo almacena la referencia reportada para que la planta la verifique manualmente contra su banco. Los mensajes de cobranza o seguimiento se envían mediante enlaces `wa.me` desde el propio WhatsApp del usuario (sin bots automatizados).
-4. **Calidad del Agua y Permisología Sanitaria:** El módulo de Calidad registra mediciones manuales de TDS, pH y cloro, y recuerda mantenimientos preventivos. **LlenApp no certifica la potabilidad del agua ni sustituye análisis de laboratorio o permisos sanitarios (MPPS / SACS / Contraloría Sanitaria).** Toda responsabilidad sobre la salubridad del producto entregado recae en la planta cliente.
+7.2. **No Intermediación Financiera:** **LlenApp no es pasarela de pagos, entidad bancaria ni custodio de fondos.** El sistema únicamente registra referencias reportadas para verificación manual directa por parte de **EL CLIENTE** en su banco. Los mensajes hacia WhatsApp utilizan enlaces directos `wa.me` operados manualmente por el usuario.
 
 ---
 
-## 7. Subprocesadores e Infraestructura Tecnológica
+## CLÁUSULA OCTAVA. Limitación de Responsabilidad Operativa y Sanitaria
 
-Para transparencia en la Política de Privacidad y anexos técnicos:
-- **Cloudflare Pages & DNS** (alojamiento estático global, TLS, WAF/headers de seguridad).
-- **Supabase (AWS East US)** (base de datos PostgreSQL, autenticación, Edge Functions y RLS).
-- **GitHub Actions** (automatización de sincronización BCV y generación de respaldos cifrados).
-- **Google Drive** (almacenamiento cifrado AES-256 de respaldos diarios).
-- **Zoho Mail** (correo corporativo transaccional/soporte bajo `@llenapp.com`).
+8.1. **Tasa de Cambio y Modo Offline:** La sincronización diaria de la tasa BCV se ofrece como referencia informativa automatizada, pudiendo **EL CLIENTE** fijar una tasa manual antes de vender. En modo *offline*, las ventas se almacenan localmente en el navegador del dispositivo hasta su sincronización; **EL PROVEEDOR** no responde por pérdida de datos locales ocasionada por borrado de caché o falla física del equipo del operador.
+
+8.2. **Control de Calidad y Salubridad:** El módulo de Calidad (TDS, pH, cloro y mantenimiento) es una herramienta de bitácora interna. **LlenApp no certifica la potabilidad del agua ni sustituye análisis de laboratorio o permisos sanitarios ante el MPPS/SACS**, siendo la salubridad del producto responsabilidad exclusiva de **EL CLIENTE**.
 
 ---
 
-## 8. Matriz de Cláusulas y Entregables Requeridos al Abogado
+## CLÁUSULA NOVENA. Subprocesadores Tecnológicos
 
-| Documento a redactar | Cláusulas críticas que debe contener | Base técnica verificada |
-|---|---|---|
-| **1. Contrato SaaS B2B** | Licencia revocable, pago mensual adelantado (\$15 / \$29), instalación (\$100 / \$50 lanzamiento), mora (`warning` → `suspended`), exportación de datos al cierre | `tenants.tier`, `ControlApp`, CSV export |
-| **2. Aviso No Fiscal** | Exclusión expresa de facturación SENIAT (Providencia SNAT/2011/00071); notas internas con leyenda `"DOCUMENTO NO FISCAL"` | `DeliveryNote.tsx`, `/v/:saleId` |
-| **3. Términos Portal Público** | Uso sin registro en `/:slug`, veracidad de datos del consumidor, no intermediación financiera en Pago Móvil | `OrderPortalPage.tsx`, `PayOrderCard.tsx` |
-| **4. Política de Privacidad** | Planta cliente = Responsable del tratamiento; LlenApp = Encargado técnico; aislamiento RLS, cifrado TLS/AES-256 | PostgreSQL RLS `tenant_id`, `backup.yml` |
-| **5. Propiedad Intelectual** | Reserva total de código, marca `[ll]enapp` y diseño; solicitud ante SAPI (Clases 9 y 42 de Niza) y ruta a C.A./S.A. | `Logo.tsx`, Manual de Marca v1.0 |
+Para la prestación continua del servicio, la plataforma opera sobre infraestructura de terceros de primer nivel: **Cloudflare** (alojamiento web, DNS y seguridad perimetral), **Supabase / AWS East US** (base de datos PostgreSQL, autenticación y funciones), **GitHub Actions** (automatización de respaldos y tasa BCV), **Google Drive** (custodia de respaldos cifrados AES-256) y **Zoho Mail** (correo corporativo `@llenapp.com`).
+
+---
+
+## CLÁUSULA DÉCIMA. Vigencia, Terminación y Jurisdicción
+
+El presente acuerdo rige desde la activación de la cuenta de **EL CLIENTE** y se renueva mensualmente de forma automática mientras no medie notificación de baja previa al cierre del ciclo vigente. Para todo lo no previsto, las partes se someten a la legislación vigente de la República Bolivariana de Venezuela (Código de Comercio, Código Civil y Ley de Mensajes de Datos y Firmas Electrónicas).
+
+<!-- SIGNATURES -->
