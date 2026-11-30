@@ -113,7 +113,7 @@ Visualiza en tiempo real el nivel en litros de tus **tanques de agua cruda** y *
 Diseñado para cobrar rápido en mostrador, incluso si falla internet:
 1. **Desbloqueo por PIN:** Si usas una estación compartida, el vendedor digita su PIN de 4 dígitos.
 2. **Armar pedido:** Haz clic en los productos o presiona **`F1`–`F9`** en el teclado. Ajusta cantidades con `+` / `-`.
-3. **Cobrar (`Cobrar ↵`):**
+3. **Cobrar (`Cobrar` / `Enter`):**
    - Acepta **pagos mixtos** combinando Efectivo $, Efectivo Bs, Pago Móvil (con referencia) y USDT.
    - Calcula automáticamente el **vuelto en $ o en Bs**.
    - Opcionalmente vincula un cliente existente o nuevo.
@@ -126,7 +126,7 @@ Diseñado para cobrar rápido en mostrador, incluso si falla internet:
 
 <!-- DIAGRAM:FLOW_PRO -->
 
-### 8.1 Configuración de Despacho (`/panel/pedidos` → Configuración)
+### 8.1 Configuración de Despacho (`/panel/pedidos` · Configuración)
 - **Zonas de reparto:** Define sectores o urbanizaciones habilitadas.
 - **Turnos de entrega:** Ej. *Mañana*, *Tarde*.
 - **Datos de Pago Móvil:** Banco, teléfono y cédula/RIF visibles para el cliente al confirmar su pedido.
