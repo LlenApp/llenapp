@@ -11,6 +11,7 @@ import { HomeRedirect, RequireAuth, RequireRole } from '@/auth/guards'
 import { AppShell, MorePage, type NavItem } from '@/components/AppShell'
 import { FullPageLoading } from '@/components/FullPageLoading'
 import { OfflineBanner } from '@/components/OfflineBanner'
+import { ContextMenuGuard } from '@/components/ContextMenuGuard'
 import { LoginPage } from '@/pages/LoginPage'
 import { ResetPasswordPage } from '@/pages/ResetPasswordPage'
 import { NoAccessPage, NotFoundPage } from '@/pages/StatusPages'
@@ -211,6 +212,7 @@ const router = createBrowserRouter([
 export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
+      <ContextMenuGuard />
       <AuthProvider>
         <OfflineBanner />
         <Suspense fallback={<FullPageLoading />}>
