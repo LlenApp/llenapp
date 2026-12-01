@@ -138,9 +138,6 @@ export async function smartVoidQualityCheck(tenantId: string, checkId: number): 
 }
 
 export async function smartDeleteCancelledOrder(orderId: string): Promise<void> {
-  const del = await supabase.from('orders').delete().eq('id', orderId).select('id')
-  if (del.error) throw del.error
-  if (!del.data?.length) {
-    throw new Error('Solo se pueden eliminar pedidos cancelados que no tengan una venta cobrada.')
-  }
+  const { error } = await supabase.rpc('delete_cancelled_order', { p_order_id: orderId })
+  if (error) throw error
 }

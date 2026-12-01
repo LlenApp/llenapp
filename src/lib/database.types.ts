@@ -800,6 +800,9 @@ isOneToOne: false
 "deliver_order":
 { Args: { "p_bottles_collected": number,"p_bottles_delivered": number,"p_change_usd": number,"p_change_ves": number,"p_order_id": string,"p_payments": Json,"p_register_id": string }; Returns: Json
                            },
+"delete_cancelled_order":
+{ Args: { "p_order_id": string }; Returns: undefined
+                           },
 "delete_or_archive_customer":
 { Args: { "p_customer_id": string }; Returns: string
                            },

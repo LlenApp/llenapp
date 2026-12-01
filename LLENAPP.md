@@ -54,6 +54,15 @@
 - **CI / Tests BD**: Corregidos permisos de fixture en `01_core_rls.test.sql` (`grant ... to authenticated, service_role` en `ids`) y `08_smart_delete.test.sql` (`pg_temp.logout()` en tanques de prueba + ejecución previa de `control_reset_tenant` antes de verificar estado post-reset).
 - **Documentación profesional (v1.00)**: Redactados y maquetados con tipografías reales (`Bricolage Grotesque`, `Inter`, `JetBrains Mono`) y portada Marfil `#F5F3EC` limpia: `Dossier-Legal-Abogado-LlenApp-v1.0.md/.pdf` (5 págs. en monocromo Tinta/Piedra sin colores, Acuerdo de Suscripción SaaS de 10 Cláusulas orientado exclusivamente al cliente — sin referencias internas a `control.llenapp` ni al Manual de Marca — con bloque de firmas junto a **Adrián Alessandro**, CEO de LlenApp) y `Manual-de-uso-LlenApp-v1.0.md/.pdf` (7 págs. con esquema `F1–F9` POS y flujo Plan Pro).
 
+### Plan de corrección por etapas (análisis 2026-12-01; una etapa por vez)
+- **Etapa 1 — Servidor**: HECHA en código, **SIN DESPLEGAR**. `control` envía `p_enabled`; personal aislado entre empresas; RPC auditada `delete_cancelled_order` (conserva pedidos con pagos reportados); reset deja `settings` limpio; `backup.yml` falla si queda incompleto y copia `payment-proofs`; prueba `scripts/edge-contract.test.mjs` (Edge Functions vs SQL). Desplegar en orden: 1) CI en verde, 2) migración `20261201000000`, 3) función `control`, 4) web. Las pruebas pgTAP nuevas solo corren en CI (no hay Docker local).
+- **Etapa 2 — POS offline**: cola con tasa y hora de la venta validadas en servidor, reautorización por PIN, errores visibles, sin bloqueo en cadena, cierre de turno bloqueado con cola pendiente, arranque y PIN sin internet.
+- **Etapa 3 — Sistema visual y POS/Panel**: base de componentes y rediseño por pantallas.
+- **Etapa 4 — Landing, portal de pedidos y Control**.
+- **Etapa 5 — Manual de uso** (contenido y diseño, con capturas de la UI final).
+- **Etapa 6 — Documento legal** (solo diseño y claridad; las cláusulas las valida el abogado).
+- **Etapa 7 — Endurecimiento**: acceso a Control, antispam del portal, vencimiento de licencias y pruebas de flujos completos.
+
 ### Pendientes Inmediatos
 1. **v1.01 — Cobros SaaS + Bot de Telegram**: Reporte de pago mensual desde el panel + alertas instantáneas a Telegram + botón `+30 días` en Control.
 2. **Paquete Legal (Claude Sonnet)**: Subir `LLENAPP.md` para redactar Términos, Contrato SaaS y Privacidad (Venezuela / no fiscal).

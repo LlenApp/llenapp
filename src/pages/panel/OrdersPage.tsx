@@ -162,7 +162,9 @@ export function OrdersPage() {
         <Input className="h-9 w-full rounded-full sm:w-64" placeholder="Buscar nombre, teléfono o número" value={search} onChange={(e) => setSearch(e.target.value)} />
       </div>
 
-      <ErrorText>{orders.isError ? toSpanishError(orders.error) : null}</ErrorText>
+      <ErrorText>
+        {orders.isError ? toSpanishError(orders.error) : removeOrder.isError ? toSpanishError(removeOrder.error) : null}
+      </ErrorText>
 
       <section className="overflow-hidden rounded-2xl border border-border/80 bg-card">
         <ul className="divide-y divide-border/70">

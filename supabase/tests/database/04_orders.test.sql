@@ -4,7 +4,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(40);
+select plan(49);
 
 -- ---------------------------------------------------------------------
 -- Helpers
@@ -194,6 +194,42 @@ select lives_ok($$ select public.mark_reminded(id) from public.customers where t
   'Owner marks the reminder as sent');
 select is(jsonb_array_length(public.get_due_reminders(pg_temp.id('t'))), 0, 'A reminded customer is not listed again');
 select pg_temp.logout();
+
+-- ---------------------------------------------------------------------
+-- 6. Deleting cancelled orders (orders 2 and 3 are cancelled above)
+-- ---------------------------------------------------------------------
+insert into ids select 'o2', id from public.orders where tenant_id = pg_temp.id('t') and number = 2;
+insert into ids select 'o3', id from public.orders where tenant_id = pg_temp.id('t') and number = 3;
+insert into public.order_payment_reports (tenant_id, order_id, method, amount, currency, reference)
+values (pg_temp.id('t'), pg_temp.id('o3'), 'mobile_payment', 150, 'VES', '123456');
+
+select pg_temp.login(pg_temp.id('seller'));
+select throws_ok($$ select public.delete_cancelled_order(pg_temp.id('o2')) $$, '42501', null, 'A seller cannot delete orders');
+select pg_temp.logout();
+select pg_temp.login(pg_temp.id('owner2'));
+select throws_ok($$ select public.delete_cancelled_order(pg_temp.id('o2')) $$, '42501', null,
+  'The owner of another company cannot delete the order');
+select pg_temp.logout();
+
+select pg_temp.login(pg_temp.id('owner'));
+select throws_ok($$ select public.delete_cancelled_order(pg_temp.id('o1')) $$, '23514', null, 'A delivered order is never deleted');
+select throws_ok($$ select public.delete_cancelled_order(pg_temp.id('o3')) $$, '23514', null,
+  'A cancelled order with a reported payment is kept');
+select throws_ok($$ delete from public.orders where id = pg_temp.id('o2') $$, '42501', null, 'Orders cannot be deleted directly');
+select lives_ok($$ select public.delete_cancelled_order(pg_temp.id('o2')) $$, 'The owner deletes a cancelled order');
+select pg_temp.logout();
+
+select ok(
+  not exists (select 1 from public.orders where id = pg_temp.id('o2'))
+  and not exists (select 1 from public.order_items where order_id = pg_temp.id('o2')),
+  'The order and its items are gone');
+select ok(
+  exists (select 1 from public.audit_log where table_name = 'orders' and action = 'DELETE'
+          and record_id = pg_temp.id('o2')::text and actor_id = pg_temp.id('owner')
+          and jsonb_array_length(old_data -> 'items') = 1),
+  'The deletion is audited with its items and author');
+select throws_ok($$ delete from public.orders where id = pg_temp.id('o3') $$, '42501', null,
+  'The purge flag is off again after the deletion');
 
 select * from finish();
 rollback;

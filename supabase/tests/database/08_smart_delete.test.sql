@@ -4,7 +4,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(14);
+select plan(16);
 
 create function pg_temp.new_user(p_email text) returns uuid language plpgsql as $$
 declare v_id uuid := gen_random_uuid();
@@ -96,6 +96,8 @@ select lives_ok(
 
 select pg_temp.logout();
 
+update public.tenants set settings = '{"payments":{"bank":"Banco viejo"}}'::jsonb where id = pg_temp.id('t');
+
 -- 5. Reset re-seeds default cash register, slots and WhatsApp templates while keeping products/tanks empty.
 select pg_temp.as_server();
 select is(
@@ -112,6 +114,15 @@ select ok(
   'tenant reset restores registers, slots and templates while emptying products'
 );
 select pg_temp.logout();
+select ok(
+  (select settings ? 'audit_reset_at' and not settings ? 'payments' from public.tenants where id = pg_temp.id('t')),
+  'tenant reset forgets the old settings and sets the audit cutoff'
+);
+select is_empty(
+  $$ select 1 from public.audit_log a join public.tenants t on t.id = a.tenant_id
+     where t.id = pg_temp.id('t') and a.created_at >= (t.settings ->> 'audit_reset_at')::timestamptz $$,
+  'the company opens with an empty history after a reset'
+);
 
 select * from finish();
 rollback;
