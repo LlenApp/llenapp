@@ -117,7 +117,7 @@ export function LandingPage() {
             <a href="#funciones" className="rounded-full px-3.5 py-1.5 transition-colors hover:text-foreground">Funciones</a>
             <a href="#planes" className="rounded-full px-3.5 py-1.5 transition-colors hover:text-foreground">Planes</a>
             <a href="#faq" className="rounded-full px-3.5 py-1.5 transition-colors hover:text-foreground">Preguntas</a>
-            <a href="mailto:ventas@llenapp.com" className="rounded-full px-3.5 py-1.5 transition-colors hover:text-foreground">Contacto</a>
+            <a href="https://wa.me/584127558246?text=Hola%2C%20quiero%20informaci%C3%B3n%20sobre%20LlenApp%20para%20mi%20planta." target="_blank" rel="noopener noreferrer" className="rounded-full px-3.5 py-1.5 transition-colors hover:text-foreground">Contacto</a>
           </nav>
           <div className="flex items-center gap-2 sm:gap-2.5">
             <div className="hidden md:block">
@@ -488,7 +488,7 @@ export function LandingPage() {
                 </ul>
               </div>
               <Button asChild variant="outline" className="mt-8 h-11 w-full rounded-full font-semibold">
-                <a href="mailto:ventas@llenapp.com?subject=Demo%20Plan%20B%C3%A1sico%20($15%2Fmes)%20LlenApp">
+                <a href="https://wa.me/584127558246?text=Hola%2C%20quiero%20solicitar%20una%20demo%20del%20Plan%20B%C3%A1sico%20(%2415%2Fmes)%20de%20LlenApp." target="_blank" rel="noopener noreferrer">
                   Solicitar Plan Básico
                 </a>
               </Button>
@@ -530,7 +530,7 @@ export function LandingPage() {
                 </ul>
               </div>
               <Button asChild className="mt-8 h-11 w-full rounded-full bg-foreground font-bold text-background hover:bg-foreground/90">
-                <a href="mailto:ventas@llenapp.com?subject=Activar%20Plan%20Pro%20($29%2Fmes)%20LlenApp">
+                <a href="https://wa.me/584127558246?text=Hola%2C%20quiero%20activar%20el%20Plan%20Pro%20(%2429%2Fmes)%20de%20LlenApp." target="_blank" rel="noopener noreferrer">
                   Activar Plan Pro <ArrowRight className="size-4" aria-hidden />
                 </a>
               </Button>
@@ -580,8 +580,8 @@ export function LandingPage() {
           </div>
           <div className="mt-5 flex flex-wrap gap-2.5 shrink-0 md:mt-0">
             <Button asChild variant="outline" className="h-11 rounded-full px-5 font-semibold">
-              <a href="mailto:ventas@llenapp.com?subject=Solicitar%20Demo%20LlenApp">
-                <MessageCircle className="size-4" aria-hidden /> Pedir demo
+              <a href="https://wa.me/584127558246?text=Hola%2C%20quiero%20pedir%20una%20demo%20de%20LlenApp%20para%20mi%20planta." target="_blank" rel="noopener noreferrer">
+                <MessageCircle className="size-4" aria-hidden /> Pedir demo por WhatsApp
               </a>
             </Button>
             <Button asChild className="h-11 rounded-full px-6 font-bold">
@@ -608,6 +608,7 @@ export function LandingPage() {
               <a href="#planes" className="transition-colors hover:text-foreground">Planes</a>
               <a href="#faq" className="transition-colors hover:text-foreground">Preguntas</a>
               <Link to="/login" className="transition-colors hover:text-foreground">Entrar al sistema</Link>
+              <a href="https://wa.me/584127558246" target="_blank" rel="noopener noreferrer" className="transition-colors hover:text-foreground">WhatsApp 0412-7558246</a>
               <a href="mailto:ventas@llenapp.com" className="transition-colors hover:text-foreground">ventas@llenapp.com</a>
               <a href="mailto:ayuda@llenapp.com" className="transition-colors hover:text-foreground">ayuda@llenapp.com</a>
             </div>
