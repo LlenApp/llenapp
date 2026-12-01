@@ -21,7 +21,50 @@ export type QueuedSale = {
 }
 
 const SNAPSHOT_PREFIX = 'llenapp-pos-snapshot:'
+const SHIFT_PREFIX = 'llenapp-pos-shift:'
 const QUEUE_PREFIX = 'llenapp-pos-queue:'
+
+export type CachedRegister = { id: string; name: string }
+export type CachedShift = {
+  id: string
+  register_id: string
+  opened_at: string
+  opened_by: string
+  opening_usd: number
+  opening_ves: number
+}
+
+export function saveShiftSnapshot(
+  tenantId: string,
+  data: { registers?: CachedRegister[]; shift?: CachedShift | null },
+) {
+  try {
+    const key = `${SHIFT_PREFIX}${tenantId}`
+    const prev = readShiftSnapshot(tenantId)
+    localStorage.setItem(
+      key,
+      JSON.stringify({
+        registers: data.registers ?? prev?.registers ?? [],
+        shift: data.shift !== undefined ? data.shift : (prev?.shift ?? null),
+        savedAt: new Date().toISOString(),
+      }),
+    )
+  } catch {
+    // Ignore storage limits
+  }
+}
+
+export function readShiftSnapshot(
+  tenantId: string,
+): { registers: CachedRegister[]; shift: CachedShift | null } | null {
+  try {
+    const raw = localStorage.getItem(`${SHIFT_PREFIX}${tenantId}`)
+    if (!raw) return null
+    return JSON.parse(raw) as { registers: CachedRegister[]; shift: CachedShift | null }
+  } catch {
+    return null
+  }
+}
 
 export function savePosSnapshot(tenantId: string, data: { products?: Product[]; rate?: CurrentRate | null }) {
   try {

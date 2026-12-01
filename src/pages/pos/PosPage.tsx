@@ -230,17 +230,35 @@ function SaleScreen({
       void syncOfflineQueue()
     }
     window.addEventListener('online', onOnline)
+    window.addEventListener('focus', onOnline)
     let timer: ReturnType<typeof setTimeout> | undefined
-    if (navigator.onLine && queued.length > 0) {
-      timer = setTimeout(() => {
-        void syncOfflineQueue()
-      }, 0)
+    let interval: ReturnType<typeof setInterval> | undefined
+    if (queued.length > 0) {
+      if (navigator.onLine) {
+        timer = setTimeout(() => {
+          void syncOfflineQueue()
+        }, 0)
+      }
+      interval = setInterval(() => {
+        if (navigator.onLine) void syncOfflineQueue()
+      }, 20_000)
     }
     return () => {
       window.removeEventListener('online', onOnline)
+      window.removeEventListener('focus', onOnline)
       if (timer) clearTimeout(timer)
+      if (interval) clearInterval(interval)
     }
   }, [queued.length, syncOfflineQueue])
+
+  useEffect(() => {
+    if (queued.length === 0) return
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault()
+    }
+    window.addEventListener('beforeunload', onBeforeUnload)
+    return () => window.removeEventListener('beforeunload', onBeforeUnload)
+  }, [queued.length])
 
   const [cart, setCart] = useState<CartLine[]>([])
   const [step, setStep] = useState<'cart' | 'pay' | 'done'>('cart')

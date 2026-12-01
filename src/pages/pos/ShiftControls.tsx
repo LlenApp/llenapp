@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useMemo, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { LayoutDashboard, Loader2, LogOut } from 'lucide-react'
@@ -13,6 +13,7 @@ import { Logo } from '@/components/Logo'
 import { parseAmount } from '@/lib/format'
 import { supabase } from '@/lib/supabase'
 import { toSpanishError } from '@/lib/errors'
+import { readShiftSnapshot, saveShiftSnapshot } from './offlinePos'
 
 const REGISTER_KEY = 'pos-register'
 
@@ -50,11 +51,13 @@ export function useRegister(tenantId: string, enabled: boolean) {
         .order('sort_order')
         .order('name')
       if (error) throw error
+      saveShiftSnapshot(tenantId, { registers: data })
       return data
     },
   })
 
-  const list = registers.data ?? []
+  const cached = useMemo(() => readShiftSnapshot(tenantId)?.registers ?? [], [tenantId])
+  const list = registers.data ?? (registers.isError ? cached : [])
   const register = list.find((r) => r.id === chosen) ?? list[0] ?? null
 
   const choose = (id: string) => {
@@ -71,7 +74,7 @@ export function useRegister(tenantId: string, enabled: boolean) {
 
 /** Open shift of a register, as the POS may see it (no expected amounts). */
 export function useShift(tenantId: string, registerId: string | undefined) {
-  return useQuery({
+  const query = useQuery({
     queryKey: ['shift', tenantId, registerId],
     enabled: !!registerId,
     queryFn: async (): Promise<Shift | null> => {
@@ -80,9 +83,23 @@ export function useShift(tenantId: string, registerId: string | undefined) {
         p_register_id: registerId!,
       })
       if (error) throw error
-      return shiftSchema.parse(data)
+      const parsed = shiftSchema.parse(data)
+      saveShiftSnapshot(tenantId, {
+        shift: parsed ? { ...parsed, register_id: registerId! } : null,
+      })
+      return parsed
     },
   })
+
+  const cached = useMemo(() => {
+    const s = readShiftSnapshot(tenantId)?.shift ?? null
+    return s && s.register_id === registerId ? s : null
+  }, [tenantId, registerId])
+
+  if (query.isError && cached) {
+    return { ...query, data: cached, isError: false, isPending: false }
+  }
+  return query
 }
 
 const amount = (text: string) => {

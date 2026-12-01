@@ -1,4 +1,4 @@
-import { lazy, Suspense, type ComponentType } from 'react'
+import { lazy, Suspense, useEffect, type ComponentType } from 'react'
 import { createBrowserRouter, Link, Navigate, RouterProvider, useParams } from 'react-router'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
@@ -209,11 +209,26 @@ const router = createBrowserRouter([
   { path: '*', element: <NotFoundPage /> },
 ])
 
+/** Pre-downloads POS and Panel chunks in background once signed in so offline mode works immediately. */
+function AppPrefetch() {
+  const { status } = useAuth()
+  useEffect(() => {
+    if (status !== 'signed-in' || !navigator.onLine) return
+    const timer = setTimeout(() => {
+      void import('@/pages/pos/PosPage')
+      void import('@/pages/panel/bundle')
+    }, 1200)
+    return () => clearTimeout(timer)
+  }, [status])
+  return null
+}
+
 export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <ContextMenuGuard />
       <AuthProvider>
+        <AppPrefetch />
         <OfflineBanner />
         <Suspense fallback={<FullPageLoading />}>
           <RouterProvider router={router} />
