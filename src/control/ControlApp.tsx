@@ -257,7 +257,8 @@ function ControlDashboard({ creds, onSignOut }: { creds: ControlCredentials; onS
   const suspendedCount = tenants.filter((t) => t.license.status === 'suspended').length
   const estimatedMrr = tenants
     .filter((t) => t.license.status !== 'suspended')
-    .reduce((s, t) => s + (PRO_MODULES.some((m) => t.modules.includes(m)) ? 40 : 18), 0)
+    // Same monthly prices published on llenapp.com: Básico $15, Pro $29.
+    .reduce((s, t) => s + (PRO_MODULES.some((m) => t.modules.includes(m)) ? 29 : 15), 0)
 
   const q = search.trim().toLowerCase()
   const filteredTenants = tenants.filter((t) => {
@@ -353,7 +354,7 @@ function ControlDashboard({ creds, onSignOut }: { creds: ControlCredentials; onS
                 <div>
                   <p className="text-[11px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">MRR est.</p>
                   <p className="mt-1.5 font-display text-2xl font-extrabold text-primary tabular-nums md:text-3xl">{formatUsd(estimatedMrr)}</p>
-                  <p className="mt-0.5 text-[11px] text-muted-foreground">Básico + Pro</p>
+                  <p className="mt-0.5 text-[11px] text-muted-foreground">Básico $15 · Pro $29</p>
                 </div>
               </div>
 
@@ -409,7 +410,7 @@ function ControlDashboard({ creds, onSignOut }: { creds: ControlCredentials; onS
                       onClick={() => setStatusFilter(key)}
                       className={cn(
                         'rounded-full px-3 py-1 text-xs font-semibold transition-colors',
-                        statusFilter === key ? 'bg-foreground text-background' : 'text-muted-foreground hover:text-foreground',
+                        statusFilter === key ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground',
                       )}
                     >
                       {label}
@@ -901,11 +902,15 @@ function TenantExpanded({
       <div className="rounded-md border bg-background/50 p-3.5">
         <h3 className="mb-3 text-xs font-semibold tracking-[0.06em] text-muted-foreground uppercase">Licencia y cobro mensual</h3>
         <div className="grid gap-3 sm:grid-cols-3">
-          <Field id={`lic-st-${tenant.id}`} label="Estado">
+          <Field
+            id={`lic-st-${tenant.id}`}
+            label="Estado"
+            hint={licStatus === 'active' ? 'Opera normal' : licStatus === 'warning' ? 'Solo el dueño ve el aviso' : 'Pausa ventas y portal web'}
+          >
             <Select id={`lic-st-${tenant.id}`} value={licStatus} onChange={(e) => setLicStatus(e.target.value as ControlTenant['license']['status'])}>
-              <option value="active">Activa (operando normal)</option>
-              <option value="warning">Aviso de cobro (solo ve el dueño)</option>
-              <option value="suspended">Suspendida (pausa ventas y web)</option>
+              <option value="active">Activa</option>
+              <option value="warning">Aviso de cobro</option>
+              <option value="suspended">Suspendida</option>
             </Select>
           </Field>
           <Field id={`lic-due-${tenant.id}`} label="Fecha de vencimiento">
