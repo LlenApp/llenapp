@@ -18,6 +18,7 @@ const PG_MESSAGES: Record<string, string> = {
   '23505': 'Ya existe un registro con esos datos.',
   '23503': 'El registro relacionado no existe.',
   '23514': 'Algún dato no es válido.',
+  P0002: 'El registro no existe.',
   PGRST301: 'Tu sesión expiró. Vuelve a entrar.',
 }
 

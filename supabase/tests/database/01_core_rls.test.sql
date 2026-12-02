@@ -4,7 +4,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(39);
+select plan(43);
 
 -- ---------------------------------------------------------------------
 -- Helpers
@@ -234,7 +234,33 @@ select throws_ok(
   '42501', null,
   'Admin of A cannot add staff to company B'
 );
+select throws_ok(
+  $$ select public.upsert_tenant_member(pg_temp.id('tenant_a'), pg_temp.id('b_owner'), 'seller') $$,
+  '42501', null,
+  'Admin of A cannot add a person who belongs to company B'
+);
+select throws_ok(
+  $$ select public.update_staff_member(pg_temp.id('tenant_a'), pg_temp.id('b_owner'), 'Hackeado', 'seller', false, true) $$,
+  'P0002', null,
+  'Admin of A cannot edit a person outside the company'
+);
 select pg_temp.logout();
+
+-- Someone who works for both companies keeps control of their own name.
+insert into public.tenant_members (tenant_id, user_id, role)
+values (pg_temp.id('tenant_a'), pg_temp.id('b_owner'), 'seller');
+select pg_temp.login(pg_temp.id('a_admin'));
+select throws_ok(
+  $$ select public.update_staff_member(pg_temp.id('tenant_a'), pg_temp.id('b_owner'), 'Hackeado', 'seller', false, true) $$,
+  '42501', null,
+  'Admin of A cannot rename a person shared with company B'
+);
+select lives_ok(
+  $$ select public.update_staff_member(pg_temp.id('tenant_a'), pg_temp.id('b_owner'), 'b_owner@t.test', 'seller', true, true) $$,
+  'Admin of A can still change permissions of a shared person'
+);
+select pg_temp.logout();
+delete from public.tenant_members where tenant_id = pg_temp.id('tenant_a') and user_id = pg_temp.id('b_owner');
 
 select pg_temp.login(pg_temp.id('a_seller'));
 select throws_ok(

@@ -212,7 +212,7 @@ Deno.serve(async (req) => {
       const { error } = await admin.rpc('control_set_module', {
         p_tenant_id: body.tenant_id,
         p_module_code: body.module_code,
-        enabled: body.enabled,
+        p_enabled: body.enabled,
       })
       if (error) return json(req, 400, { error: error.message })
       return json(req, 200, { ok: true })
@@ -286,34 +286,15 @@ Deno.serve(async (req) => {
     }
     case 'reset_tenant':
     case 'delete_tenant': {
-      const { data: row } = await admin.from('tenants').select('slug, settings').eq('id', body.tenant_id).maybeSingle()
+      const { data: row } = await admin.from('tenants').select('slug').eq('id', body.tenant_id).maybeSingle()
       if (!row || row.slug !== body.confirm_slug) {
         return json(req, 400, { error: 'La dirección web escrita no coincide con la empresa.' })
       }
+      // Both run in one transaction. A reset also restores the starter defaults
+      // and sets the audit cutoff inside the database.
       const fn = body.action === 'reset_tenant' ? 'control_reset_tenant' : 'control_delete_tenant'
       const { data, error } = await admin.rpc(fn, { p_tenant_id: body.tenant_id })
       if (error) return json(req, 400, { error: error.message })
-
-      if (body.action === 'reset_tenant') {
-        // Guarantee starter defaults exist even if an older purge_tenant ran
-        const { data: regs } = await admin.from('cash_registers').select('id').eq('tenant_id', body.tenant_id).limit(1)
-        if (!regs?.length) {
-          await admin.from('cash_registers').insert({ tenant_id: body.tenant_id, name: 'Caja principal' })
-        }
-        const { data: slots } = await admin.from('delivery_slots').select('id').eq('tenant_id', body.tenant_id).limit(1)
-        if (!slots?.length) {
-          await admin.from('delivery_slots').insert([
-            { tenant_id: body.tenant_id, name: 'Mañana', sort_order: 1 },
-            { tenant_id: body.tenant_id, name: 'Tarde', sort_order: 2 },
-          ])
-        }
-        // Mark clean go-live cutoff so AuditPage opens at 0 records for the new client
-        const nextSettings = {
-          ...((row.settings as Record<string, unknown> | null) ?? {}),
-          audit_reset_at: new Date().toISOString(),
-        }
-        await admin.from('tenants').update({ settings: nextSettings }).eq('id', body.tenant_id)
-      }
       return json(req, 200, { removed: data })
     }
   }

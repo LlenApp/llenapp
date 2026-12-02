@@ -118,8 +118,9 @@ el flujo avisa con error y el dueño fija la tasa a mano en **Panel → Tasa**: 
 ## 6. Respaldo diario a Google Drive del cliente
 
 El flujo `.github/workflows/backup.yml` corre todos los días a las 3:00 a. m. (hora de Venezuela):
-exporta la base, la **cifra** con una frase secreta y la sube a Drive. Guarda 30 días.
-Mientras falten los secretos, solo muestra un aviso y no falla.
+exporta la base y los comprobantes de pago, los **cifra** con una frase secreta, comprueba que el archivo
+se puede abrir y lo sube a Drive. Guarda 30 días. Si falta un secreto o algo queda incompleto, el flujo
+**falla** y GitHub te avisa por correo. Para los comprobantes usa los dos secretos de la sección 4.
 
 ### 6.1 Conectar Google Drive con rclone (en tu PC, una sola vez)
 
@@ -153,7 +154,7 @@ Actions → **Daily database backup** → **Run workflow**. Al terminar, revisa 
 gpg --decrypt backup-AAAA-MM-DD_HHMM.tar.gz.gpg | tar -xzf -
 ```
 
-Eso crea la carpeta `backup/` con `roles.sql`, `schema.sql` y `data.sql`. Para cargarla en un proyecto
+Eso crea la carpeta `backup/` con `roles.sql`, `schema.sql`, `data.sql` y `storage/payment-proofs/`. Para cargarla en un proyecto
 de Supabase nuevo se usa `psql` en ese orden. Si llega ese día, pídeme ayuda y lo hacemos juntos.
 
 ---
