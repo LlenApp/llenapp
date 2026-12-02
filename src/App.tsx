@@ -83,12 +83,25 @@ const RESERVED_SLUGS = new Set([
   'assets', 'precios', 'privacidad', 'terminos', 'soporte', 'demo',
 ])
 
-/** Root "/": signed-in staff go straight to their workspace; visitors see Llenapp's commercial page. */
+/**
+ * Root "/": signed-in staff go straight to their workspace; visitors see Llenapp's commercial page.
+ * "/?landing" shows the commercial page to signed-in users too (to show it to a prospect).
+ */
 function RootEntry() {
   const { status } = useAuth()
-  if (status === 'loading') return <FullPageLoading />
+  const forceLanding = new URLSearchParams(window.location.search).has('landing')
+  // While loading, a plain screen in the landing's own color: never the panel skeleton,
+  // which made the commercial page flash something else before appearing.
+  const blank = <div className="min-h-svh bg-[#0F1114]" aria-busy="true" />
+  const landing = (
+    <Suspense fallback={blank}>
+      <LandingPage />
+    </Suspense>
+  )
+  if (forceLanding) return landing
+  if (status === 'loading') return blank
   if (status === 'signed-in') return <HomeRedirect />
-  return <LandingPage />
+  return landing
 }
 
 /** Keeps old printed QR codes (/pedir/agualivery) working seamlessly -> /agualivery. */

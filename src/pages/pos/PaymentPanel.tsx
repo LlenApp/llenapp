@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Loader2, UserRound, X } from 'lucide-react'
+import { Banknote, Coins, CreditCard, Delete, DollarSign, Loader2, Smartphone, UserRound, X, type LucideIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { formatRate, formatUsd, formatVes, parseAmount, round2 } from '@/lib/format'
@@ -16,6 +16,16 @@ import {
   type Method,
   type PaymentRow,
 } from './payment'
+
+const METHOD_ICONS: Record<Method, LucideIcon> = {
+  mobile_payment: Smartphone,
+  card: CreditCard,
+  cash_ves: Banknote,
+  cash_usd: DollarSign,
+  usdt: Coins,
+}
+
+const KEYPAD = ['1', '2', '3', '4', '5', '6', '7', '8', '9', ',', '0', '⌫']
 
 export type PaymentResult = {
   payments: { method: Method; amount: number; reference?: string }[]
@@ -48,6 +58,8 @@ export function PaymentPanel({
   const [rows, setRows] = useState<PaymentRow[]>([])
   const [changeUsdText, setChangeUsdText] = useState<string | null>(null)
   const [changeVesText, setChangeVesText] = useState<string | null>(null)
+  const [activeRow, setActiveRow] = useState<number | null>(null)
+  const freshRow = useRef<number | null>(null)
   const [showCustomer, setShowCustomer] = useState(false)
   const [customerPhone, setCustomerPhone] = useState('')
   const [customerName, setCustomerName] = useState('')
@@ -89,11 +101,31 @@ export function PaymentPanel({
   function addMethod(method: Method) {
     const id = nextId.current++
     setChangeVesText(null)
+    setActiveRow(id)
+    // The first keypad press replaces the suggested amount instead of appending to it.
+    freshRow.current = id
     setRows((current) => [
       ...current,
       { id, method, amount: suggestedAmount(method, summarize(current, totalUsd, rate).remainingUsd, rate), reference: '' },
     ])
     requestAnimationFrame(() => amountRefs.current.get(id)?.select())
+  }
+
+  /** On-screen keypad for touch counters: edits the amount of the selected payment row. */
+  function press(key: string) {
+    const row = rows.find((r) => r.id === activeRow)
+    if (!row) return
+    const fresh = freshRow.current === row.id
+    freshRow.current = null
+    let next = fresh && key !== '⌫' ? '' : row.amount
+    if (key === '⌫') next = fresh ? '' : next.slice(0, -1)
+    else if (key === ',') next = next.includes(',') ? next : `${next || '0'},`
+    else if (/^\d$/.test(key)) {
+      const decimals = next.split(',')[1]
+      if (decimals !== undefined && decimals.length >= 2) return
+      next = next === '0' ? key : next + key
+    }
+    update(row.id, { amount: next })
   }
 
   function update(id: number, patch: Partial<PaymentRow>) {
@@ -146,14 +178,27 @@ export function PaymentPanel({
         </Button>
       </div>
 
-      <div className="flex-1 space-y-4 overflow-y-auto p-4">
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {METHODS.map((m) => (
-            <Button key={m.method} variant="outline" className="h-12 justify-between" onClick={() => addMethod(m.method)}>
-              {m.label}
-              <kbd className="text-xs text-muted-foreground">{m.key}</kbd>
-            </Button>
-          ))}
+      <div className="flex-1 space-y-3 overflow-y-auto p-4">
+        <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-5">
+          {METHODS.map((m) => {
+            const Icon = METHOD_ICONS[m.method]
+            const used = rows.some((r) => r.method === m.method)
+            return (
+              <button
+                key={m.method}
+                type="button"
+                onClick={() => addMethod(m.method)}
+                className={cn(
+                  'relative flex h-14 flex-col items-center justify-center gap-1 rounded-xl border bg-card px-1 text-[12px] font-semibold transition-colors hover:border-primary/50 active:scale-[0.98]',
+                  used && 'border-primary bg-primary/10',
+                )}
+              >
+                <Icon className={cn('size-[18px]', used ? 'text-primary' : 'text-muted-foreground')} strokeWidth={1.9} aria-hidden />
+                <span className="leading-none whitespace-nowrap">{m.label}</span>
+                <kbd className="absolute top-0.5 right-1 font-mono text-[9px] text-muted-foreground">{m.key}</kbd>
+              </button>
+            )
+          })}
         </div>
 
         {rows.length > 0 && (
@@ -162,9 +207,9 @@ export function PaymentPanel({
               const meta = METHODS.find((m) => m.method === r.method)!
               const isUsd = currencyOf(r.method) === 'USD'
               return (
-                <li key={r.id} className="rounded-md border bg-card p-3">
+                <li key={r.id} className={cn('rounded-xl border bg-card p-3 transition-colors', activeRow === r.id && 'border-primary')}>
                   <div className="flex items-center gap-2">
-                    <span className="w-28 shrink-0 text-sm font-medium">{meta.label}</span>
+                    <span className="w-28 shrink-0 text-sm font-semibold">{meta.label}</span>
                     <div className="relative flex-1">
                       <span className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-sm text-muted-foreground">
                         {isUsd ? '$' : 'Bs'}
@@ -177,8 +222,12 @@ export function PaymentPanel({
                         inputMode="decimal"
                         aria-label={`Monto ${meta.label}`}
                         value={r.amount}
-                        onChange={(e) => update(r.id, { amount: e.target.value })}
-                        className="h-10 pl-8 text-right text-base"
+                        onFocus={() => setActiveRow(r.id)}
+                        onChange={(e) => {
+                          freshRow.current = null
+                          update(r.id, { amount: e.target.value })
+                        }}
+                        className="h-11 pl-8 text-right font-mono text-lg font-semibold"
                       />
                     </div>
                     <Button
@@ -207,6 +256,22 @@ export function PaymentPanel({
               )
             })}
           </ul>
+        )}
+
+        {rows.some((r) => r.id === activeRow) && (
+          <div className="grid grid-cols-3 gap-1.5" aria-label="Teclado numérico">
+            {KEYPAD.map((k) => (
+              <button
+                key={k}
+                type="button"
+                onClick={() => press(k)}
+                aria-label={k === '⌫' ? 'Borrar' : k === ',' ? 'Coma decimal' : k}
+                className="flex h-10 items-center justify-center rounded-xl border bg-card font-mono text-lg font-semibold transition-colors hover:bg-secondary active:scale-[0.97]"
+              >
+                {k === '⌫' ? <Delete className="size-5" aria-hidden /> : k}
+              </button>
+            ))}
+          </div>
         )}
 
         {summary.excessUsd > 0 && summary.hasCash && (
@@ -244,24 +309,29 @@ export function PaymentPanel({
               />
             </div>
             {owedChange.ves > 0 && (
-              <div className="flex flex-wrap items-center gap-1.5 pl-30">
-                <span className="text-xs text-muted-foreground">Redondear:</span>
-                {vesOptions.map((v) => (
-                  <Button
-                    key={v}
-                    type="button"
-                    variant={change.ves === v ? 'default' : 'outline'}
-                    size="xs"
-                    onClick={() => setChangeVesText(v.toFixed(2).replace('.', ','))}
-                  >
-                    Bs {v}
-                  </Button>
-                ))}
-                {changeVesText !== null && (
-                  <Button type="button" variant="ghost" size="xs" onClick={() => setChangeVesText(null)}>
-                    Exacto
-                  </Button>
-                )}
+              <div>
+                <p className="mb-1.5 text-xs text-muted-foreground">Entregar en billetes</p>
+                <div className="grid grid-cols-3 gap-2">
+                  {[{ label: 'Exacto', value: null as number | null }, ...vesOptions.slice(0, 2).map((v) => ({ label: `Bs ${v}`, value: v }))].map((o) => {
+                    const selected = o.value === null ? changeVesText === null : change.ves === o.value
+                    return (
+                      <button
+                        key={o.label}
+                        type="button"
+                        aria-pressed={selected}
+                        onClick={() => setChangeVesText(o.value === null ? null : o.value.toFixed(2).replace('.', ','))}
+                        className={cn(
+                          'h-12 rounded-xl border text-sm font-bold tabular-nums transition-colors',
+                          selected
+                            ? 'border-primary bg-primary text-primary-foreground shadow-[inset_0_-2px_0_rgb(0_0_0/0.2)]'
+                            : 'bg-background hover:border-primary/50',
+                        )}
+                      >
+                        {o.label}
+                      </button>
+                    )
+                  })}
+                </div>
               </div>
             )}
             {diffVes !== 0 && Math.abs(rounding) <= MAX_CHANGE_ROUNDING_USD && (
