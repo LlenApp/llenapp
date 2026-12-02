@@ -7,7 +7,7 @@ import { ErrorText, Field, Select } from '@/components/Field'
 import { formatUsd, formatVes, parseAmount, round2 } from '@/lib/format'
 import { reportPayment, type CompanyPayments } from '@/lib/orders'
 
-function CopyLine({ label, value }: { label: string; value: string }) {
+export function CopyLine({ label, value }: { label: string; value: string }) {
   const [copied, setCopied] = useState(false)
   return (
     <div className="flex items-center justify-between gap-2 py-1.5">

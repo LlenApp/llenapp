@@ -17,6 +17,7 @@ import {
   ShoppingBag,
   Sparkles,
   Truck,
+  Upload,
   User,
 } from 'lucide-react'
 import { z } from 'zod'
@@ -26,7 +27,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { ErrorText, Field, Select } from '@/components/Field'
 import { LlenappWordmark, Logo } from '@/components/Logo'
 import { formatDate, formatUsd, formatVes, PAYMENT_LABELS, round2 } from '@/lib/format'
-import { formatPhone, orderTrackUrl, publicOrderSchema, type PublicOrder } from '@/lib/orders'
+import { formatPhone, orderTrackUrl, publicOrderSchema, reportPayment, type PublicOrder } from '@/lib/orders'
 import { supabase } from '@/lib/supabase'
 import { toSpanishError } from '@/lib/errors'
 import {
@@ -37,7 +38,7 @@ import {
   sanitizeVePhone,
   vePhoneSchema,
 } from '@/lib/validation'
-import { PayOrderCard } from './PayOrderCard'
+import { CopyLine, PayOrderCard } from './PayOrderCard'
 import { cn } from '@/lib/utils'
 
 const num = z.coerce.number()
@@ -150,6 +151,11 @@ export function OrderPortalPage() {
   const [placed, setPlaced] = useState<PublicOrder | null>(null)
   const [reported, setReported] = useState(false)
   const [copiedLink, setCopiedLink] = useState(false)
+  // Paid before delivery: reference and capture travel with the order itself.
+  const [payRef, setPayRef] = useState('')
+  const [payFile, setPayFile] = useState<File | null>(null)
+  const [payError, setPayError] = useState<string | null>(null)
+  const [reportError, setReportError] = useState<string | null>(null)
 
   function clearError(k: keyof Errors) {
     setErrors((prev) => {
@@ -255,9 +261,42 @@ export function OrderPortalPage() {
         p_notes: combinedNotes || undefined,
       })
       if (error) throw error
-      return publicOrderSchema.parse(data)
+      const placedOrder = publicOrderSchema.parse(data)
+
+      // The order is saved no matter what; the payment report is a second step.
+      let reportedOk = false
+      let reportFailure: string | null = null
+      const prepaid = form.payment === 'mobile_payment' || form.payment === 'usdt'
+      if (prepaid && (payRef.trim() || payFile) && placedOrder.signature) {
+        const amount =
+          form.payment === 'usdt'
+            ? String(placedOrder.total_usd)
+            : c?.rate_ves
+              ? String(round2(placedOrder.total_usd * c.rate_ves))
+              : ''
+        if (amount) {
+          try {
+            await reportPayment({
+              orderId: placedOrder.id,
+              signature: placedOrder.signature,
+              method: form.payment as 'mobile_payment' | 'usdt',
+              amount: amount.replace('.', ','),
+              reference: payRef.trim(),
+              file: payFile,
+            })
+            reportedOk = true
+          } catch (e) {
+            reportFailure = e instanceof Error ? e.message : 'No se pudo enviar el comprobante.'
+          }
+        }
+      }
+      return { placedOrder, reportedOk, reportFailure }
     },
-    onSuccess: (res) => {
+    onSuccess: ({ placedOrder: res, reportedOk, reportFailure }) => {
+      setReported(reportedOk)
+      setReportError(reportFailure ? `Tu pedido quedó registrado, pero el comprobante no se envió: ${reportFailure} Intenta de nuevo abajo.` : null)
+      setPayRef('')
+      setPayFile(null)
       writeSavedBuyer(slug, {
         phone: sanitizeVePhone(form.phone),
         name: sanitizePersonName(form.name).trim(),
@@ -284,6 +323,18 @@ export function OrderPortalPage() {
     if (isOtherZone && form.otherZone.trim().length < 2) next.zone = 'Escribe el nombre de tu sector (sin crear una zona nueva)'
     if ((c?.slots.length ?? 0) > 0 && !effectiveSlot) next.slot = 'Elige el turno de entrega'
     setErrors(next)
+
+    // Optional capture/reference of a payment made before delivery.
+    const ref = payRef.trim()
+    let payProblem: string | null = null
+    if (form.payment === 'mobile_payment' && ref && !/^[0-9]{4,20}$/.test(ref)) payProblem = 'La referencia del pago móvil lleva solo números (mínimo 4).'
+    else if (form.payment === 'usdt' && ref && !/^[0-9A-Za-z-]{4,30}$/.test(ref)) payProblem = 'La referencia solo lleva números o letras (mínimo 4).'
+    else if (payFile && payFile.size > 5 * 1024 * 1024) payProblem = 'El capture pesa más de 5 MB. Envía una captura de pantalla.'
+    setPayError(payProblem)
+    if (payProblem && Object.keys(next).length === 0) {
+      document.getElementById('w-pay-ref')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      return
+    }
 
     if (Object.keys(next).length > 0) {
       const firstKey = (['items', 'phone', 'name', 'address', 'zone', 'slot'] as const).find((k) => next[k])
@@ -409,6 +460,7 @@ export function OrderPortalPage() {
               onClick={() => {
                 setPlaced(null)
                 setReported(false)
+                setReportError(null)
                 setQty({})
               }}
             >
@@ -427,6 +479,9 @@ export function OrderPortalPage() {
           </div>
         </div>
 
+        {reportError && !reported && (
+          <p role="alert" className="mt-4 rounded-2xl border border-warning/40 bg-warning-muted p-4 text-sm text-warning">{reportError}</p>
+        )}
         {placed.signature && !reported && (
           <div className="mt-4">
             <PayOrderCard
@@ -913,6 +968,60 @@ export function OrderPortalPage() {
               })}
             </div>
           </div>
+
+          {(form.payment === 'mobile_payment' || form.payment === 'usdt') && (
+            <div className="space-y-3 rounded-2xl border border-primary/30 bg-primary/5 p-4">
+              <div>
+                <p className="text-sm font-bold">¿Ya pagaste? Envía el comprobante con tu pedido</p>
+                <p className="mt-0.5 text-xs text-muted-foreground">Opcional. Si prefieres, paga después y lo envías desde el seguimiento.</p>
+              </div>
+              {form.payment === 'mobile_payment' && c.payments?.mobile_phone && c.payments?.mobile_bank && (
+                <div className="divide-y rounded-xl border bg-card px-3">
+                  <CopyLine label="Pago móvil · banco" value={c.payments.mobile_bank} />
+                  <CopyLine label="Teléfono" value={c.payments.mobile_phone} />
+                  {c.payments.mobile_id && <CopyLine label="Cédula o RIF" value={c.payments.mobile_id} />}
+                </div>
+              )}
+              {form.payment === 'usdt' && c.payments?.binance && (
+                <div className="rounded-xl border bg-card px-3">
+                  <CopyLine label="Binance (USDT)" value={c.payments.binance} />
+                </div>
+              )}
+              <p className="text-sm">
+                A pagar:{' '}
+                <b className="tabular-nums">
+                  {form.payment === 'usdt' ? `${formatUsd(totalUsd)} en USDT` : c.rate_ves ? formatVes(round2(totalUsd * c.rate_ves)) : formatUsd(totalUsd)}
+                </b>
+              </p>
+              <Field id="w-pay-ref" label="Referencia del pago" hint="Los últimos dígitos que salen en tu banco">
+                <Input
+                  id="w-pay-ref"
+                  inputMode={form.payment === 'usdt' ? 'text' : 'numeric'}
+                  className="font-mono"
+                  value={payRef}
+                  onChange={(e) => setPayRef(e.target.value.replace(/\s/g, '').slice(0, 30))}
+                />
+              </Field>
+              <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-primary/40 bg-card px-3 py-3 text-sm transition-colors hover:bg-secondary">
+                <Upload className="size-4 shrink-0 text-primary" aria-hidden />
+                <span className="min-w-0 flex-1 truncate">{payFile ? payFile.name : 'Subir capture del pago'}</span>
+                {payFile && (
+                  <button
+                    type="button"
+                    className="text-xs font-semibold text-muted-foreground hover:text-foreground"
+                    onClick={(e) => {
+                      e.preventDefault()
+                      setPayFile(null)
+                    }}
+                  >
+                    Quitar
+                  </button>
+                )}
+                <input type="file" accept="image/*,application/pdf" className="sr-only" onChange={(e) => setPayFile(e.target.files?.[0] ?? null)} />
+              </label>
+              <ErrorText>{payError}</ErrorText>
+            </div>
+          )}
 
           <Field id="w-notes" label="Nota para el repartidor (opcional)">
             <Input
