@@ -212,10 +212,9 @@
 @keyframes lp-float { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-12px) } }
 @keyframes lp-glow { 0%, 100% { opacity: .55; transform: scale(1) } 50% { opacity: .9; transform: scale(1.05) } }
 @keyframes lp-rise { from { opacity: 0; transform: translateY(28px) } to { opacity: 1; transform: none } }
+@keyframes lp-fade { from { opacity: 0 } to { opacity: 1 } }
 @keyframes lp-ring { 0% { transform: scale(.55); opacity: .95 } 100% { transform: scale(1.9); opacity: 0 } }
-@keyframes lp-toast { 0%, 10% { opacity: 0; transform: translateY(14px) } 16%, 78% { opacity: 1; transform: none } 88%, 100% { opacity: 0; transform: translateY(-6px) } }
 @keyframes lp-bar { from { transform: scaleY(.08) } to { transform: scaleY(1) } }
-@keyframes lp-progress { from { width: 0 } to { width: 100% } }
 @keyframes lp-fill { from { transform: translateY(var(--lp-from, 20px)) } to { transform: translateY(0) } }
 @keyframes lp-blink { 0%, 100% { opacity: 1 } 50% { opacity: .3 } }
 @keyframes lp-dot { 0%, 100% { background: #2b2f37 } 40%, 60% { background: #2f7dff } }
@@ -224,10 +223,9 @@
   .lp-float { animation: lp-float 6s ease-in-out infinite; }
   .lp-glow { animation: lp-glow 7s ease-in-out infinite; }
   .lp-rise { animation: lp-rise .9s ease-out both; }
+  .lp-fade { animation: lp-fade .35s ease-out both; }
   .lp-ring { animation: lp-ring 1.8s ease-out infinite; }
-  .lp-toast { animation: lp-toast 7s ease-in-out infinite; }
   .lp-bar { transform-origin: bottom; animation: lp-bar .9s cubic-bezier(.2, .8, .2, 1) both; }
-  .lp-progress { animation: lp-progress 6.5s linear both; }
   .lp-fill { animation: lp-fill 2.6s cubic-bezier(.3, .7, .2, 1) both; }
   .lp-blink { animation: lp-blink 1.4s ease-in-out infinite; }
   .lp-dot { animation: lp-dot 2.4s ease-in-out infinite; }

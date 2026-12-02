@@ -90,10 +90,18 @@ const RESERVED_SLUGS = new Set([
 function RootEntry() {
   const { status } = useAuth()
   const forceLanding = new URLSearchParams(window.location.search).has('landing')
-  if (forceLanding) return <LandingPage />
-  if (status === 'loading') return <FullPageLoading />
+  // While loading, a plain screen in the landing's own color: never the panel skeleton,
+  // which made the commercial page flash something else before appearing.
+  const blank = <div className="min-h-svh bg-[#0F1114]" aria-busy="true" />
+  const landing = (
+    <Suspense fallback={blank}>
+      <LandingPage />
+    </Suspense>
+  )
+  if (forceLanding) return landing
+  if (status === 'loading') return blank
   if (status === 'signed-in') return <HomeRedirect />
-  return <LandingPage />
+  return landing
 }
 
 /** Keeps old printed QR codes (/pedir/agualivery) working seamlessly -> /agualivery. */

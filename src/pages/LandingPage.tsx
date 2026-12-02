@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useId, useRef, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router'
 import { ArrowRight, Check, ChevronDown, MessageCircle, ShieldCheck } from 'lucide-react'
 import { LlenappWordmark } from '@/components/Logo'
@@ -72,8 +72,8 @@ const MODULES: Module[] = [
     img: '/landing/pos.webp',
     alt: 'Punto de venta con tres recargas de 19 L, una de 12 L y dos tapas en el carrito',
     spots: [
-      { x: '12%', y: '17%', label: '3 recargas de 19 L' },
-      { x: '86%', y: '95%', label: 'Cobrar $4,10', side: 'left' },
+      { x: '12%', y: '17%', label: 'Productos con atajos' },
+      { x: '86%', y: '95%', label: 'Cobrar', side: 'left' },
     ],
   },
   {
@@ -81,13 +81,13 @@ const MODULES: Module[] = [
     tab: 'Cobro y vuelto',
     kicker: 'COBRO',
     title: 'El vuelto en Bs, redondeado y registrado.',
-    desc: 'Si corresponden Bs 178,45, entregas Bs 180 con un toque. La diferencia queda anotada en el turno para que la caja cuadre.',
+    desc: 'Entrega el vuelto exacto o redondeado a billetes con un toque. La diferencia queda anotada en el turno para que la caja cuadre.',
     points: ['Pago móvil, punto, efectivo $ y Bs, USDT', 'Vuelto mixto en dólares y bolívares', 'Nada se pierde en el cierre'],
     img: '/landing/cobro.webp',
     alt: 'Cobro con teclado en pantalla y el vuelto redondeado a Bs 180',
     spots: [
       { x: '84%', y: '42%', label: 'Teclado en pantalla', side: 'left' },
-      { x: '84%', y: '72%', label: 'Redondear a Bs 180', side: 'left' },
+      { x: '84%', y: '72%', label: 'Sistema de vuelto', side: 'left' },
     ],
   },
   {
@@ -100,8 +100,8 @@ const MODULES: Module[] = [
     img: '/landing/caja.webp',
     alt: 'Caja principal con turno abierto y las unidades vendidas',
     spots: [
-      { x: '25%', y: '33%', label: 'Vendido en este turno' },
-      { x: '93%', y: '64%', label: 'Turnos que cuadraron', side: 'left' },
+      { x: '25%', y: '33%', label: 'Unidades vendidas' },
+      { x: '93%', y: '64%', label: 'Historial de turnos', side: 'left' },
     ],
   },
   {
@@ -114,8 +114,8 @@ const MODULES: Module[] = [
     img: '/landing/despacho.webp',
     alt: 'Despacho con los pedidos asignados al chofer Luis Pérez',
     spots: [
-      { x: '63%', y: '31%', label: 'Luis · 3 por entregar', side: 'left' },
-      { x: '68%', y: '48%', label: 'Pasar a otro chofer' },
+      { x: '63%', y: '31%', label: 'Pedidos por chofer', side: 'left' },
+      { x: '68%', y: '48%', label: 'Reasignar chofer' },
     ],
   },
   {
@@ -129,7 +129,7 @@ const MODULES: Module[] = [
     alt: 'Portal de pedidos de Agua Cristalina en un celular',
     phone: true,
     spots: [
-      { x: '77%', y: '51%', label: 'Agregar', side: 'left' },
+      { x: '77%', y: '51%', label: 'Catálogo de productos', side: 'left' },
       { x: '70%', y: '93%', label: 'Hacer pedido', side: 'left' },
     ],
   },
@@ -160,7 +160,6 @@ function useReveal<T extends HTMLElement>() {
   return [ref, state] as const
 }
 
-const ROTATE_MS = 6500
 const CURRENT_YEAR = new Date().getFullYear()
 
 /** The official [ll] tubes, filling up when they come into view. Same geometry as LlenappWordmark. */
@@ -224,23 +223,8 @@ function Hotspot({ spot, delay }: { spot: Spot; delay: number }) {
 }
 
 function ModuleShowcase() {
+  // Changes only when the visitor picks a tab: nothing swaps on its own.
   const [active, setActive] = useState(0)
-  const [cycle, setCycle] = useState(0)
-  const timer = useRef<number | undefined>(undefined)
-
-  const restart = useCallback(() => {
-    window.clearInterval(timer.current)
-    timer.current = window.setInterval(() => {
-      setActive((a) => (a + 1) % MODULES.length)
-      setCycle((c) => c + 1)
-    }, ROTATE_MS)
-  }, [])
-
-  useEffect(() => {
-    restart()
-    return () => window.clearInterval(timer.current)
-  }, [restart])
-
   const m = MODULES[active]
 
   return (
@@ -257,24 +241,19 @@ function ModuleShowcase() {
             type="button"
             role="tab"
             aria-selected={i === active}
-            onClick={() => {
-              setActive(i)
-              setCycle((c) => c + 1)
-              restart()
-            }}
+            onClick={() => setActive(i)}
             className={cn(
               'relative h-11 overflow-hidden rounded-xl border px-5 text-sm font-semibold transition-colors',
               i === active ? 'border-primary bg-[#1C2A45] text-foreground' : 'border-[#2B2F37] bg-[#14161A] text-muted-foreground hover:text-foreground',
             )}
           >
             {mod.tab}
-            {i === active && <span key={cycle} aria-hidden className="lp-progress absolute bottom-0 left-0 h-0.5 bg-primary" />}
           </button>
         ))}
       </div>
 
       <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
-        <div key={`t-${m.key}`} className="lp-rise">
+        <div key={`t-${m.key}`} className="lp-fade">
           <p className="font-mono text-xs tracking-[0.1em] text-[#6DA4FF]">{m.kicker}</p>
           <h3 className="mt-2.5 font-display text-3xl leading-[1.05] font-extrabold tracking-[-0.03em] md:text-[34px]">{m.title}</h3>
           <p className="mt-3.5 text-base leading-relaxed text-muted-foreground">{m.desc}</p>
@@ -293,7 +272,7 @@ function ModuleShowcase() {
         <div className="relative">
           <div aria-hidden className="absolute inset-[8%] rounded-full bg-primary/30 blur-3xl" />
           {m.phone ? (
-            <div key={`i-${m.key}`} className="lp-rise relative mx-auto w-[260px] rounded-[34px] border border-[#2B2F37] bg-[#1B1E24] p-2 shadow-[0_30px_70px_rgba(0,0,0,0.55)]">
+            <div key={`i-${m.key}`} className="lp-fade relative mx-auto w-[260px] rounded-[34px] border border-[#2B2F37] bg-[#1B1E24] p-2 shadow-[0_30px_70px_rgba(0,0,0,0.55)]">
               <div className="relative overflow-hidden rounded-[26px]">
                 <img src={m.img} alt={m.alt} className="block h-auto w-full" loading="lazy" />
                 {m.spots.map((s, i) => <Hotspot key={s.label} spot={s} delay={i * 0.6} />)}
@@ -301,7 +280,7 @@ function ModuleShowcase() {
             </div>
           ) : (
             <BrowserFrame url="llenapp.com · Agua Cristalina (demo)" className="relative shadow-[0_30px_70px_rgba(0,0,0,0.5)]">
-              <div key={`i-${m.key}`} className="lp-rise relative">
+              <div key={`i-${m.key}`} className="lp-fade relative">
                 <img src={m.img} alt={m.alt} className="block h-auto w-full" loading="lazy" />
                 {m.spots.map((s, i) => <Hotspot key={s.label} spot={s} delay={i * 0.6} />)}
               </div>
@@ -413,10 +392,10 @@ export function LandingPage() {
             <img src="/landing/portal.webp" alt="Portal de pedidos en el celular del cliente" className="block h-auto w-full rounded-[22px]" />
           </div>
 
-          <div className="lp-toast absolute top-[34%] -left-4 hidden w-[260px] rounded-[14px] border border-[#2B2F37] bg-[#1B1E24]/95 p-3.5 shadow-[0_20px_40px_rgba(0,0,0,0.5)] md:block lg:-left-8">
+          <div className="lp-float absolute top-[34%] -left-4 hidden w-[240px] rounded-[14px] border border-[#2B2F37] bg-[#1B1E24]/95 p-3.5 shadow-[0_20px_40px_rgba(0,0,0,0.5)] md:block lg:-left-8" style={{ animationDuration: '8s' }}>
             <p className="text-xs font-bold text-success">● Venta registrada</p>
-            <p className="mt-1.5 font-bold">Nota n.º 184 · $1,00</p>
-            <p className="mt-0.5 font-mono text-xs text-muted-foreground">Vuelto Bs 70 · redondeo +Bs 2,09</p>
+            <p className="mt-1.5 font-bold">Nota de entrega con QR</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">Vuelto registrado en el turno</p>
           </div>        </div>
       </section>
 
