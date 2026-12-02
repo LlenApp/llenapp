@@ -125,7 +125,7 @@ export function DriverBoard({ orders, drivers, zoneName, slotName, busy, onAssig
             )}
           </Column>
         ))}
-        <div className="grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] items-start gap-3">
           {columns.slice(1).map((c) => {
             const ready = c.list.filter((o) => o.status === 'confirmed').map((o) => o.id)
             return (
@@ -186,7 +186,7 @@ function Column({ id, name, count, delivered, total, droppable, dragging, action
         isOver && droppable && 'border-solid border-primary bg-accent',
         !droppable && 'bg-secondary',
       )}>
-      <header className="mb-2 flex items-start justify-between gap-2 px-1 pt-1">
+      <header className="mb-2 flex flex-wrap items-start justify-between gap-2 px-1 pt-1">
         <div className="min-w-0">
           <h2 className="flex items-center gap-1.5 truncate text-base font-bold">
             {droppable && <Truck className="size-4 shrink-0 text-muted-foreground" aria-hidden />}
