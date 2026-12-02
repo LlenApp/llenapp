@@ -585,7 +585,7 @@ function SaleScreen({
         </section>
 
         {/* Cart / payment */}
-        <aside className="flex max-h-[55svh] shrink-0 flex-col border-t bg-background lg:max-h-none lg:w-[26rem] lg:border-t-0 lg:border-l">
+        <aside className="flex max-h-[55svh] shrink-0 flex-col border-t bg-background lg:max-h-none lg:w-[28rem] lg:border-t-0 lg:border-l">
           {step === 'pay' && rateValue > 0 ? (
             <PaymentPanel
               totalUsd={totalUsd}

@@ -178,8 +178,8 @@ export function PaymentPanel({
         </Button>
       </div>
 
-      <div className="flex-1 space-y-4 overflow-y-auto p-4">
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+      <div className="flex-1 space-y-3 overflow-y-auto p-4">
+        <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-5">
           {METHODS.map((m) => {
             const Icon = METHOD_ICONS[m.method]
             const used = rows.some((r) => r.method === m.method)
@@ -189,15 +189,13 @@ export function PaymentPanel({
                 type="button"
                 onClick={() => addMethod(m.method)}
                 className={cn(
-                  'flex h-14 items-center gap-2.5 rounded-xl border bg-card px-3 text-left text-sm font-semibold transition-colors hover:border-primary/50 active:scale-[0.98]',
+                  'relative flex h-14 flex-col items-center justify-center gap-1 rounded-xl border bg-card px-1 text-[12px] font-semibold transition-colors hover:border-primary/50 active:scale-[0.98]',
                   used && 'border-primary bg-primary/10',
                 )}
               >
-                <span className={cn('flex size-8 shrink-0 items-center justify-center rounded-lg', used ? 'bg-primary text-primary-foreground' : 'bg-secondary text-primary')}>
-                  <Icon className="size-4" strokeWidth={1.9} aria-hidden />
-                </span>
-                <span className="min-w-0 flex-1 leading-tight">{m.label}</span>
-                <kbd className="font-mono text-[10px] text-muted-foreground">{m.key}</kbd>
+                <Icon className={cn('size-[18px]', used ? 'text-primary' : 'text-muted-foreground')} strokeWidth={1.9} aria-hidden />
+                <span className="leading-none whitespace-nowrap">{m.label}</span>
+                <kbd className="absolute top-0.5 right-1 font-mono text-[9px] text-muted-foreground">{m.key}</kbd>
               </button>
             )
           })}
@@ -261,14 +259,14 @@ export function PaymentPanel({
         )}
 
         {rows.some((r) => r.id === activeRow) && (
-          <div className="grid grid-cols-3 gap-2" aria-label="Teclado numérico">
+          <div className="grid grid-cols-3 gap-1.5" aria-label="Teclado numérico">
             {KEYPAD.map((k) => (
               <button
                 key={k}
                 type="button"
                 onClick={() => press(k)}
                 aria-label={k === '⌫' ? 'Borrar' : k === ',' ? 'Coma decimal' : k}
-                className="flex h-12 items-center justify-center rounded-xl border bg-card font-mono text-lg font-semibold transition-colors hover:bg-secondary active:scale-[0.97]"
+                className="flex h-10 items-center justify-center rounded-xl border bg-card font-mono text-lg font-semibold transition-colors hover:bg-secondary active:scale-[0.97]"
               >
                 {k === '⌫' ? <Delete className="size-5" aria-hidden /> : k}
               </button>
