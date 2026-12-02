@@ -31,6 +31,10 @@ export function isNetworkError(error: unknown) {
   // Chrome: "Failed to fetch"; Firefox: "NetworkError…"; Safari: "Load failed".
   return (
     /failed to fetch|networkerror|load failed|network request failed/i.test(e.message ?? '') ||
+    // Our own time limits (AbortSignal.timeout): the answer never arrived.
+    /^(AbortError|TimeoutError)\b/.test(e.message ?? '') ||
+    e.name === 'AbortError' ||
+    e.name === 'TimeoutError' ||
     e.name === 'TypeError' ||
     e.name === 'AuthRetryableFetchError' ||
     e.status === 0

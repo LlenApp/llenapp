@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { ArrowLeftRight, CloudOff, FlaskConical, LayoutDashboard, Lock, LogOut, Minus, Plus, RefreshCw, ShoppingCart, Trash2, Truck, Vault } from 'lucide-react'
+import { AlertTriangle, ArrowLeftRight, CloudOff, FlaskConical, LayoutDashboard, Lock, LogOut, Minus, Plus, RefreshCw, ShoppingCart, Trash2, Truck, Vault } from 'lucide-react'
 import { Link } from 'react-router'
 import { useAuth } from '@/auth/context'
 import { Button } from '@/components/ui/button'
@@ -17,7 +17,10 @@ import { cn } from '@/lib/utils'
 import { PinLock, type PosSession } from './PinLock'
 import { PaymentPanel, type PaymentResult } from './PaymentPanel'
 import { NoteScreen } from './NoteScreen'
-import { enqueueOfflineSale, readOfflineQueue, readPosSnapshot, removeQueuedSale, savePosSnapshot, type QueuedSale } from './offlinePos'
+import { isFailed, readPosSnapshot, savePosSnapshot } from './offlinePos'
+import { OfflineQueueDialog } from './OfflineQueueDialog'
+import { forgetPins } from './pinCache'
+import { useOfflineQueue, type OfflineQueue } from './useOfflineQueue'
 import { CashMovementDialog, CloseShiftDialog, OpenShiftScreen, useRegister, useShift, type Shift } from './ShiftControls'
 
 type CartLine = { product: Product; qty: number }
@@ -32,10 +35,28 @@ export function PosPage() {
   // PIN session lives only in memory: closing the tab locks the POS.
   const [session, setSession] = useState<PosSession | null>(null)
 
-  const lock = useCallback(async () => {
-    if (session) await supabase.rpc('pos_lock', { p_pos_token: session.token })
-    setSession(null)
-  }, [session])
+  // Sales made without internet: delivered from here, even behind the PIN screen.
+  const offline = useOfflineQueue(tenantId)
+
+  // Locking only hides the session. It stays valid on the server until it
+  // expires, so the same seller can unlock again without internet and the
+  // sales made before the lock are still accepted.
+  const lock = useCallback(() => setSession(null), [])
+
+  const closeStation = useCallback(async () => {
+    if (
+      offline.queue.length > 0 &&
+      !window.confirm(
+        `Hay ${offline.queue.length} ${offline.queue.length === 1 ? 'venta' : 'ventas'} sin enviar en este equipo. ` +
+          'Se enviarán cuando vuelvas a entrar con esta misma cuenta. ¿Salir de todos modos?',
+      )
+    ) {
+      return
+    }
+    const tokens = forgetPins(tenantId)
+    await Promise.allSettled(tokens.map((t) => supabase.rpc('pos_lock', { p_pos_token: t })))
+    await signOut()
+  }, [offline.queue.length, tenantId, signOut])
 
   // Auto-lock a shared device after inactivity.
   useEffect(() => {
@@ -61,7 +82,7 @@ export function PosPage() {
 
   if (isStation && !session) {
     return (
-      <PinLock tenantId={tenantId} companyName={membership!.tenant_name} onUnlock={setSession} onSignOut={signOut} />
+      <PinLock tenantId={tenantId} companyName={membership!.tenant_name} onUnlock={setSession} onSignOut={closeStation} />
     )
   }
 
@@ -97,7 +118,7 @@ export function PosPage() {
                     </Button>
                   </>
                 )}
-                <Button variant="ghost" size="sm" onClick={signOut}>
+                <Button variant="ghost" size="sm" onClick={closeStation}>
                   <LogOut aria-hidden /> Salir
                 </Button>
               </div>
@@ -129,7 +150,7 @@ export function PosPage() {
           posToken={posToken}
           sellerName={sellerName}
           onLock={isStation ? lock : undefined}
-          onSignOut={signOut}
+          onSignOut={closeStation}
         />
       )
     }
@@ -145,8 +166,9 @@ export function PosPage() {
       registerName={cashOn && registers.length > 1 ? register?.name ?? null : null}
       shift={cashOn ? shift.data ?? null : null}
       onLock={isStation ? lock : undefined}
-      onSignOut={signOut}
+      onSignOut={closeStation}
       onSessionExpired={() => setSession(null)}
+      offline={offline}
     />
   )
 }
@@ -162,6 +184,7 @@ function SaleScreen({
   onLock,
   onSignOut,
   onSessionExpired,
+  offline,
 }: {
   tenantId: string
   companyName: string
@@ -173,8 +196,10 @@ function SaleScreen({
   onLock?: () => void
   onSignOut: () => void
   onSessionExpired: () => void
+  offline: OfflineQueue
 }) {
   const queryClient = useQueryClient()
+  const [queueOpen, setQueueOpen] = useState(false)
   const { membership, hasModule } = useAuth()
   // People who deliver (and are not using the shared plant laptop) get a link to their route.
   const canDeliver = !posToken && hasModule('delivery') && membership?.role !== 'station' &&
@@ -191,74 +216,6 @@ function SaleScreen({
   useEffect(() => {
     if (rate.data !== undefined) savePosSnapshot(tenantId, { rate: rate.data })
   }, [tenantId, rate.data])
-
-  const [queued, setQueued] = useState<QueuedSale[]>(() => readOfflineQueue(tenantId))
-  const [syncing, setSyncing] = useState(false)
-
-  const syncOfflineQueue = useCallback(async () => {
-    const pending = readOfflineQueue(tenantId)
-    if (pending.length === 0) return
-    setSyncing(true)
-    for (const item of pending) {
-      const { error: err } = await supabase.rpc('create_sale', {
-        p_tenant_id: item.tenantId,
-        p_sale_id: item.saleId,
-        p_items: item.items.map((l) => ({ product_id: l.product_id, qty: l.qty })),
-        p_payments: item.payments,
-        p_change_usd: item.changeUsd,
-        p_change_ves: item.changeVes,
-        p_pos_token: item.posToken ?? undefined,
-        p_customer_name: item.customerName,
-        p_customer_phone: item.customerPhone,
-        p_register_id: item.registerId ?? undefined,
-      })
-      if (!err) {
-        setQueued(removeQueuedSale(tenantId, item.saleId))
-      } else if (isNetworkError(err)) {
-        break
-      } else {
-        // Business error (e.g. expired PIN): keep it until user unlocks and retries.
-        break
-      }
-    }
-    setSyncing(false)
-    queryClient.invalidateQueries({ queryKey: ['products', tenantId] })
-  }, [tenantId, queryClient])
-
-  useEffect(() => {
-    const onOnline = () => {
-      void syncOfflineQueue()
-    }
-    window.addEventListener('online', onOnline)
-    window.addEventListener('focus', onOnline)
-    let timer: ReturnType<typeof setTimeout> | undefined
-    let interval: ReturnType<typeof setInterval> | undefined
-    if (queued.length > 0) {
-      if (navigator.onLine) {
-        timer = setTimeout(() => {
-          void syncOfflineQueue()
-        }, 0)
-      }
-      interval = setInterval(() => {
-        if (navigator.onLine) void syncOfflineQueue()
-      }, 20_000)
-    }
-    return () => {
-      window.removeEventListener('online', onOnline)
-      window.removeEventListener('focus', onOnline)
-      if (timer) clearTimeout(timer)
-      if (interval) clearInterval(interval)
-    }
-  }, [queued.length, syncOfflineQueue])
-
-  useEffect(() => {
-    if (queued.length === 0) return
-    const onBeforeUnload = (e: BeforeUnloadEvent) => {
-      e.preventDefault()
-    }
-    window.addEventListener('beforeunload', onBeforeUnload)
-    return () => window.removeEventListener('beforeunload', onBeforeUnload)
-  }, [queued.length])
 
   const [cart, setCart] = useState<CartLine[]>([])
   const [step, setStep] = useState<'cart' | 'pay' | 'done'>('cart')
@@ -324,18 +281,22 @@ function SaleScreen({
   async function charge(payment: PaymentResult) {
     setBusy(true)
     setError(null)
-    const { data, error: rpcError } = await supabase.rpc('create_sale', {
-      p_tenant_id: tenantId,
-      p_sale_id: saleId.current,
-      p_items: cart.map((l) => ({ product_id: l.product.id, qty: l.qty })),
-      p_payments: payment.payments,
-      p_change_usd: payment.changeUsd,
-      p_change_ves: payment.changeVes,
-      p_pos_token: posToken ?? undefined,
-      p_customer_name: payment.customerName,
-      p_customer_phone: payment.customerPhone,
-      p_register_id: registerId ?? undefined,
-    })
+    // A slow line must not freeze the counter: after 15 s the sale is kept on
+    // this device. If the server did get it, sending it again changes nothing.
+    const { data, error: rpcError } = await supabase
+      .rpc('create_sale', {
+        p_tenant_id: tenantId,
+        p_sale_id: saleId.current,
+        p_items: cart.map((l) => ({ product_id: l.product.id, qty: l.qty })),
+        p_payments: payment.payments,
+        p_change_usd: payment.changeUsd,
+        p_change_ves: payment.changeVes,
+        p_pos_token: posToken ?? undefined,
+        p_customer_name: payment.customerName,
+        p_customer_phone: payment.customerPhone,
+        p_register_id: registerId ?? undefined,
+      })
+      .abortSignal(AbortSignal.timeout(15_000))
 
     if (rpcError) {
       setBusy(false)
@@ -349,13 +310,14 @@ function SaleScreen({
           unit_price_usd: l.product.price_usd,
           line_total_usd: round2(l.product.price_usd * l.qty),
         }))
-        const nextQueue = enqueueOfflineSale({
+        const stored = offline.add({
           saleId: saleId.current,
           tenantId,
           createdAt: nowIso,
           sellerName,
           posToken,
           registerId,
+          shiftId: shift?.id ?? null,
           rateVes: effectiveRate.rate_ves,
           rateDate: effectiveRate.rate_date,
           totalUsd,
@@ -367,7 +329,13 @@ function SaleScreen({
           customerName: payment.customerName,
           customerPhone: payment.customerPhone,
         })
-        setQueued(nextQueue)
+        if (!stored) {
+          setError(
+            'Sin internet y este equipo no pudo guardar la venta. No la entregues todavía: ' +
+              'revisa la conexión o anótala a mano y avísale al dueño.',
+          )
+          return
+        }
         const paidUsd = round2(
           payment.payments.reduce(
             (sum, p) => sum + (p.method === 'cash_usd' || p.method === 'usdt' ? p.amount : p.amount / effectiveRate.rate_ves),
@@ -433,10 +401,24 @@ function SaleScreen({
           )}
         </div>
         <div className="flex items-center gap-2">
-          {queued.length > 0 && (
-            <Button variant="outline" size="sm" onClick={syncOfflineQueue} disabled={syncing} title="Ventas guardadas sin internet">
-              {syncing ? <RefreshCw className="animate-spin" aria-hidden /> : <CloudOff className="text-warning" aria-hidden />}
-              <span className="tabular-nums">{queued.length} en cola</span>
+          {offline.queue.length > 0 && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setQueueOpen(true)}
+              title="Ventas guardadas en este equipo sin internet"
+              className={cn(offline.failed > 0 && 'border-destructive/50 text-destructive')}
+            >
+              {offline.syncing ? (
+                <RefreshCw className="animate-spin" aria-hidden />
+              ) : offline.failed > 0 ? (
+                <AlertTriangle aria-hidden />
+              ) : (
+                <CloudOff className="text-warning" aria-hidden />
+              )}
+              <span className="tabular-nums">
+                {offline.failed > 0 ? `${offline.failed} con error` : `${offline.pending} sin enviar`}
+              </span>
             </Button>
           )}
           <InstallAppButton variant="ghost" size="sm" label="Instalar" className="hidden md:inline-flex" />
@@ -484,11 +466,20 @@ function SaleScreen({
     </header>
   )
 
+  const queueDialog = queueOpen && (
+    <OfflineQueueDialog
+      offline={offline}
+      canDiscard={!posToken && (membership?.role === 'owner' || membership?.role === 'admin')}
+      onClose={() => setQueueOpen(false)}
+    />
+  )
+
   const cashDialogs = shift && (
     <>
       {cashDialog === 'close' && (
         <CloseShiftDialog
           shift={shift}
+          pendingSales={offline.queue.filter((s) => !isFailed(s) && (!s.shiftId || s.shiftId === shift.id)).length}
           posToken={posToken}
           onClose={() => setCashDialog(null)}
           onClosed={() => {
@@ -507,7 +498,7 @@ function SaleScreen({
   if (step === 'done' && done) {
     return (
       <div className="flex min-h-svh flex-col">
-        {cashDialogs}
+        {cashDialogs}{queueDialog}
         {header}
         {done.offline && (
           <div className="mx-auto mt-3 max-w-[22rem] px-4">
@@ -523,7 +514,7 @@ function SaleScreen({
 
   return (
     <div className="flex h-svh flex-col">
-      {cashDialogs}
+      {cashDialogs}{queueDialog}
       {header}
 
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">

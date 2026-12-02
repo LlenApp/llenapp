@@ -1,13 +1,24 @@
 import type { CurrentRate, Product } from '@/lib/queries'
 import type { Method } from './payment'
 
+/**
+ * A sale made without internet, kept on this device until the server has it.
+ * It is only removed after the server confirms it (or an owner discards it).
+ */
 export type QueuedSale = {
   saleId: string
   tenantId: string
+  /** When it was sold (device time). */
   createdAt: string
   sellerName: string
   posToken: string | null
   registerId: string | null
+  /** Shift that was open on this device (sales made before this field existed have none). */
+  shiftId?: string | null
+  /** 'failed': the server rejected it; it waits for a person instead of blocking the others. */
+  status?: 'pending' | 'failed'
+  error?: string
+  attempts?: number
   rateVes: number
   rateDate: string
   totalUsd: number
@@ -104,24 +115,40 @@ export function readOfflineQueue(tenantId: string): QueuedSale[] {
   }
 }
 
-export function enqueueOfflineSale(sale: QueuedSale): QueuedSale[] {
-  const current = readOfflineQueue(sale.tenantId)
-  const next = current.some((x) => x.saleId === sale.saleId) ? current : [...current, sale]
+/** Writes the queue and reads it back: true only if it is really stored. */
+function writeQueue(tenantId: string, list: QueuedSale[]): boolean {
+  const key = `${QUEUE_PREFIX}${tenantId}`
   try {
-    localStorage.setItem(`${QUEUE_PREFIX}${sale.tenantId}`, JSON.stringify(next))
+    if (list.length === 0) {
+      localStorage.removeItem(key)
+      return localStorage.getItem(key) === null
+    }
+    const raw = JSON.stringify(list)
+    localStorage.setItem(key, raw)
+    return localStorage.getItem(key) === raw
   } catch {
-    // Ignore
+    return false
   }
-  return next
+}
+
+/** Adds a sale. Returns the new queue, or null when this device could not store it. */
+export function enqueueOfflineSale(sale: QueuedSale): QueuedSale[] | null {
+  const current = readOfflineQueue(sale.tenantId)
+  if (current.some((x) => x.saleId === sale.saleId)) return current
+  const next = [...current, { ...sale, status: 'pending' as const }]
+  return writeQueue(sale.tenantId, next) ? next : null
 }
 
 export function removeQueuedSale(tenantId: string, saleId: string): QueuedSale[] {
   const next = readOfflineQueue(tenantId).filter((x) => x.saleId !== saleId)
-  try {
-    if (next.length === 0) localStorage.removeItem(`${QUEUE_PREFIX}${tenantId}`)
-    else localStorage.setItem(`${QUEUE_PREFIX}${tenantId}`, JSON.stringify(next))
-  } catch {
-    // Ignore
-  }
+  writeQueue(tenantId, next)
   return next
 }
+
+export function updateQueuedSale(tenantId: string, saleId: string, patch: Partial<QueuedSale>): QueuedSale[] {
+  const next = readOfflineQueue(tenantId).map((x) => (x.saleId === saleId ? { ...x, ...patch } : x))
+  writeQueue(tenantId, next)
+  return next
+}
+
+export const isFailed = (s: QueuedSale) => s.status === 'failed'

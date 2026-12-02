@@ -1,17 +1,36 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { supabase } from '@/lib/supabase'
-import { toSpanishError } from '@/lib/errors'
-import { AuthContext, userContextSchema, type AuthState } from './context'
+import { readStoredSession, supabase } from '@/lib/supabase'
+import { isNetworkError, toSpanishError } from '@/lib/errors'
+import { AuthContext, userContextSchema, type AuthState, type UserContext } from './context'
 
 const ACTIVE_TENANT_KEY = 'active-tenant-id'
+const CONTEXT_KEY = (userId: string) => `llenapp-context:${userId}`
 
 function readActiveTenant(): string | null {
   try {
     return localStorage.getItem(ACTIVE_TENANT_KEY)
   } catch {
     return null
+  }
+}
+
+/** Last context this user got from the server, to open the app without internet. */
+function readCachedContext(userId: string): UserContext | null {
+  try {
+    const parsed = userContextSchema.safeParse(JSON.parse(localStorage.getItem(CONTEXT_KEY(userId)) ?? 'null'))
+    return parsed.success && parsed.data.user_id === userId ? parsed.data : null
+  } catch {
+    return null
+  }
+}
+
+function saveCachedContext(context: UserContext) {
+  try {
+    localStorage.setItem(CONTEXT_KEY(context.user_id), JSON.stringify(context))
+  } catch {
+    // Storage unavailable: offline start just is not available.
   }
 }
 
@@ -22,11 +41,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [activeTenantId, setActiveTenantId] = useState<string | null>(readActiveTenant)
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session)
+    supabase.auth.getSession().then(({ data, error }) => {
+      // No internet to renew an expired token: keep the saved session so the
+      // app opens; it is renewed as soon as the connection returns.
+      const offlineSession = !data.session && error && isNetworkError(error) ? readStoredSession() : null
+      setSession(data.session ?? offlineSession)
       setSessionLoaded(true)
     })
-    const { data } = supabase.auth.onAuthStateChange((_event, newSession) => {
+    const { data } = supabase.auth.onAuthStateChange((event, newSession) => {
+      // The first value comes from getSession() above (with the offline rule).
+      if (event === 'INITIAL_SESSION') return
       setSession(newSession)
       setSessionLoaded(true)
     })
@@ -42,11 +66,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     queryFn: async () => {
       const { data, error } = await supabase.rpc('get_my_context')
       if (error) throw error
-      return userContextSchema.parse(data)
+      const context = userContextSchema.parse(data)
+      saveCachedContext(context)
+      return context
     },
   })
 
-  const user = contextQuery.data ?? null
+  const offlineContext = useMemo(
+    () => (userId && contextQuery.isError && isNetworkError(contextQuery.error) ? readCachedContext(userId) : null),
+    [userId, contextQuery.isError, contextQuery.error],
+  )
+  const user = contextQuery.data ?? offlineContext
 
   const membership = useMemo(() => {
     if (!user || user.memberships.length === 0) return null
@@ -68,9 +98,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   )
 
   const signOut = useCallback(async () => {
+    const id = session?.user.id
     await supabase.auth.signOut()
+    if (id) {
+      try {
+        localStorage.removeItem(CONTEXT_KEY(id))
+      } catch {
+        // ignore
+      }
+    }
     queryClient.clear()
-  }, [queryClient])
+  }, [queryClient, session])
 
   const value = useMemo<AuthState>(() => {
     let status: AuthState['status'] = 'loading'
@@ -85,9 +123,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setActiveTenant,
       hasModule,
       signOut,
-      error: contextQuery.error ? toSpanishError(contextQuery.error) : null,
+      // With a saved context the app works offline: that is not an error.
+      error: contextQuery.error && !offlineContext ? toSpanishError(contextQuery.error) : null,
     }
-  }, [sessionLoaded, session, user, membership, contextQuery.isError, contextQuery.error, setActiveTenant, hasModule, signOut])
+  }, [sessionLoaded, session, user, membership, contextQuery.isError, contextQuery.error, offlineContext, setActiveTenant, hasModule, signOut])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

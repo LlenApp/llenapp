@@ -21,7 +21,7 @@ export function OfflineBanner() {
   return (
     <div role="status" className="sticky top-0 z-50 flex items-center justify-center gap-2 border-b border-warning/30 bg-warning-muted px-4 py-1.5 text-center text-xs text-warning print:hidden">
       <WifiOff className="size-3.5 shrink-0" aria-hidden />
-      Sin conexión a internet. Lo que hagas ahora no se guardará hasta que vuelva.
+      Sin internet. Las ventas del punto de venta se guardan en este equipo y se envían solas al volver; lo demás espera la conexión.
     </div>
   )
 }
