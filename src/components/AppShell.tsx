@@ -184,7 +184,7 @@ export function AppShell({ nav, title }: { nav: NavItem[]; title?: string }) {
                         'group flex h-9.5 items-center rounded-xl text-[13px] font-semibold transition-colors',
                         collapsed ? 'justify-center px-0' : 'gap-2.5 px-2.5',
                         isActive
-                          ? 'border-r-2 border-primary bg-gradient-to-r from-primary/20 via-primary/10 to-transparent text-foreground'
+                          ? 'bg-secondary text-foreground'
                           : 'text-muted-foreground hover:bg-secondary/70 hover:text-foreground',
                       )
                     }
@@ -208,7 +208,7 @@ export function AppShell({ nav, title }: { nav: NavItem[]; title?: string }) {
 
         <div className={cn('space-y-2 border-t border-border/70', collapsed ? 'p-2' : 'p-3')}>
           {!collapsed && isBasicPlan && membership?.role === 'owner' && (
-            <div className="rounded-2xl border border-primary/35 bg-gradient-to-b from-primary/15 to-primary/5 p-3">
+            <div className="rounded-xl border bg-background p-3">
               <p className="flex items-center gap-1.5 text-xs font-extrabold text-foreground">
                 <Sparkles className="size-3.5 text-primary" aria-hidden /> Pasar a Plan Pro
               </p>
