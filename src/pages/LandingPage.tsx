@@ -69,11 +69,11 @@ const MODULES: Module[] = [
     title: 'Vende un botellón en dos toques.',
     desc: 'Atajos F1–F9, precios en $ y Bs con la tasa del día y existencias a la vista. El carrito siempre a la derecha.',
     points: ['Cinco formas de pago en una misma venta', 'Nota de entrega con QR', 'Sigue vendiendo aunque se caiga el internet'],
-    img: '/landing/pos.jpg',
+    img: '/landing/pos.webp',
     alt: 'Punto de venta con tres recargas de 19 L, una de 12 L y dos tapas en el carrito',
     spots: [
-      { x: '10%', y: '15%', label: '3 recargas de 19 L' },
-      { x: '87%', y: '94%', label: 'Cobrar $4,10', side: 'left' },
+      { x: '12%', y: '17%', label: '3 recargas de 19 L' },
+      { x: '86%', y: '95%', label: 'Cobrar $4,10', side: 'left' },
     ],
   },
   {
@@ -83,11 +83,11 @@ const MODULES: Module[] = [
     title: 'El vuelto en Bs, redondeado y registrado.',
     desc: 'Si corresponden Bs 178,45, entregas Bs 180 con un toque. La diferencia queda anotada en el turno para que la caja cuadre.',
     points: ['Pago móvil, punto, efectivo $ y Bs, USDT', 'Vuelto mixto en dólares y bolívares', 'Nada se pierde en el cierre'],
-    img: '/landing/cobro.jpg',
-    alt: 'Cobro con el vuelto redondeado a Bs 180',
+    img: '/landing/cobro.webp',
+    alt: 'Cobro con teclado en pantalla y el vuelto redondeado a Bs 180',
     spots: [
-      { x: '87%', y: '53%', label: 'Redondear a Bs 180', side: 'left' },
-      { x: '85%', y: '95%', label: 'Confirmar venta', side: 'left' },
+      { x: '84%', y: '42%', label: 'Teclado en pantalla', side: 'left' },
+      { x: '84%', y: '72%', label: 'Redondear a Bs 180', side: 'left' },
     ],
   },
   {
@@ -97,11 +97,11 @@ const MODULES: Module[] = [
     title: 'Cierra la caja sabiendo cuántos botellones salieron.',
     desc: 'Apertura, gastos, retiros y cierre ciego por forma de pago, con las unidades vendidas en la misma pantalla.',
     points: ['Diferencias por forma de pago', 'Unidades vendidas por producto', 'Historial de turnos para Excel'],
-    img: '/landing/caja.jpg',
+    img: '/landing/caja.webp',
     alt: 'Caja principal con turno abierto y las unidades vendidas',
     spots: [
-      { x: '29%', y: '30%', label: 'Vendido en este turno' },
-      { x: '92%', y: '60%', label: 'Turnos que cuadraron', side: 'left' },
+      { x: '25%', y: '33%', label: 'Vendido en este turno' },
+      { x: '93%', y: '64%', label: 'Turnos que cuadraron', side: 'left' },
     ],
   },
   {
@@ -111,11 +111,11 @@ const MODULES: Module[] = [
     title: 'Asigna pedidos a tus choferes con un toque.',
     desc: 'Arrastra un pedido hasta el chofer o toca su nombre. Despacha todos los pedidos de una ruta a la vez.',
     points: ['Vista por estado o por chofer', 'Aviso al cliente por WhatsApp', 'Manifiesto imprimible por turno'],
-    img: '/landing/despacho.jpg',
+    img: '/landing/despacho.webp',
     alt: 'Despacho con los pedidos asignados al chofer Luis Pérez',
     spots: [
-      { x: '70%', y: '29%', label: 'Luis · 3 por entregar', side: 'left' },
-      { x: '68%', y: '49%', label: 'Pasar a otro chofer' },
+      { x: '63%', y: '31%', label: 'Luis · 3 por entregar', side: 'left' },
+      { x: '68%', y: '48%', label: 'Pasar a otro chofer' },
     ],
   },
   {
@@ -125,7 +125,7 @@ const MODULES: Module[] = [
     title: 'Tus clientes piden desde su celular.',
     desc: 'Cada planta tiene su enlace propio. El cliente elige, deja su dirección y paga al recibir o por pago móvil.',
     points: ['Sin registro ni contraseñas', 'Pago móvil reportado con su referencia', 'Seguimiento del pedido por enlace'],
-    img: '/landing/portal.jpg',
+    img: '/landing/portal.webp',
     alt: 'Portal de pedidos de Agua Cristalina en un celular',
     phone: true,
     spots: [
@@ -273,7 +273,7 @@ function ModuleShowcase() {
         ))}
       </div>
 
-      <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+      <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
         <div key={`t-${m.key}`} className="lp-rise">
           <p className="font-mono text-xs tracking-[0.1em] text-[#6DA4FF]">{m.kicker}</p>
           <h3 className="mt-2.5 font-display text-3xl leading-[1.05] font-extrabold tracking-[-0.03em] md:text-[34px]">{m.title}</h3>
@@ -402,7 +402,7 @@ export function LandingPage() {
         <div className="lp-rise relative mx-auto mt-16 max-w-6xl" style={{ animationDelay: '.15s' }}>
           <BrowserFrame url="llenapp.com/panel · Agua Cristalina (demo)">
             <img
-              src="/landing/panel.png"
+              src="/landing/panel.webp"
               alt="Panel de LlenApp: vendido hoy, pedidos, tasa BCV, ventas de 7 días y tanques de agua"
               className="block h-auto w-full"
               fetchPriority="high"
@@ -410,7 +410,7 @@ export function LandingPage() {
           </BrowserFrame>
 
           <div className="lp-float absolute -right-3 -bottom-12 hidden w-[200px] rounded-[30px] border border-[#2B2F37] bg-[#1B1E24] p-2 shadow-[0_30px_60px_rgba(0,0,0,0.55)] md:block lg:-right-8">
-            <img src="/landing/portal.jpg" alt="Portal de pedidos en el celular del cliente" className="block h-auto w-full rounded-[22px]" />
+            <img src="/landing/portal.webp" alt="Portal de pedidos en el celular del cliente" className="block h-auto w-full rounded-[22px]" />
           </div>
 
           <div className="lp-toast absolute top-[34%] -left-4 hidden w-[260px] rounded-[14px] border border-[#2B2F37] bg-[#1B1E24]/95 p-3.5 shadow-[0_20px_40px_rgba(0,0,0,0.5)] md:block lg:-left-8">

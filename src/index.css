@@ -180,6 +180,11 @@
   table {
     font-variant-numeric: tabular-nums;
   }
+  /* Edge/IE draw their own "show password" eye next to ours: hide theirs. */
+  input::-ms-reveal,
+  input::-ms-clear {
+    display: none;
+  }
   select option {
     background-color: var(--color-card);
     color: var(--color-foreground);
