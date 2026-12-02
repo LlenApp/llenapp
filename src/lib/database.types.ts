@@ -569,14 +569,14 @@ isOneToOne: false
                   ]
                 },"sales": {
                   Row: {
-                    "change_usd": number,"change_ves": number,"channel": string,"created_at": string,"customer_name": string | null,"customer_phone": string | null,"id": string,"number": number,"paid_usd": number,"rate_date": string,"rate_ves": number,"recorded_by": string,"seller_id": string,"shift_id": string | null,"status": string,"stock_warning": boolean,"tenant_id": string,"total_usd": number,"total_ves": number,"void_reason": string | null,"voided_at": string | null,"voided_by": string | null
+                    "change_rounding_ves": number,"change_usd": number,"change_ves": number,"channel": string,"created_at": string,"customer_name": string | null,"customer_phone": string | null,"id": string,"number": number,"paid_usd": number,"rate_date": string,"rate_ves": number,"recorded_by": string,"seller_id": string,"shift_id": string | null,"status": string,"stock_warning": boolean,"tenant_id": string,"total_usd": number,"total_ves": number,"void_reason": string | null,"voided_at": string | null,"voided_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "change_usd"?: number,"change_ves"?: number,"channel"?: string,"created_at"?: string,"customer_name"?: string | null,"customer_phone"?: string | null,"id": string,"number": number,"paid_usd": number,"rate_date": string,"rate_ves": number,"recorded_by": string,"seller_id": string,"shift_id"?: string | null,"status"?: string,"stock_warning"?: boolean,"tenant_id": string,"total_usd": number,"total_ves": number,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
+                    "change_rounding_ves"?: number,"change_usd"?: number,"change_ves"?: number,"channel"?: string,"created_at"?: string,"customer_name"?: string | null,"customer_phone"?: string | null,"id": string,"number": number,"paid_usd": number,"rate_date": string,"rate_ves": number,"recorded_by": string,"seller_id": string,"shift_id"?: string | null,"status"?: string,"stock_warning"?: boolean,"tenant_id": string,"total_usd": number,"total_ves": number,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
                   }
                   Update: {
-                    "change_usd"?: number,"change_ves"?: number,"channel"?: string,"created_at"?: string,"customer_name"?: string | null,"customer_phone"?: string | null,"id"?: string,"number"?: number,"paid_usd"?: number,"rate_date"?: string,"rate_ves"?: number,"recorded_by"?: string,"seller_id"?: string,"shift_id"?: string | null,"status"?: string,"stock_warning"?: boolean,"tenant_id"?: string,"total_usd"?: number,"total_ves"?: number,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
+                    "change_rounding_ves"?: number,"change_usd"?: number,"change_ves"?: number,"channel"?: string,"created_at"?: string,"customer_name"?: string | null,"customer_phone"?: string | null,"id"?: string,"number"?: number,"paid_usd"?: number,"rate_date"?: string,"rate_ves"?: number,"recorded_by"?: string,"seller_id"?: string,"shift_id"?: string | null,"status"?: string,"stock_warning"?: boolean,"tenant_id"?: string,"total_usd"?: number,"total_ves"?: number,"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
                   }
                   Relationships: [
                     {

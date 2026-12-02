@@ -3,16 +3,17 @@
 --
 -- Cashiers cannot hand out Bs 98,78 exactly: they give Bs 100 (or Bs 95
 -- when the customer agrees). The sale now accepts change that differs
--- from what was owed by up to 0,50 USD and keeps that difference in
--- sales.change_rounding_usd (positive = the plant gave more). The shift's
--- expected cash already uses the change actually handed out.
+-- from what was owed by up to 0,50 USD and keeps that difference, in Bs,
+-- in sales.change_rounding_ves (positive = the plant gave more). The
+-- shift's expected cash already uses the change actually handed out.
 -- =====================================================================
 
 alter table public.sales
-  add column change_rounding_usd numeric(12, 4) not null default 0;
+  add column change_rounding_ves numeric(14, 2) not null default 0;
 
-comment on column public.sales.change_rounding_usd is
-  'Change handed out minus change owed, in USD (positive = the plant gave more). Max 0.50 either way.';
+comment on column public.sales.change_rounding_ves is
+  'Change handed out minus change owed, in Bs at the sale rate (positive = the plant gave more). At most 0.50 USD either way.';
+
 create or replace function private.record_sale(
   p_tenant_id uuid,
   p_sale_id uuid,
@@ -164,8 +165,16 @@ begin
      or (v_change_total > 0.01 and v_excess <= 0.005) then
     raise exception 'El vuelto no cuadra: deben ser % USD', round(v_excess, 2) using errcode = 'check_violation';
   end if;
-  v_rounding := case when abs(v_change_total - v_excess) > 0.01
-                     then round(v_change_total - v_excess, 4) else 0 end;
+  -- The difference in Bs, computed without dividing by the rate so that an
+  -- exact change records exactly zero.
+  select round(coalesce(p_change_usd, 0), 2) * p_rate_ves + round(coalesce(p_change_ves, 0), 2)
+         - greatest(coalesce(sum(case when e ->> 'currency' = 'USD'
+                                      then (e ->> 'amount')::numeric * p_rate_ves
+                                      else (e ->> 'amount')::numeric end), 0)
+                    - v_total_usd * p_rate_ves, 0)
+    into v_rounding
+  from jsonb_array_elements(v_pays) e;
+  v_rounding := case when abs(v_rounding) > 0.01 then round(v_rounding, 2) else 0 end;
   if v_change_total > 0 and not exists (
     select 1 from jsonb_array_elements(v_pays) e where e ->> 'method' in ('cash_ves', 'cash_usd')
   ) then
@@ -181,7 +190,7 @@ begin
 
   insert into public.sales (id, tenant_id, number, seller_id, recorded_by, customer_name, customer_phone,
     rate_ves, rate_date, total_usd, total_ves, paid_usd, change_usd, change_ves, shift_id,
-    created_at, offline_synced_at, change_rounding_usd)
+    created_at, offline_synced_at, change_rounding_ves)
   values (p_sale_id, p_tenant_id, v_number, p_seller, auth.uid(),
     nullif(left(btrim(p_customer_name), 80), ''), p_customer_phone,
     p_rate_ves, p_rate_date, v_total_usd, round(v_total_usd * p_rate_ves, 2),

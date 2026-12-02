@@ -4,7 +4,18 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { formatRate, formatUsd, formatVes, parseAmount, round2 } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import { currencyOf, METHODS, splitChange, suggestedAmount, summarize, type Method, type PaymentRow } from './payment'
+import {
+  changeRounding,
+  currencyOf,
+  MAX_CHANGE_ROUNDING_USD,
+  METHODS,
+  roundedVesOptions,
+  splitChange,
+  suggestedAmount,
+  summarize,
+  type Method,
+  type PaymentRow,
+} from './payment'
 
 export type PaymentResult = {
   payments: { method: Method; amount: number; reference?: string }[]
@@ -36,6 +47,7 @@ export function PaymentPanel({
   const nextId = useRef(1)
   const [rows, setRows] = useState<PaymentRow[]>([])
   const [changeUsdText, setChangeUsdText] = useState<string | null>(null)
+  const [changeVesText, setChangeVesText] = useState<string | null>(null)
   const [showCustomer, setShowCustomer] = useState(false)
   const [customerPhone, setCustomerPhone] = useState('')
   const [customerName, setCustomerName] = useState('')
@@ -47,7 +59,16 @@ export function PaymentPanel({
   const paidCashUsd = rows.some((r) => r.method === 'cash_usd')
   const changeUsdWanted =
     changeUsdText !== null ? parseAmount(changeUsdText) || 0 : paidCashUsd ? Math.floor(summary.excessUsd) : 0
-  const change = splitChange(summary.excessUsd, changeUsdWanted, rate)
+  const owedChange = splitChange(summary.excessUsd, changeUsdWanted, rate)
+  // The cashier may hand out a round Bs amount (Bs 100 instead of Bs 98,78).
+  const changeVesTyped = changeVesText !== null && summary.excessUsd > 0 ? parseAmount(changeVesText) : null
+  const change = {
+    usd: owedChange.usd,
+    ves: changeVesTyped !== null && Number.isFinite(changeVesTyped) && changeVesTyped >= 0 ? round2(changeVesTyped) : owedChange.ves,
+  }
+  const rounding = changeRounding(summary.excessUsd, change.usd, change.ves, rate)
+  const diffVes = round2(change.ves - owedChange.ves)
+  const vesOptions = roundedVesOptions(owedChange.ves, rate)
 
   const rawDigits = customerPhone.replace(/\D/g, '')
   const normalizedPhone = rawDigits.startsWith('0') ? `58${rawDigits.slice(1)}` : rawDigits.length === 10 && rawDigits.startsWith('4') ? `58${rawDigits}` : rawDigits
@@ -59,11 +80,15 @@ export function PaymentPanel({
   if (summary.remainingUsd > 0) problems.push(`Falta ${formatUsd(summary.remainingUsd)} (${formatVes(round2(summary.remainingUsd * rate))}).`)
   if (summary.missingReference) problems.push('Escribe la referencia del pago móvil.')
   if (summary.excessUsd > 0 && !summary.hasCash) problems.push('Solo se da vuelto cuando pagan en efectivo.')
+  if (changeVesTyped !== null && (!Number.isFinite(changeVesTyped) || changeVesTyped < 0)) problems.push('Revisa el vuelto en bolívares.')
+  else if (Math.abs(rounding) > MAX_CHANGE_ROUNDING_USD)
+    problems.push(`El vuelto en Bs no puede alejarse más de ${formatVes(round2(MAX_CHANGE_ROUNDING_USD * rate))} de lo que corresponde.`)
   if (invalidPhone) problems.push('El celular del cliente no es válido (ej: 0412 123 4567).')
   const canConfirm = problems.length === 0 && !busy
 
   function addMethod(method: Method) {
     const id = nextId.current++
+    setChangeVesText(null)
     setRows((current) => [
       ...current,
       { id, method, amount: suggestedAmount(method, summarize(current, totalUsd, rate).remainingUsd, rate), reference: '' },
@@ -72,6 +97,7 @@ export function PaymentPanel({
   }
 
   function update(id: number, patch: Partial<PaymentRow>) {
+    if (patch.amount !== undefined) setChangeVesText(null)
     setRows((current) => current.map((r) => (r.id === id ? { ...r, ...patch } : r)))
   }
 
@@ -159,7 +185,10 @@ export function PaymentPanel({
                       variant="ghost"
                       size="icon-sm"
                       aria-label={`Quitar ${meta.label}`}
-                      onClick={() => setRows((cur) => cur.filter((x) => x.id !== r.id))}
+                      onClick={() => {
+                        setChangeVesText(null)
+                        setRows((cur) => cur.filter((x) => x.id !== r.id))
+                      }}
                     >
                       <X />
                     </Button>
@@ -181,9 +210,12 @@ export function PaymentPanel({
         )}
 
         {summary.excessUsd > 0 && summary.hasCash && (
-          <div className="rounded-md border bg-card p-3">
-            <p className="text-sm font-medium">Vuelto: {formatUsd(summary.excessUsd)}</p>
-            <div className="mt-2 flex items-center gap-2">
+          <div className="space-y-2 rounded-md border bg-card p-3">
+            <p className="flex items-baseline justify-between text-sm font-semibold">
+              <span>Vuelto</span>
+              <span className="tabular-nums">{formatUsd(summary.excessUsd)}</span>
+            </p>
+            <div className="flex items-center gap-2">
               <label htmlFor="change-usd" className="w-28 shrink-0 text-sm text-muted-foreground">
                 En dólares
               </label>
@@ -191,14 +223,55 @@ export function PaymentPanel({
                 id="change-usd"
                 inputMode="decimal"
                 value={changeUsdText ?? String(change.usd).replace('.', ',')}
-                onChange={(e) => setChangeUsdText(e.target.value)}
+                onChange={(e) => {
+                  setChangeUsdText(e.target.value)
+                  setChangeVesText(null)
+                }}
                 className="h-9 text-right"
               />
             </div>
-            <p className="mt-2 flex justify-between text-sm">
-              <span className="text-muted-foreground">En bolívares</span>
-              <span className="tabular-nums">{formatVes(change.ves)}</span>
-            </p>
+            <div className="flex items-center gap-2">
+              <label htmlFor="change-ves" className="w-28 shrink-0 text-sm text-muted-foreground">
+                En bolívares
+              </label>
+              <Input
+                id="change-ves"
+                inputMode="decimal"
+                value={changeVesText ?? owedChange.ves.toFixed(2).replace('.', ',')}
+                onChange={(e) => setChangeVesText(e.target.value)}
+                onFocus={(e) => e.target.select()}
+                className="h-9 text-right"
+              />
+            </div>
+            {owedChange.ves > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5 pl-30">
+                <span className="text-xs text-muted-foreground">Redondear:</span>
+                {vesOptions.map((v) => (
+                  <Button
+                    key={v}
+                    type="button"
+                    variant={change.ves === v ? 'default' : 'outline'}
+                    size="xs"
+                    onClick={() => setChangeVesText(v.toFixed(2).replace('.', ','))}
+                  >
+                    Bs {v}
+                  </Button>
+                ))}
+                {changeVesText !== null && (
+                  <Button type="button" variant="ghost" size="xs" onClick={() => setChangeVesText(null)}>
+                    Exacto
+                  </Button>
+                )}
+              </div>
+            )}
+            {diffVes !== 0 && Math.abs(rounding) <= MAX_CHANGE_ROUNDING_USD && (
+              <p className="text-xs text-muted-foreground">
+                Corresponden {formatVes(owedChange.ves)}.{' '}
+                {diffVes > 0
+                  ? `Entregas ${formatVes(diffVes)} de más (queda registrado).`
+                  : `Entregas ${formatVes(-diffVes)} de menos (queda registrado).`}
+              </p>
+            )}
           </div>
         )}
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { splitChange, suggestedAmount, summarize, type PaymentRow } from './payment'
+import { changeRounding, roundedVesOptions, splitChange, suggestedAmount, summarize, type PaymentRow } from './payment'
 
 const row = (method: PaymentRow['method'], amount: string, reference = ''): PaymentRow => ({
   id: 1,
@@ -35,6 +35,25 @@ describe('suggestedAmount', () => {
   it('rounds up so the sale is never short', () => {
     expect(suggestedAmount('card', 1 / 3, 236.4587)).toBe('78,82')
     expect(suggestedAmount('cash_usd', 2.001, 100)).toBe('2,01')
+  })
+})
+
+describe('rounded change in Bs', () => {
+  it('measures how far the handed-out change is from what is owed, in USD', () => {
+    // Owed Bs 80 at 120: Bs 90 is 0,0833 USD more, Bs 70 the same less.
+    const owed = 80 / 120
+    expect(changeRounding(owed, 0, 80, 120)).toBe(0)
+    expect(changeRounding(owed, 0, 90, 120)).toBeCloseTo(10 / 120, 6)
+    expect(changeRounding(owed, 0, 70, 120)).toBeCloseTo(-10 / 120, 6)
+    // Bs 98,78 → Bs 100 at 932,09 is less than a cent of a dollar: always allowed.
+    expect(changeRounding(98.78 / 932.09, 0, 100, 932.09)).toBe(0)
+  })
+
+  it('offers round amounts within the allowed difference', () => {
+    expect(roundedVesOptions(98.78, 932.09)).toEqual([100])
+    expect(roundedVesOptions(41.2, 932.09)).toEqual([45, 50, 100])
+    expect(roundedVesOptions(41.2, 100)).toEqual([45, 50])
+    expect(roundedVesOptions(0, 100)).toEqual([])
   })
 })
 

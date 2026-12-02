@@ -73,11 +73,11 @@ select throws_ok($$ select pg_temp.sell(gen_random_uuid(), 'cash_ves', 120, 0, 1
 select pg_temp.logout();
 
 select results_eq(
-  $$ select change_rounding_usd from public.sales
+  $$ select change_rounding_ves from public.sales
      where id in (pg_temp.id('exact'), pg_temp.id('up'), pg_temp.id('down'))
-     order by change_rounding_usd $$,
-  $$ values (-0.0833::numeric), (0::numeric), (0.0833::numeric) $$,
-  'The rounding is recorded on each sale (positive = the plant gave more)');
+     order by change_rounding_ves $$,
+  $$ values (-10::numeric), (0::numeric), (10::numeric) $$,
+  'The rounding is recorded in Bs on each sale (positive = the plant gave more)');
 
 select is(
   (select cash_ves from private.shift_expected(pg_temp.id('shift'))),

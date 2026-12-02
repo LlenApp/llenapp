@@ -272,7 +272,7 @@ export function DispatchPage() {
         </Select>
         {cancelled > 0 && <Badge variant="outline" className="self-center">{cancelled} cancelados</Badge>}
         <div className="flex gap-1 rounded-md bg-input/60 p-1 sm:ml-auto" role="tablist" aria-label="Vista">
-          {([['status', 'Por estado'], ['drivers', 'Por chofer']] as const).map(([v, label]) => (
+          {([['status', 'Por estado'], ['drivers', 'Asignar choferes']] as const).map(([v, label]) => (
             <button key={v} role="tab" aria-selected={view === v} onClick={() => chooseView(v)}
               className={cn('h-9 rounded-sm px-3.5 text-[13px]', view === v ? 'bg-card font-bold text-foreground shadow-e1' : 'font-semibold text-muted-foreground hover:text-foreground')}>
               {label}
