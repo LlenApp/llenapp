@@ -83,9 +83,14 @@ const RESERVED_SLUGS = new Set([
   'assets', 'precios', 'privacidad', 'terminos', 'soporte', 'demo',
 ])
 
-/** Root "/": signed-in staff go straight to their workspace; visitors see Llenapp's commercial page. */
+/**
+ * Root "/": signed-in staff go straight to their workspace; visitors see Llenapp's commercial page.
+ * "/?landing" shows the commercial page to signed-in users too (to show it to a prospect).
+ */
 function RootEntry() {
   const { status } = useAuth()
+  const forceLanding = new URLSearchParams(window.location.search).has('landing')
+  if (forceLanding) return <LandingPage />
   if (status === 'loading') return <FullPageLoading />
   if (status === 'signed-in') return <HomeRedirect />
   return <LandingPage />

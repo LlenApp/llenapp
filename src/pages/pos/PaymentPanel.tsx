@@ -244,24 +244,29 @@ export function PaymentPanel({
               />
             </div>
             {owedChange.ves > 0 && (
-              <div className="flex flex-wrap items-center gap-1.5 pl-30">
-                <span className="text-xs text-muted-foreground">Redondear:</span>
-                {vesOptions.map((v) => (
-                  <Button
-                    key={v}
-                    type="button"
-                    variant={change.ves === v ? 'default' : 'outline'}
-                    size="xs"
-                    onClick={() => setChangeVesText(v.toFixed(2).replace('.', ','))}
-                  >
-                    Bs {v}
-                  </Button>
-                ))}
-                {changeVesText !== null && (
-                  <Button type="button" variant="ghost" size="xs" onClick={() => setChangeVesText(null)}>
-                    Exacto
-                  </Button>
-                )}
+              <div>
+                <p className="mb-1.5 text-xs text-muted-foreground">Entregar en billetes</p>
+                <div className="grid grid-cols-3 gap-2">
+                  {[{ label: 'Exacto', value: null as number | null }, ...vesOptions.slice(0, 2).map((v) => ({ label: `Bs ${v}`, value: v }))].map((o) => {
+                    const selected = o.value === null ? changeVesText === null : change.ves === o.value
+                    return (
+                      <button
+                        key={o.label}
+                        type="button"
+                        aria-pressed={selected}
+                        onClick={() => setChangeVesText(o.value === null ? null : o.value.toFixed(2).replace('.', ','))}
+                        className={cn(
+                          'h-12 rounded-xl border text-sm font-bold tabular-nums transition-colors',
+                          selected
+                            ? 'border-primary bg-primary text-primary-foreground shadow-[inset_0_-2px_0_rgb(0_0_0/0.2)]'
+                            : 'bg-background hover:border-primary/50',
+                        )}
+                      >
+                        {o.label}
+                      </button>
+                    )
+                  })}
+                </div>
               </div>
             )}
             {diffVes !== 0 && Math.abs(rounding) <= MAX_CHANGE_ROUNDING_USD && (

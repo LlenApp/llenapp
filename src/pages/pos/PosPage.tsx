@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { AlertTriangle, ArrowLeftRight, CloudOff, FlaskConical, LayoutDashboard, Lock, LogOut, Minus, Plus, RefreshCw, ShoppingCart, Trash2, Truck, Vault } from 'lucide-react'
+import { AlertTriangle, ArrowLeftRight, CircleDot, CloudOff, Droplets, FlaskConical, LayoutDashboard, Lock, LogOut, Minus, Package, Plus, RefreshCw, ShoppingCart, Snowflake, Trash2, Truck, Vault, type LucideIcon } from 'lucide-react'
 import { Link } from 'react-router'
 import { useAuth } from '@/auth/context'
 import { Button } from '@/components/ui/button'
@@ -24,6 +24,15 @@ import { useOfflineQueue, type OfflineQueue } from './useOfflineQueue'
 import { CashMovementDialog, CloseShiftDialog, OpenShiftScreen, useRegister, useShift, type Shift } from './ShiftControls'
 
 type CartLine = { product: Product; qty: number }
+
+/** Icon for a product tile, guessed from its name (refills, ice, caps, the rest). */
+function productIcon(name: string): LucideIcon {
+  const n = name.toLowerCase()
+  if (/hielo/.test(n)) return Snowflake
+  if (/tapa|precinto/.test(n)) return CircleDot
+  if (/recarga|botell|garraf|agua|\d+\s?l\b/.test(n)) return Droplets
+  return Package
+}
 
 const IDLE_LOCK_MS = 3 * 60_000
 
@@ -525,12 +534,13 @@ function SaleScreen({
               <WarningBox>No hay tasa del día. El dueño debe cargarla en el panel antes de vender.</WarningBox>
             </div>
           )}
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 2xl:grid-cols-4">
             {products.isPending && effectiveProducts.length === 0 &&
-              Array.from({ length: 9 }, (_, i) => <Skeleton key={i} className="h-24" />)}
+              Array.from({ length: 9 }, (_, i) => <Skeleton key={i} className="h-32" />)}
             {active.map((p) => {
               const inCart = cart.find((l) => l.product.id === p.id)?.qty ?? 0
               const low = p.stock_mode === 'units' && p.stock_qty - inCart <= 0
+              const Icon = productIcon(p.name)
               return (
                 <button
                   key={p.id}
@@ -538,12 +548,17 @@ function SaleScreen({
                   onClick={() => add(p)}
                   disabled={noRate}
                   className={cn(
-                    'relative flex h-24 flex-col justify-between rounded-xl border bg-card p-3.5 text-left transition-colors hover:border-primary/50 hover:bg-secondary/60 disabled:opacity-50',
+                    'relative flex h-32 flex-col justify-between rounded-2xl lg:h-40 border bg-card p-4 text-left transition-[transform,border-color,background-color] hover:border-primary/50 hover:bg-secondary/60 active:scale-[0.98] disabled:opacity-50',
                     inCart > 0 && 'border-primary bg-primary/10',
                   )}
                 >
                   <span className="flex items-start justify-between gap-2">
-                    <span className="text-sm leading-tight font-semibold">{p.name}</span>
+                    <span className="flex min-w-0 items-center gap-2.5">
+                      <span className={cn('flex size-9 shrink-0 items-center justify-center rounded-xl', inCart > 0 ? 'bg-primary text-primary-foreground' : 'bg-secondary text-primary')}>
+                        <Icon className="size-[18px]" strokeWidth={1.9} aria-hidden />
+                      </span>
+                      <span className="text-[15px] leading-tight font-semibold">{p.name}</span>
+                    </span>
                     {p.shortcut && (
                       <kbd className="rounded border bg-background px-1.5 py-0.5 font-mono text-[10px] font-semibold text-muted-foreground">
                         F{p.shortcut}
@@ -551,7 +566,7 @@ function SaleScreen({
                     )}
                   </span>
                   <span className="flex items-end justify-between">
-                    <span className="font-display text-base font-extrabold tabular-nums">{formatUsd(p.price_usd)}</span>
+                    <span className="font-display text-2xl font-extrabold tracking-tight tabular-nums">{formatUsd(p.price_usd)}</span>
                     {p.stock_mode === 'units' && (
                       <span className={cn('font-mono text-xs tabular-nums', low ? 'text-warning' : 'text-muted-foreground')}>
                         {formatQty(p.stock_qty - inCart)} {p.unit_label}
