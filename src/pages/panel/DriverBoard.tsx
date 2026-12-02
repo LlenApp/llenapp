@@ -49,9 +49,9 @@ const movable = (o: OrderRow) => o.status === 'new' || o.status === 'confirmed'
 
 /**
  * "Por chofer" board: drag an order onto a driver to assign (and confirm) it.
- * Mouse: drag right away. Touch: press and hold ~0.2 s, then drag; the row of
- * drivers scrolls sideways by itself near the edges. Keyboard: Space to pick
- * up, arrows to move, Space to drop.
+ * Mouse: drag right away. Touch: press and hold ~0.2 s, then drag (a tray of
+ * drivers slides up on phones). Keyboard: Space to pick up, arrows to move,
+ * Space to drop. Without dragging: tap a driver's name on the order.
  */
 export function DriverBoard({ orders, drivers, zoneName, slotName, busy, onAssign, onDispatchAll }: Props) {
   const [dragging, setDragging] = useState<OrderRow | null>(null)
@@ -101,32 +101,54 @@ export function DriverBoard({ orders, drivers, zoneName, slotName, busy, onAssig
           onDragCancel: () => 'Cancelado. No se movió.',
         },
       }}>
-      <p className="mb-2 flex items-center gap-2 text-xs text-muted-foreground">
-        <Hand className="size-3.5 shrink-0" aria-hidden />
-        <span><span className="hidden md:inline">Arrastra</span><span className="md:hidden">Mantén presionado y arrastra</span> un pedido hasta un chofer para asignárselo. Queda confirmado.</span>
+      <p className="mb-3 flex items-start gap-2 rounded-md border bg-card px-3 py-2 text-xs text-muted-foreground">
+        <Hand className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+        <span>
+          <span className="hidden md:inline">Arrastra un pedido hasta el chofer</span>
+          <span className="md:hidden">Mantén presionado un pedido y arrástralo al chofer</span>, o toca el nombre del chofer en el pedido.
+          Queda asignado y confirmado; luego usa <b className="text-foreground">Despachar</b> cuando salga.
+        </span>
       </p>
-      <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-3 [scrollbar-width:thin] md:mx-0 md:px-0">
-        {columns.map((c) => {
-          const ready = c.list.filter((o) => o.status === 'confirmed').map((o) => o.id)
-          return (
-            <Column key={c.id} id={c.id} name={c.name} count={c.list.length} delivered={c.id === UNASSIGNED ? null : delivered(c.id)}
-              total={c.list.reduce((s, o) => s + o.total_usd, 0)} droppable={c.id !== UNASSIGNED} dragging={!!dragging}
-              action={c.id !== UNASSIGNED && ready.length > 0 ? (
-                <Button size="sm" variant="outline" disabled={busy} onClick={() => onDispatchAll(c.id, ready)}>
-                  <Truck aria-hidden /> Despachar {ready.length}
-                </Button>
-              ) : null}>
-              {c.list.map((o) => (
-                <DraggableOrder key={o.id} order={o} zone={zoneName(o.zone_id)} slot={slotName(o.slot_id)} />
-              ))}
-              {c.list.length === 0 && (
-                <li className="rounded-md border border-dashed px-3 py-6 text-center text-xs text-muted-foreground">
-                  {c.id === UNASSIGNED ? 'Todos los pedidos tienen chofer.' : 'Suelta aquí un pedido.'}
-                </li>
-              )}
-            </Column>
-          )
-        })}
+      {/* Pending orders on the left, every driver visible at once on the right (no sideways scrolling). */}
+      <div className="grid items-start gap-3 md:grid-cols-[minmax(16rem,20rem)_1fr]">
+        {columns.slice(0, 1).map((c) => (
+          <Column key={c.id} id={c.id} name={c.name} count={c.list.length} delivered={null}
+            total={c.list.reduce((s, o) => s + o.total_usd, 0)} droppable={false} dragging={!!dragging} action={null}>
+            {c.list.map((o) => (
+              <DraggableOrder key={o.id} order={o} zone={zoneName(o.zone_id)} slot={slotName(o.slot_id)}
+                drivers={drivers} busy={busy} onAssign={onAssign} />
+            ))}
+            {c.list.length === 0 && (
+              <li className="rounded-md border border-dashed px-3 py-6 text-center text-xs text-muted-foreground">
+                Todos los pedidos tienen chofer.
+              </li>
+            )}
+          </Column>
+        ))}
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] items-start gap-3">
+          {columns.slice(1).map((c) => {
+            const ready = c.list.filter((o) => o.status === 'confirmed').map((o) => o.id)
+            return (
+              <Column key={c.id} id={c.id} name={c.name} count={c.list.length} delivered={delivered(c.id)}
+                total={c.list.reduce((s, o) => s + o.total_usd, 0)} droppable dragging={!!dragging}
+                action={ready.length > 0 ? (
+                  <Button size="sm" variant="outline" disabled={busy} onClick={() => onDispatchAll(c.id, ready)}>
+                    <Truck aria-hidden /> Despachar {ready.length}
+                  </Button>
+                ) : null}>
+                {c.list.map((o) => (
+                  <DraggableOrder key={o.id} order={o} zone={zoneName(o.zone_id)} slot={slotName(o.slot_id)}
+                    drivers={drivers.filter((d) => d.id !== c.id)} busy={busy} onAssign={onAssign} reassign />
+                ))}
+                {c.list.length === 0 && (
+                  <li className="rounded-md border border-dashed px-3 py-6 text-center text-xs text-muted-foreground">
+                    {dragging ? 'Suelta aquí' : 'Sin pedidos. Arrastra uno aquí.'}
+                  </li>
+                )}
+              </Column>
+            )
+          })}
+        </div>
       </div>
       {/* Phone: while dragging, every driver is one short move away. */}
       <div aria-hidden={!dragging}
@@ -159,14 +181,17 @@ function Column({ id, name, count, delivered, total, droppable, dragging, action
   return (
     <section ref={setNodeRef} aria-label={name}
       className={cn(
-        'flex w-[82vw] max-w-80 shrink-0 snap-start flex-col rounded-lg border bg-card p-2 transition-colors sm:w-72',
-        droppable && dragging && 'border-dashed border-primary/50',
+        'flex min-w-0 flex-col rounded-lg border bg-card p-2 transition-colors',
+        droppable && dragging && 'border-2 border-dashed border-primary/60',
         isOver && droppable && 'border-solid border-primary bg-accent',
         !droppable && 'bg-secondary',
       )}>
-      <header className="mb-2 flex items-start justify-between gap-2 px-1 pt-1">
+      <header className="mb-2 flex flex-wrap items-start justify-between gap-2 px-1 pt-1">
         <div className="min-w-0">
-          <h2 className="truncate text-base font-bold">{name}</h2>
+          <h2 className="flex items-center gap-1.5 truncate text-base font-bold">
+            {droppable && <Truck className="size-4 shrink-0 text-muted-foreground" aria-hidden />}
+            {name}
+          </h2>
           <p className="text-xs text-muted-foreground tabular-nums">
             {count} por entregar · {formatUsd(total)}{delivered ? ` · ${delivered} entregado(s)` : ''}
           </p>
@@ -190,19 +215,45 @@ function DriverChip({ id, name }: { id: string; name: string }) {
   )
 }
 
-function DraggableOrder({ order, zone, slot }: { order: OrderRow; zone: string; slot: string }) {
+function DraggableOrder({ order, zone, slot, drivers, busy, onAssign, reassign }: {
+  order: OrderRow
+  zone: string
+  slot: string
+  drivers: { id: string; name: string }[]
+  busy: boolean
+  onAssign: (orderId: string, driverId: string) => void
+  reassign?: boolean
+}) {
   const canMove = movable(order)
   const { setNodeRef, attributes, listeners, isDragging } = useDraggable({ id: order.id, disabled: !canMove })
+  // The quick buttons are an alternative to dragging; they must not start a drag themselves.
+  const stop = {
+    onMouseDown: (e: React.SyntheticEvent) => e.stopPropagation(),
+    onTouchStart: (e: React.SyntheticEvent) => e.stopPropagation(),
+    onKeyDown: (e: React.SyntheticEvent) => e.stopPropagation(),
+  }
   return (
     <li ref={setNodeRef} {...attributes} {...listeners}
       aria-roledescription={canMove ? 'pedido que se puede arrastrar' : undefined}
       className={cn('touch-manipulation rounded-md outline-none focus-visible:ring-3 focus-visible:ring-focus', canMove && 'cursor-grab active:cursor-grabbing', isDragging && 'opacity-40')}>
-      <OrderCard order={order} zone={zone} slot={slot} />
+      <OrderCard order={order} zone={zone} slot={slot}>
+        {canMove && drivers.length > 0 && (
+          <div className="mt-2 flex flex-wrap items-center gap-1 border-t pt-2" {...stop}>
+            <span className="text-[11px] text-muted-foreground">{reassign ? 'Pasar a:' : 'Asignar a:'}</span>
+            {drivers.map((d) => (
+              <Button key={d.id} type="button" size="xs" variant={reassign ? 'ghost' : 'outline'} disabled={busy}
+                onClick={() => onAssign(order.id, d.id)}>
+                {d.name.split(' ')[0]}
+              </Button>
+            ))}
+          </div>
+        )}
+      </OrderCard>
     </li>
   )
 }
 
-function OrderCard({ order: o, zone, slot, lifted }: { order: OrderRow; zone: string; slot: string; lifted?: boolean }) {
+function OrderCard({ order: o, zone, slot, lifted, children }: { order: OrderRow; zone: string; slot: string; lifted?: boolean; children?: React.ReactNode }) {
   const pay = paymentStatusOf(o.status, o.order_payment_reports)
   return (
     <div className={cn('rounded-md border bg-background p-3 text-sm select-none', lifted && 'rotate-1 cursor-grabbing shadow-e2')}>
@@ -222,6 +273,7 @@ function OrderCard({ order: o, zone, slot, lifted }: { order: OrderRow; zone: st
         {o.status === 'dispatched' && <span className="rounded-full bg-info-muted px-2 py-0.5 text-[11px] font-bold text-info">En camino</span>}
         {pay !== 'unpaid' && <PaymentBadge status={pay} />}
       </div>
+      {children}
     </div>
   )
 }

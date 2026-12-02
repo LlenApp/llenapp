@@ -135,7 +135,7 @@ export function ContextMenuGuard() {
       aria-label="Opciones de edición"
       style={{ left: menu.x, top: menu.y }}
       onClick={(e) => e.stopPropagation()}
-      className="fixed z-50 w-36 rounded-xl border border-border bg-card p-1 text-card-foreground shadow-lg"
+      className="fixed z-50 w-36 rounded-xl border border-border bg-card p-1 text-card-foreground shadow-e2"
     >
       <button
         type="button"

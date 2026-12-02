@@ -56,43 +56,31 @@
   --info: #1553d6;
   --info-muted: #e4ecfc;
 
-  /* Module identification accents */
-  --mod-ventas: #1553d6;
-  --mod-ventas-soft: #e4ecfc;
-  --mod-pedidos: #0e7c86;
-  --mod-pedidos-soft: #dff2f0;
-  --mod-inventario: #1553d6;
-  --mod-inventario-soft: #e4ecfc;
-  --mod-clientes: #9e3362;
-  --mod-clientes-soft: #f9e6ee;
-  --mod-caja: #3d434d;
-  --mod-caja-soft: #e8eaee;
-
   --shadow-e1: 0 1px 2px rgb(20 22 26 / 0.04);
   --shadow-e2: 0 12px 32px rgb(20 22 26 / 0.14);
   color-scheme: light;
 }
 
 .dark {
-  --background: #0b0f19; /* Obsidiana profunda */
+  --background: #14161a; /* Tinta */
   --foreground: #f5f3ec; /* Marfil */
-  --card: #111622; /* Superficie Bento */
+  --card: #1b1e24;
   --card-foreground: #f5f3ec;
-  --popover: #111622;
+  --popover: #1b1e24;
   --popover-foreground: #f5f3ec;
-  --secondary: #171d2c;
+  --secondary: #23262d;
   --secondary-foreground: #f5f3ec;
-  --muted: #171d2c;
-  --muted-foreground: #9ca3b5; /* Piedra fría legible sobre obsidiana */
-  --border: #232b3e;
-  --border-subtle: #1a2132;
-  --input: #232b3e;
-  --skeleton: #171d2c;
+  --muted: #23262d;
+  --muted-foreground: #b9b7ae; /* Piedra */
+  --border: #2b2f37;
+  --border-subtle: #22252b;
+  --input: #2b2f37;
+  --skeleton: #23262d;
 
   --primary: #2f7dff; /* Azul llenado (Page 9: Acción · #2F7DFF) */
   --primary-hover: #5494ff;
   --primary-foreground: #14161a; /* Page 9 Rule 2: El texto del botón va en tinta */
-  --accent: #1d2a44;
+  --accent: #1c2a45;
   --accent-foreground: #6da4ff;
   --ring: #2f7dff;
   --focus: #2f7dff;
@@ -106,18 +94,7 @@
   --destructive-foreground: #14161a;
   --destructive-muted: #2e1719;
   --info: #2f7dff;
-  --info-muted: #1d2a44;
-
-  --mod-ventas: #2f7dff;
-  --mod-ventas-soft: #1d2a44;
-  --mod-pedidos: #5cc8c0;
-  --mod-pedidos-soft: #152e2d;
-  --mod-inventario: #6da4ff;
-  --mod-inventario-soft: #1d2a44;
-  --mod-clientes: #e895b8;
-  --mod-clientes-soft: #2e1d26;
-  --mod-caja: #b9b7ae;
-  --mod-caja-soft: #23272f;
+  --info-muted: #1c2a45;
 
   /* Page 9 Rule 1: Las tarjetas se separan con un borde fino, sin sombras */
   --shadow-e1: none;
@@ -161,17 +138,6 @@
   --color-ring: var(--ring);
   --color-focus: var(--focus);
   --color-skeleton: var(--skeleton);
-
-  --color-mod-ventas: var(--mod-ventas);
-  --color-mod-ventas-soft: var(--mod-ventas-soft);
-  --color-mod-pedidos: var(--mod-pedidos);
-  --color-mod-pedidos-soft: var(--mod-pedidos-soft);
-  --color-mod-inventario: var(--mod-inventario);
-  --color-mod-inventario-soft: var(--mod-inventario-soft);
-  --color-mod-clientes: var(--mod-clientes);
-  --color-mod-clientes-soft: var(--mod-clientes-soft);
-  --color-mod-caja: var(--mod-caja);
-  --color-mod-caja-soft: var(--mod-caja-soft);
 
   --radius-sm: 8px;
   --radius-md: 12px;

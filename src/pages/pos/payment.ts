@@ -62,3 +62,26 @@ export function splitChange(excessUsd: number, changeUsd: number, rate: number) 
   const ves = round2(Math.max(excessUsd - usd, 0) * rate)
   return { usd, ves }
 }
+
+/** Most the handed-out change may differ from what is owed (same limit as the server). */
+export const MAX_CHANGE_ROUNDING_USD = 0.5
+
+/**
+ * Difference between the change handed out and the change owed, in USD
+ * (positive = the plant gave more). Below one cent it counts as exact.
+ */
+export function changeRounding(excessUsd: number, changeUsd: number, changeVes: number, rate: number) {
+  const diff = round2(changeUsd) + round2(changeVes) / rate - excessUsd
+  return Math.abs(diff) <= 0.01 ? 0 : diff
+}
+
+/** Bs amounts a cashier can actually hand out: the owed amount rounded up to 5, 10, 50 and 100. */
+export function roundedVesOptions(ves: number, rate: number) {
+  if (ves <= 0) return []
+  const options = new Set<number>()
+  for (const step of [5, 10, 50, 100]) {
+    const up = Math.ceil(ves / step) * step
+    if (up > ves + 0.009 && (up - ves) / rate <= MAX_CHANGE_ROUNDING_USD) options.add(up)
+  }
+  return [...options].sort((a, b) => a - b)
+}

@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { downloadCsv } from '@/lib/csv'
-import { formatDateTime, formatUsd, formatVes, parseAmount } from '@/lib/format'
+import { formatDateTime, formatQty, formatUsd, formatVes, parseAmount } from '@/lib/format'
 import { smartDeleteRegister } from '@/lib/smart-delete'
 import { supabase } from '@/lib/supabase'
 import { toSpanishError } from '@/lib/errors'
@@ -62,6 +62,96 @@ function differences(s: ShiftRow) {
 }
 
 const money = (value: number, usd: boolean) => (usd ? formatUsd(value) : formatVes(value))
+
+/** Units sold in a shift, per product (19 L, 12 L, 5 L, tapas…), plus the change rounding handed out. */
+function useShiftUnits(shiftId: string) {
+  return useQuery({
+    queryKey: ['shift-units', shiftId],
+    queryFn: async () => {
+      const [items, sales] = await Promise.all([
+        supabase
+          .from('sale_items')
+          .select('product_name, qty, line_total_usd, sales!inner(shift_id, status)')
+          .eq('sales.shift_id', shiftId)
+          .eq('sales.status', 'completed'),
+        supabase.from('sales').select('change_rounding_ves').eq('shift_id', shiftId).eq('status', 'completed'),
+      ])
+      if (items.error) throw items.error
+      if (sales.error) throw sales.error
+      const byProduct = new Map<string, { name: string; qty: number; usd: number }>()
+      for (const i of items.data) {
+        const row = byProduct.get(i.product_name) ?? { name: i.product_name, qty: 0, usd: 0 }
+        row.qty += Number(i.qty)
+        row.usd += Number(i.line_total_usd)
+        byProduct.set(i.product_name, row)
+      }
+      const roundingVes = sales.data.reduce((s, x) => s + Number(x.change_rounding_ves), 0)
+      return {
+        products: [...byProduct.values()].sort((a, b) => b.qty - a.qty || a.name.localeCompare(b.name)),
+        roundingVes: Math.round(roundingVes * 100) / 100,
+      }
+    },
+  })
+}
+
+function ShiftUnits({ shiftId, compact }: { shiftId: string; compact?: boolean }) {
+  const units = useShiftUnits(shiftId)
+  if (units.isPending) return <Skeleton className={compact ? 'mt-3 h-8' : 'h-24'} />
+  if (units.isError) return <ErrorText>{toSpanishError(units.error)}</ErrorText>
+  const { products, roundingVes } = units.data
+
+  if (compact) {
+    return (
+      <div className="mt-3 border-t pt-3">
+        <p className="mb-1.5 text-xs font-semibold text-muted-foreground">Vendido en este turno</p>
+        {products.length === 0 ? (
+          <p className="text-xs text-muted-foreground">Todavía no hay ventas.</p>
+        ) : (
+          <ul className="flex flex-wrap gap-1.5">
+            {products.map((p) => (
+              <li key={p.name} className="rounded-md border bg-background px-2 py-1 text-xs">
+                <span className="font-mono font-bold tabular-nums">{formatQty(p.qty)}</span> {p.name}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    )
+  }
+
+  return (
+    <div>
+      <h3 className="mb-1 text-sm font-semibold">Productos vendidos</h3>
+      {products.length === 0 ? (
+        <p className="text-sm text-muted-foreground">Ninguno.</p>
+      ) : (
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="text-left text-xs text-muted-foreground">
+              <th className="py-1 font-normal">Producto</th>
+              <th className="py-1 text-right font-normal">Unidades</th>
+              <th className="py-1 text-right font-normal">Monto</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y">
+            {products.map((p) => (
+              <tr key={p.name}>
+                <td className="py-1.5">{p.name}</td>
+                <td className="py-1.5 text-right font-mono font-semibold tabular-nums">{formatQty(p.qty)}</td>
+                <td className="py-1.5 text-right tabular-nums">{formatUsd(p.usd)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {roundingVes !== 0 && (
+        <p className="mt-2 text-xs text-muted-foreground">
+          Redondeo de vuelto en Bs: {roundingVes > 0 ? `se entregaron ${formatVes(roundingVes)} de más` : `se entregaron ${formatVes(-roundingVes)} de menos`}.
+        </p>
+      )}
+    </div>
+  )
+}
 
 export function CashPage() {
   const { membership, hasModule } = useAuth()
@@ -150,6 +240,7 @@ export function CashPage() {
                     {r.is_active ? 'Sin turno abierto en este momento.' : 'Caja archivada.'}
                   </p>
                 )}
+                {open && <ShiftUnits shiftId={open.id} compact />}
                 {r.is_active && (
                   <div className="mt-3 flex flex-wrap gap-2">
                     {open ? (
@@ -441,6 +532,8 @@ function ShiftDetail({
         )}
 
         {shift.notes && <p className="text-sm">Nota: {shift.notes}</p>}
+
+        <ShiftUnits shiftId={shift.id} />
 
         <div>
           <h3 className="mb-1 text-sm font-semibold">Movimientos de caja</h3>
