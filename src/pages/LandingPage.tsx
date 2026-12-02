@@ -213,7 +213,7 @@ function Hotspot({ spot, delay }: { spot: Spot; delay: number }) {
       <span aria-hidden className="absolute -top-1.5 -left-1.5 size-3 rounded-full bg-primary shadow-[0_0_0_4px_rgba(47,125,255,0.25)]" />
       <span
         className={cn(
-          'absolute top-3.5 rounded-lg bg-[#F5F3EC] px-2.5 py-1.5 text-xs font-bold whitespace-nowrap text-[#14161A] shadow-[0_8px_18px_rgba(0,0,0,0.4)]',
+          'absolute top-3.5 rounded-lg border border-primary/60 bg-[#14161A]/95 px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap text-foreground shadow-[0_8px_18px_rgba(0,0,0,0.45)]',
           spot.side === 'left' ? 'right-3' : 'left-3',
         )}
       >
@@ -244,7 +244,7 @@ function ModuleShowcase() {
   const m = MODULES[active]
 
   return (
-    <section id="modulos" className="mx-auto mt-32 max-w-6xl scroll-mt-24 px-5 md:px-8">
+    <section id="modulos" className="mx-auto mt-28 md:mt-32 max-w-6xl scroll-mt-24 px-6 md:px-10">
       <p className="text-center font-mono text-xs tracking-[0.12em] text-[#6DA4FF]">EL SISTEMA, POR DENTRO</p>
       <h2 className="mx-auto mt-3 max-w-3xl text-center font-display text-4xl leading-[1.02] font-extrabold tracking-[-0.035em] md:text-5xl">
         Cada parte de la planta, con su pantalla.
@@ -313,24 +313,6 @@ function ModuleShowcase() {
   )
 }
 
-function Tank({ label, liters, pct, delay }: { label: string; liters: string; pct: number; delay: number }) {
-  return (
-    <div className="text-center">
-      <div className="relative mx-auto h-48 w-[74px] overflow-hidden rounded-full border-[3px] border-foreground">
-        <div className="lp-tank absolute inset-x-0 bottom-0 bg-gradient-to-b from-[#6DA4FF] to-primary" style={{ height: `${pct}%`, animationDelay: `${delay}s` }}>
-          <div
-            aria-hidden
-            className="lp-wave absolute -top-1.5 left-0 h-3 w-[200%]"
-            style={{ background: 'radial-gradient(circle at 10px -2px, transparent 8px, #6DA4FF 9px) 0 0 / 20px 12px repeat-x' }}
-          />
-        </div>
-      </div>
-      <p className="mt-3 font-bold">{label}</p>
-      <p className="font-mono text-xs text-muted-foreground">{liters}</p>
-    </div>
-  )
-}
-
 const card = 'rounded-[22px] border border-[#2B2F37] bg-[#14161A] p-6 md:p-7'
 const kicker = 'font-mono text-xs tracking-[0.1em] text-[#6DA4FF]'
 
@@ -359,7 +341,7 @@ export function LandingPage() {
     // The landing is always dark: it is the brand's showroom.
     <div className="dark relative min-h-svh overflow-x-clip bg-[#0F1114] text-foreground">
       <header className="sticky top-0 z-30 border-b border-[#22252B] bg-[#0F1114]/90 backdrop-blur-md safe-top">
-        <div className="mx-auto flex h-[68px] max-w-6xl items-center justify-between gap-4 px-5 md:px-8">
+        <div className="mx-auto flex h-[68px] max-w-6xl items-center justify-between gap-4 px-6 md:px-10">
           <Link to="/" className="inline-flex shrink-0 items-center text-foreground" aria-label="LlenApp, inicio">
             <LlenappWordmark size="md" />
           </Link>
@@ -387,14 +369,10 @@ export function LandingPage() {
       <section className="relative px-5 pt-20 md:px-8 md:pt-24">
         <div aria-hidden className="lp-glow pointer-events-none absolute top-[360px] left-1/2 h-[620px] w-[1100px] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(47,125,255,0.42),rgba(47,125,255,0.1)_60%,transparent)] blur-2xl" />
         <div className="lp-rise relative mx-auto max-w-4xl text-center">
-          <a
-            href="#modulos"
-            className="inline-flex h-[34px] items-center gap-2.5 rounded-full border border-[#2B2F37] bg-[#16191E] pr-3.5 pl-1.5 text-[13px] text-foreground transition-colors hover:border-primary/60"
-          >
-            <span className="rounded-full bg-primary px-2.5 py-0.5 text-[11px] font-bold text-[#0F1114]">NUEVO</span>
-            Vuelto en Bs redondeado y caja por producto
-            <ArrowRight className="size-3.5" aria-hidden />
-          </a>
+          <p className="inline-flex h-[34px] items-center gap-2 rounded-full border border-[#2B2F37] bg-[#16191E] px-4 text-[13px] text-muted-foreground">
+            <span className="size-1.5 rounded-full bg-primary" aria-hidden />
+            ERP para plantas purificadoras y embotelladoras de agua
+          </p>
           <h1 className="mt-7 font-display text-5xl leading-[0.98] font-extrabold tracking-[-0.04em] sm:text-6xl md:text-7xl">
             El sistema que mueve <br className="hidden sm:block" />
             tu planta de agua.
@@ -421,7 +399,7 @@ export function LandingPage() {
           </div>
         </div>
 
-        <div className="lp-rise relative mx-auto mt-16 max-w-[1120px]" style={{ animationDelay: '.15s' }}>
+        <div className="lp-rise relative mx-auto mt-16 max-w-6xl" style={{ animationDelay: '.15s' }}>
           <BrowserFrame url="llenapp.com/panel · Agua Cristalina (demo)">
             <img
               src="/landing/panel.png"
@@ -439,16 +417,11 @@ export function LandingPage() {
             <p className="text-xs font-bold text-success">● Venta registrada</p>
             <p className="mt-1.5 font-bold">Nota n.º 184 · $1,00</p>
             <p className="mt-0.5 font-mono text-xs text-muted-foreground">Vuelto Bs 70 · redondeo +Bs 2,09</p>
-          </div>
-
-          <div className="lp-float absolute -bottom-7 left-[28%] hidden rounded-full border border-[#2B2F37] bg-[#1B1E24] px-4 py-2.5 text-[13px] shadow-[0_16px_30px_rgba(0,0,0,0.45)] sm:block" style={{ animationDelay: '1s', animationDuration: '7s' }}>
-            <b className="text-success">Turno cuadrado</b> <span className="text-muted-foreground">· 27 ventas · diferencia $0,00</span>
-          </div>
-        </div>
+          </div>        </div>
       </section>
 
       {/* CAPABILITIES */}
-      <section className="mx-auto mt-28 max-w-5xl px-5 md:px-8">
+      <section className="mx-auto mt-28 max-w-5xl px-6 md:px-10">
         <p className="text-center text-sm text-muted-foreground">Hecho en Venezuela para plantas purificadoras y embotelladoras de agua</p>
         <div className="mt-5 flex flex-wrap justify-center gap-2.5">
           {['Tasa BCV automática', 'Pago móvil verificado', 'Ventas sin internet', 'Vuelto en $ y Bs', 'Choferes y rutas', 'Bitácora sanitaria'].map((c) => (
@@ -462,23 +435,11 @@ export function LandingPage() {
       <ModuleShowcase />
 
       {/* BENTO */}
-      <section id="planta" ref={bentoRef} data-reveal={bentoReveal} className="mx-auto mt-36 max-w-6xl scroll-mt-24 px-5 md:px-8">
+      <section id="planta" ref={bentoRef} data-reveal={bentoReveal} className="mx-auto mt-28 md:mt-36 max-w-6xl scroll-mt-24 px-6 md:px-10">
         <h2 className="max-w-3xl font-display text-4xl leading-[1.02] font-extrabold tracking-[-0.035em] md:text-5xl">
           Pensado para la realidad de una planta en Venezuela.
         </h2>
-        <div className="mt-9 grid gap-3.5 md:grid-cols-3">
-          <article className={cn(card, 'flex flex-col justify-between md:row-span-2')}>
-            <div>
-              <p className={kicker}>AGUA</p>
-              <h3 className="mt-2.5 font-display text-[26px] leading-tight font-extrabold tracking-[-0.02em]">Sabes cuánta agua te queda, sin subir al tanque.</h3>
-              <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground">Cada recarga descuenta los litros filtrados, con la merma incluida.</p>
-            </div>
-            <div className="mt-8 flex items-end justify-center gap-8">
-              <Tank label="Agua filtrada" liters="6.231 L de 10.000" pct={62} delay={0} />
-              <Tank label="Agua cruda" liters="6.650 L de 10.000" pct={67} delay={0.3} />
-            </div>
-          </article>
-
+        <div className="mt-10 grid gap-4 md:grid-cols-2">
           <article id="sin-internet" className={card}>
             <p className={kicker}>SIN INTERNET</p>
             <h3 className="mt-2.5 font-display text-2xl font-extrabold tracking-[-0.02em]">Se cae la conexión. La venta no.</h3>
@@ -496,7 +457,7 @@ export function LandingPage() {
 
           <article className={card}>
             <p className={kicker}>TASA BCV</p>
-            <p className="lp-shine mt-2.5 font-display text-[44px] leading-none font-extrabold tracking-[-0.03em] tabular-nums">Bs {formatRate(bcvRate)}</p>
+            <p className="mt-2.5 font-display text-[44px] leading-none font-extrabold tracking-[-0.03em] tabular-nums">Bs {formatRate(bcvRate)}</p>
             <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">Se actualiza sola cada día. Cada precio en $ se muestra también en Bs.</p>
           </article>
 
@@ -523,7 +484,7 @@ export function LandingPage() {
       </section>
 
       {/* STEPS */}
-      <section className="mx-auto mt-32 max-w-6xl px-5 md:px-8">
+      <section className="mx-auto mt-28 md:mt-32 max-w-6xl px-6 md:px-10">
         <div className="grid gap-8 md:grid-cols-3">
           {[
             { n: '01', t: 'Te damos de alta', d: 'Creamos tu planta con su enlace propio y tu usuario de dueño.', c: 'border-primary text-primary' },
@@ -540,7 +501,7 @@ export function LandingPage() {
       </section>
 
       {/* PLANS */}
-      <section id="planes" className="relative mx-auto mt-36 max-w-5xl scroll-mt-24 px-5 md:px-8">
+      <section id="planes" className="relative mx-auto mt-28 md:mt-36 max-w-5xl scroll-mt-24 px-6 md:px-10">
         <div className="text-center">
           <span className="inline-flex items-center rounded-full border border-primary/40 bg-primary/10 px-3.5 py-1 text-xs font-semibold text-[#6DA4FF]">
             Lanzamiento: 50 % de descuento en la instalación
@@ -610,7 +571,7 @@ export function LandingPage() {
       </section>
 
       {/* FAQ */}
-      <section id="faq" className="mx-auto mt-32 max-w-4xl scroll-mt-24 px-5 md:px-8">
+      <section id="faq" className="mx-auto mt-28 md:mt-32 max-w-4xl scroll-mt-24 px-6 md:px-10">
         <h2 className="text-center font-display text-3xl font-extrabold tracking-[-0.03em] md:text-4xl">Preguntas antes de arrancar</h2>
         <div className="mt-8 divide-y divide-[#22252B] rounded-[20px] border border-[#2B2F37] bg-[#14161A]">
           {FAQS.map((item, idx) => {
@@ -637,7 +598,7 @@ export function LandingPage() {
       </section>
 
       {/* FINAL CTA */}
-      <section ref={ctaRef} data-reveal={ctaReveal} className="relative mx-auto mt-32 max-w-6xl px-5 pb-28 text-center md:px-8">
+      <section ref={ctaRef} data-reveal={ctaReveal} className="relative mx-auto mt-28 md:mt-32 max-w-6xl px-5 pb-28 text-center md:px-8">
         <div aria-hidden className="lp-glow pointer-events-none absolute top-0 left-1/2 h-80 w-[600px] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(47,125,255,0.35),transparent)] blur-2xl" />
         <FillingTubes className="relative mx-auto h-[104px] w-[88px] text-foreground" />
         <h2 className="relative mx-auto mt-7 max-w-3xl font-display text-5xl leading-none font-extrabold tracking-[-0.04em] md:text-[56px]">
