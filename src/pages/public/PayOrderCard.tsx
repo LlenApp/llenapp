@@ -97,7 +97,7 @@ export function PayOrderCard({
       </p>
 
       <form onSubmit={onSubmit} noValidate className="mt-4 space-y-3">
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid gap-3 sm:grid-cols-2">
           <Field id="pay-method" label="Cómo pagaste">
             <Select id="pay-method" value={method} onChange={(e) => setMethodAndAmount(e.target.value as 'mobile_payment' | 'usdt')}>
               <option value="mobile_payment">Pago móvil (Bs)</option>
@@ -111,9 +111,9 @@ export function PayOrderCard({
         <Field id="pay-ref" label="Referencia" hint="Los últimos dígitos que salen en tu banco">
           <Input id="pay-ref" inputMode="numeric" className="font-mono" value={reference} onChange={(e) => setReference(e.target.value.replace(/\s/g, '').slice(0, 30))} />
         </Field>
-        <label className="flex cursor-pointer items-center gap-3 rounded-md border border-dashed px-3 py-3 text-sm hover:bg-secondary">
-          <Upload className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-          <span className="min-w-0 flex-1 truncate">{file ? file.name : 'Subir foto o captura del comprobante (opcional)'}</span>
+        <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-primary/40 px-3 py-3 text-sm transition-colors hover:bg-secondary">
+          <Upload className="size-4 shrink-0 text-primary" aria-hidden />
+          <span className="min-w-0 flex-1 truncate">{file ? file.name : 'Subir capture del pago'}</span>
           <input type="file" accept="image/*,application/pdf" className="sr-only" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
         </label>
         <ErrorText>{error ?? (send.isError ? (send.error as Error).message : null)}</ErrorText>

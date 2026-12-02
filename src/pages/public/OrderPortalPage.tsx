@@ -1056,25 +1056,20 @@ export function OrderPortalPage() {
           <ErrorText>{order.isError ? toSpanishError(order.error) : null}</ErrorText>
           <div className="flex items-center gap-3">
             <div className="min-w-0 flex-1">
-              <div className="flex items-baseline gap-2">
-                <p className="font-display text-2xl font-extrabold leading-none tabular-nums">{formatUsd(totalUsd)}</p>
-                {totalItems > 0 && (
-                  <span className="rounded-full bg-secondary px-2 py-0.5 font-mono text-[11px] font-semibold text-muted-foreground tabular-nums">
-                    {totalItems} {totalItems === 1 ? 'ud.' : 'uds.'}
-                  </span>
-                )}
-              </div>
-              {c.rate_ves ? (
-                <p className="mt-1 font-mono text-xs text-muted-foreground tabular-nums">
-                  {formatVes(round2(totalUsd * c.rate_ves))}
+              <p className="font-display text-2xl font-extrabold leading-none tabular-nums">{formatUsd(totalUsd)}</p>
+              {(c.rate_ves || totalItems > 0) && (
+                <p className="mt-1 truncate font-mono text-[11px] whitespace-nowrap text-muted-foreground tabular-nums">
+                  {c.rate_ves ? formatVes(round2(totalUsd * c.rate_ves)) : ''}
+                  {c.rate_ves && totalItems > 0 ? ' · ' : ''}
+                  {totalItems > 0 ? `${totalItems} ${totalItems === 1 ? 'ud.' : 'uds.'}` : ''}
                 </p>
-              ) : null}
+              )}
             </div>
             <Button
               type="submit"
               form="order-form"
               size="pos"
-              className="h-12 rounded-xl px-6 font-bold"
+              className="h-12 shrink-0 rounded-xl px-4 font-bold sm:px-6"
               disabled={order.isPending}
               aria-busy={order.isPending}
             >

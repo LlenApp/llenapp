@@ -158,7 +158,7 @@ export function OrderTrackPage() {
           </div>
 
           <p className="mt-4 text-xs text-muted-foreground">
-            Pedido hecho el {formatDateTime(o.created_at)}. Esta página se actualiza automáticamente.
+            Pedido hecho el {formatDateTime(o.created_at)} · Esta página se actualiza sola.
           </p>
         </div>
       </div>
