@@ -278,17 +278,17 @@ const ROTATE_MS = 6500
 function ModuleShowcase() {
   const [active, setActive] = useState(0)
   const [cycle, setCycle] = useState(0)
-  const [paused, setPaused] = useState(false)
 
-  // Moves to the next module every few seconds; hovering or focusing the section pauses it.
+  // Moves to the next module every few seconds, always. Picking a tab restarts the count.
+  // (It used to pause on hover/focus: after clicking a tab the focus stayed there and it
+  // never moved again.)
   useEffect(() => {
-    if (paused) return
     const t = window.setTimeout(() => {
       setActive((a) => (a + 1) % MODULES.length)
       setCycle((c) => c + 1)
     }, ROTATE_MS)
     return () => window.clearTimeout(t)
-  }, [active, cycle, paused])
+  }, [active, cycle])
 
   const m = MODULES[active]
 
@@ -296,10 +296,6 @@ function ModuleShowcase() {
     <section
       id="modulos"
       className="mx-auto mt-28 max-w-6xl scroll-mt-24 px-6 md:mt-32 md:px-10"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-      onFocus={() => setPaused(true)}
-      onBlur={() => setPaused(false)}
     >
       <p className="text-center font-mono text-xs tracking-[0.12em] text-[#6DA4FF]">EL SISTEMA, POR DENTRO</p>
       <h2 className="mx-auto mt-3 max-w-3xl text-center font-display text-4xl leading-[1.02] font-extrabold tracking-[-0.035em] md:text-5xl">
@@ -328,7 +324,7 @@ function ModuleShowcase() {
                 key={cycle}
                 aria-hidden
                 className="lp-progress absolute bottom-0 left-0 h-0.5 bg-primary"
-                style={{ animationDuration: `${ROTATE_MS}ms`, animationPlayState: paused ? 'paused' : 'running' }}
+                style={{ animationDuration: `${ROTATE_MS}ms` }}
               />
             )}
           </button>
