@@ -7,7 +7,7 @@ import { useAuth } from '@/auth/context'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { ErrorText, Field, Select } from '@/components/Field'
+import { ErrorText, Field, Select, WarningBox } from '@/components/Field'
 import { InstallAppButton } from '@/components/InstallAppButton'
 import { Logo } from '@/components/Logo'
 import { parseAmount } from '@/lib/format'
@@ -221,11 +221,14 @@ export function OpenShiftScreen({
 /** Blind close: the cashier types what they counted; differences are only shown to the owner. */
 export function CloseShiftDialog({
   shift,
+  pendingSales = 0,
   posToken,
   onClose,
   onClosed,
 }: {
   shift: Shift
+  /** Sales of this shift still waiting on this device: the count would be wrong. */
+  pendingSales?: number
   posToken: string | null
   onClose: () => void
   onClosed: () => void
@@ -262,6 +265,7 @@ export function CloseShiftDialog({
 
   function onSubmit(e: FormEvent) {
     e.preventDefault()
+    if (pendingSales > 0) return
     if (Object.values(values).some((v) => Number.isNaN(amount(v)))) return setError('Revisa los montos (0 si no hubo).')
     setError(null)
     close.mutate()
@@ -289,6 +293,12 @@ export function CloseShiftDialog({
               <DialogDescription>Cuenta lo que hay en cada forma de pago y escríbelo. Deja vacío lo que esté en cero.</DialogDescription>
             </DialogHeader>
             <form onSubmit={onSubmit} noValidate className="space-y-3">
+              {pendingSales > 0 && (
+                <WarningBox>
+                  Hay {pendingSales} {pendingSales === 1 ? 'venta' : 'ventas'} de este turno sin enviar. Conéctate a
+                  internet y espera a que se envíen antes de cerrar.
+                </WarningBox>
+              )}
               {fields.map((f) => (
                 <Field key={f.key} id={`c-${f.key}`} label={f.label} hint={f.hint}>
                   <Input
@@ -309,7 +319,7 @@ export function CloseShiftDialog({
                 <Button type="button" variant="outline" onClick={onClose}>
                   Cancelar
                 </Button>
-                <Button type="submit" disabled={close.isPending}>
+                <Button type="submit" disabled={close.isPending || pendingSales > 0}>
                   {close.isPending && <Loader2 className="animate-spin" aria-hidden />}
                   Cerrar turno
                 </Button>

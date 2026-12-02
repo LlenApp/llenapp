@@ -4,8 +4,9 @@ import { z } from 'zod'
 import { Button } from '@/components/ui/button'
 import { Logo } from '@/components/Logo'
 import { supabase } from '@/lib/supabase'
-import { toSpanishError } from '@/lib/errors'
+import { isNetworkError, toSpanishError } from '@/lib/errors'
 import { cn } from '@/lib/utils'
+import { rememberPin, unlockOffline } from './pinCache'
 
 export type PosSession = { token: string; sellerId: string; sellerName: string; expiresAt: string }
 
@@ -41,27 +42,61 @@ export function PinLock({
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
 
+  // Without internet the PIN is checked on this device (sellers who unlocked it before).
+  const submitOffline = useCallback(
+    async (value: string) => {
+      const result = await unlockOffline(tenantId, value)
+      if (result.ok) return onUnlock(result.session)
+      if (result.reason === 'none') {
+        setMessage('Sin internet solo pueden entrar quienes ya usaron este equipo en las últimas 12 horas.')
+      } else if (result.reason === 'locked') {
+        setMessage('Demasiados intentos. Espera 5 minutos.')
+      } else {
+        setMessage(
+          result.remaining
+            ? `PIN incorrecto. Te quedan ${result.remaining} ${result.remaining === 1 ? 'intento' : 'intentos'}.`
+            : 'PIN incorrecto.',
+        )
+      }
+    },
+    [tenantId, onUnlock],
+  )
+
   const submit = useCallback(
     async (value: string) => {
       setBusy(true)
       setMessage(null)
-      const { data, error } = await supabase.rpc('pos_unlock', { p_tenant_id: tenantId, p_pin: value })
-      setBusy(false)
-      pinRef.current = ''
-      setPin('')
+      const clear = () => {
+        setBusy(false)
+        pinRef.current = ''
+        setPin('')
+      }
+      if (!navigator.onLine) {
+        await submitOffline(value)
+        return clear()
+      }
+      const { data, error } = await supabase
+        .rpc('pos_unlock', { p_tenant_id: tenantId, p_pin: value })
+        .abortSignal(AbortSignal.timeout(10_000))
       if (error) {
-        setMessage(toSpanishError(error))
-        return
+        if (isNetworkError(error)) await submitOffline(value)
+        else setMessage(toSpanishError(error))
+        return clear()
       }
       const result = unlockSchema.parse(data)
       if (result.ok) {
-        onUnlock({
+        const session = {
           token: result.token,
           sellerId: result.seller_id,
           sellerName: result.seller_name,
           expiresAt: result.expires_at,
-        })
-      } else if (result.error === 'invalid_pin') {
+        }
+        await rememberPin(tenantId, session, value).catch(() => undefined)
+        clear()
+        return onUnlock(session)
+      }
+      clear()
+      if (result.error === 'invalid_pin') {
         setMessage(
           result.remaining && result.remaining > 0
             ? `PIN incorrecto. Te quedan ${result.remaining} ${result.remaining === 1 ? 'intento' : 'intentos'}.`
@@ -71,7 +106,7 @@ export function PinLock({
         setMessage(result.message)
       }
     },
-    [tenantId, onUnlock],
+    [tenantId, onUnlock, submitOffline],
   )
 
   // The side effect (submit) stays outside the state updater: React may run

@@ -67,9 +67,13 @@ const SaleDetailPage = page(panel, 'SaleDetailPage')
 const TeamPage = page(panel, 'TeamPage')
 const WaterPage = page(panel, 'WaterPage')
 
+// Without internet, queries still try once and fail fast, so screens can fall
+// back to what this device saved (instead of waiting forever "paused").
+// Mutations fail at once and show the network error.
 const queryClient = new QueryClient({
   defaultOptions: {
-    queries: { retry: 1, refetchOnWindowFocus: false },
+    queries: { retry: 1, refetchOnWindowFocus: false, networkMode: 'offlineFirst' },
+    mutations: { networkMode: 'always' },
   },
 })
 
