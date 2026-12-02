@@ -186,19 +186,28 @@ function Column({ id, name, count, delivered, total, droppable, dragging, action
         isOver && droppable && 'border-solid border-primary bg-accent',
         !droppable && 'bg-secondary',
       )}>
-      <header className="mb-2 flex flex-wrap items-start justify-between gap-2 px-1 pt-1">
-        <div className="min-w-0">
-          <h2 className="flex items-center gap-1.5 truncate text-base font-bold">
-            {droppable && <Truck className="size-4 shrink-0 text-muted-foreground" aria-hidden />}
-            {name}
-          </h2>
-          <p className="text-xs text-muted-foreground tabular-nums">
-            {count} por entregar · {formatUsd(total)}{delivered ? ` · ${delivered} entregado(s)` : ''}
-          </p>
+      <header className="mb-2.5 px-1 pt-1">
+        <div className="flex items-center gap-2.5">
+          {droppable && (
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/15 text-xs font-extrabold text-primary" aria-hidden>
+              {name.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase()}
+            </span>
+          )}
+          <div className="min-w-0">
+            <h2 className="truncate text-base font-bold">{name}</h2>
+            <p className="text-xs text-muted-foreground tabular-nums">
+              {count} por entregar · {formatUsd(total)}{delivered ? ` · ${delivered} entregado(s)` : ''}
+            </p>
+          </div>
         </div>
-        {action}
+        {droppable && count + (delivered ?? 0) > 0 && (
+          <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-secondary" aria-label={`${delivered ?? 0} de ${count + (delivered ?? 0)} entregados`}>
+            <div className="h-full rounded-full bg-primary" style={{ width: `${((delivered ?? 0) / (count + (delivered ?? 0))) * 100}%` }} />
+          </div>
+        )}
       </header>
       <ul className="flex min-h-24 flex-1 flex-col gap-2">{children}</ul>
+      {action && <div className="mt-2.5 [&>button]:h-11 [&>button]:w-full">{action}</div>}
     </section>
   )
 }

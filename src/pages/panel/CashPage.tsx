@@ -107,10 +107,11 @@ function ShiftUnits({ shiftId, compact }: { shiftId: string; compact?: boolean }
         {products.length === 0 ? (
           <p className="text-xs text-muted-foreground">Todavía no hay ventas.</p>
         ) : (
-          <ul className="flex flex-wrap gap-1.5">
-            {products.map((p) => (
-              <li key={p.name} className="rounded-md border bg-background px-2 py-1 text-xs">
-                <span className="font-mono font-bold tabular-nums">{formatQty(p.qty)}</span> {p.name}
+          <ul className="grid grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))] gap-2">
+            {products.map((p, i) => (
+              <li key={p.name} className={cn('rounded-xl border px-3 py-2.5', i === 0 ? 'border-primary/50 bg-primary/10' : 'bg-background')}>
+                <p className={cn('font-display text-2xl leading-none font-extrabold tabular-nums', i === 0 && 'text-primary')}>{formatQty(p.qty)}</p>
+                <p className="mt-1 truncate text-xs font-medium text-muted-foreground">{p.name}</p>
               </li>
             ))}
           </ul>
@@ -136,8 +137,13 @@ function ShiftUnits({ shiftId, compact }: { shiftId: string; compact?: boolean }
           <tbody className="divide-y">
             {products.map((p) => (
               <tr key={p.name}>
-                <td className="py-1.5">{p.name}</td>
-                <td className="py-1.5 text-right font-mono font-semibold tabular-nums">{formatQty(p.qty)}</td>
+                <td className="py-1.5">
+                  {p.name}
+                  <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-secondary" aria-hidden>
+                    <span className="block h-full rounded-full bg-primary" style={{ width: `${Math.max(4, (p.qty / products[0].qty) * 100)}%` }} />
+                  </span>
+                </td>
+                <td className="py-1.5 text-right font-mono text-base font-bold tabular-nums">{formatQty(p.qty)}</td>
                 <td className="py-1.5 text-right tabular-nums">{formatUsd(p.usd)}</td>
               </tr>
             ))}

@@ -610,19 +610,21 @@ function SaleScreen({
                 ) : (
                   <ul className="divide-y">
                     {cart.map((l) => (
-                      <li key={l.product.id} className="flex items-center gap-2 px-4 py-2.5">
+                      <li key={l.product.id} className="flex items-center gap-2.5 px-4 py-3">
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-semibold">{l.product.name}</p>
+                          <p className="truncate text-[15px] font-semibold">{l.product.name}</p>
                           <p className="font-mono text-xs text-muted-foreground tabular-nums">{formatUsd(l.product.price_usd)} c/u</p>
                         </div>
-                        <Button variant="outline" size="icon-sm" aria-label="Uno menos" onClick={() => add(l.product, -1)}>
-                          <Minus />
-                        </Button>
-                        <span className="w-8 text-center font-mono font-semibold tabular-nums">{formatQty(l.qty)}</span>
-                        <Button variant="outline" size="icon-sm" aria-label="Uno más" onClick={() => add(l.product, 1)}>
-                          <Plus />
-                        </Button>
-                        <span className="w-16 text-right font-mono text-sm font-semibold tabular-nums">{formatUsd(round2(l.product.price_usd * l.qty))}</span>
+                        <div className="flex items-center rounded-xl border bg-card">
+                          <button type="button" aria-label="Uno menos" onClick={() => add(l.product, -1)} className="flex size-11 items-center justify-center rounded-l-xl text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground">
+                            <Minus className="size-4" />
+                          </button>
+                          <span className="w-9 text-center font-mono text-base font-bold tabular-nums">{formatQty(l.qty)}</span>
+                          <button type="button" aria-label="Uno más" onClick={() => add(l.product, 1)} className="flex size-11 items-center justify-center rounded-r-xl text-primary transition-colors hover:bg-secondary">
+                            <Plus className="size-4" />
+                          </button>
+                        </div>
+                        <span className="w-16 text-right font-mono text-sm font-bold tabular-nums">{formatUsd(round2(l.product.price_usd * l.qty))}</span>
                       </li>
                     ))}
                   </ul>
