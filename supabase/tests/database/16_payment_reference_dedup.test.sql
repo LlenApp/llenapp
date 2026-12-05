@@ -44,11 +44,11 @@ create trigger fixture_payment_reference
   for each row execute function private.guard_duplicate_payment_reference();
 
 insert into sale_payments values
-  (1, gen_random_uuid(), gen_random_uuid(), 'usdt', 'USD', 1, E' ab\tCd '),
+  (1, gen_random_uuid(), gen_random_uuid(), 'usdt', 'USD', 1, 'abCd'),
   (2, gen_random_uuid(), gen_random_uuid(), 'usdt', 'USD', 1, E' \t ');
 
-select is((select reference from sale_payments where id = 1), 'ABCD',
-  'Whitespace and mixed case normalize to the canonical reference');
+select is((select reference from sale_payments where id = 1), 'abCd',
+  'A non-empty reference keeps its original representation');
 select is((select reference from sale_payments where id = 2), null::text,
   'A whitespace-only reference is treated as absent');
 

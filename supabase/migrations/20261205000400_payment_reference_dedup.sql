@@ -13,8 +13,9 @@ declare
   v_duplicate boolean := false;
 begin
   v_reference := nullif(upper(regexp_replace(new.reference, '\s', '', 'g')), '');
-  new.reference := v_reference;
+  -- Preserve the original representation used by existing receipt consumers.
   if v_reference is null then
+    new.reference := null;
     return new;
   end if;
 
