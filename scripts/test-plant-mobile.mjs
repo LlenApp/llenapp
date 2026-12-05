@@ -125,7 +125,9 @@ try {
   await reparto.getByRole('button', { name: 'Entregar y cobrar' }).click()
   await reparto.getByRole('button', { name: /^Cobrar/ }).click()
   await payCash(reparto, 'deliver_order')
-  await reparto.getByText(/Entrega registrada/).waitFor()
+  const delivery = reparto.getByRole('dialog')
+  await delivery.getByText(/Entrega registrada/).waitFor()
+  await delivery.getByRole('button', { name: 'Listo', exact: true }).click()
   await closeShift(reparto)
   assert.equal(sql("select status || '|' || (sale_id is not null) from public.orders where id = '" + order + "'"),
     'delivered|true')
