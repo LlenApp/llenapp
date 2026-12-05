@@ -70,6 +70,9 @@ jobs:
       - name: Compress, encrypt and verify
         run: |
           name="backup-$(date -u +%Y-%m-%d_%H%M).tar.gz.gpg"
+          if [ "${{ steps.proofs.outcome }}" = "failure" ]; then
+            name="backup-$(date -u +%Y-%m-%d_%H%M).database-only.tar.gz.gpg"
+          fi
           tar -czf - backup | gpg --batch --yes --symmetric --cipher-algo AES256 \
             --passphrase "$BACKUP_PASSPHRASE" -o "$name"
           gpg --batch --quiet --passphrase "$BACKUP_PASSPHRASE" --decrypt "$name" | tar -tzf - > /dev/null
@@ -106,4 +109,5 @@ jobs:
       - name: Remove local backup credentials
         if: always()
         run: |
-          rm -f "$BACKUP_FILE" ~/.config/rclone/rclone.conf
+          if [ -n "${BACKUP_FILE:-}" ]; then rm -f "$BACKUP_FILE"; fi
+          rm -f ~/.config/rclone/rclone.conf
