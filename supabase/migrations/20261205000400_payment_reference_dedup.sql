@@ -1,8 +1,13 @@
 -- Prevent reuse of payment references across POS sales and web-order reports.
 -- The advisory transaction lock serializes concurrent inserts for the same
 -- tenant/reference pair across both tables.
+--
+-- Exception: delivering an already-paid web order creates a sale payment row
+-- for the very same accepted report. That is a second representation of the
+-- same payment, not a second payment. Permit it only when order, tenant,
+-- method, normalized reference and amount all match an accepted report.
 
-create function private.guard_duplicate_payment_reference()
+create or replace function private.guard_duplicate_payment_reference()
 returns trigger
 language plpgsql
 security definer
@@ -19,7 +24,6 @@ begin
   v_reference := upper(regexp_replace(btrim(new.reference), '\s', '', 'g'));
   new.reference := v_reference;
 
-  -- Same tenant + normalized reference always maps to the same transaction lock.
   perform pg_advisory_xact_lock(
     hashtextextended(new.tenant_id::text || ':' || v_reference, 0)
   );
@@ -35,7 +39,18 @@ begin
     from public.order_payment_reports r
     where r.tenant_id = new.tenant_id
       and upper(regexp_replace(btrim(r.reference), '\s', '', 'g')) = v_reference
-      and not (tg_table_name = 'order_payment_reports' and r.id = new.id)
+      and not (
+        tg_table_name = 'order_payment_reports'
+        and r.id = new.id
+      )
+      -- Same accepted web-order payment being carried into its delivery sale.
+      and not (
+        tg_table_name = 'sale_payments'
+        and r.order_id = new.sale_id
+        and r.status = 'accepted'
+        and r.method = new.method
+        and r.amount = new.amount
+      )
   ) into v_duplicate;
 
   if v_duplicate then
