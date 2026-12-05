@@ -12,12 +12,11 @@ declare
   v_reference text;
   v_duplicate boolean := false;
 begin
-  if new.reference is null or btrim(new.reference) = '' then
+  v_reference := nullif(upper(regexp_replace(new.reference, '\s', '', 'g')), '');
+  new.reference := v_reference;
+  if v_reference is null then
     return new;
   end if;
-
-  v_reference := upper(regexp_replace(btrim(new.reference), '\s', '', 'g'));
-  new.reference := v_reference;
 
   perform pg_advisory_xact_lock(
     hashtextextended(new.tenant_id::text || ':' || v_reference, 0)
@@ -35,6 +34,7 @@ begin
           r.order_id = new.sale_id
           and r.status = 'accepted'
           and r.method = new.method
+          and r.currency = new.currency
           and r.amount = new.amount
         )
     ) into v_duplicate;
