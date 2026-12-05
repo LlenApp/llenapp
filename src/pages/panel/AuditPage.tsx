@@ -67,7 +67,6 @@ export function AuditPage() {
     queryKey: ['audit', tenantId, table, from, until, recordId.trim()],
     enabled: !invalidRange,
     initialPageParam: null as number | null,
-    getNextPageParam: (page) => page.next,
     queryFn: async ({ pageParam }) => {
       const { data: tenantRow, error: tenantError } = await supabase.from('tenants').select('settings').eq('id', tenantId).maybeSingle()
       if (tenantError) throw tenantError
@@ -103,6 +102,7 @@ export function AuditPage() {
         next: data.length > rows.length ? rows.at(-1)?.id : undefined,
       }
     },
+    getNextPageParam: (page) => page.next,
   })
 
   const rows = log.data?.pages.flatMap((page) => page.rows) ?? []
