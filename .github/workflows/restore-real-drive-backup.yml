@@ -96,7 +96,7 @@ jobs:
           "$cli" db start --workdir "$work/project"
           # The hosted Auth schema has a column absent from this local GoTrue image.
           # Align only the disposable database and keep the original archive intact.
-          docker exec "$db_container" psql -Xq -U postgres -d postgres -v ON_ERROR_STOP=1 \
+          docker exec "$db_container" psql -Xq -U supabase_admin -d postgres -v ON_ERROR_STOP=1 \
             -c "alter table auth.custom_oauth_providers add column if not exists client_auth_method text not null default 'client_secret';"
           docker exec "$db_container" psql -XqAt -U postgres -d postgres -v ON_ERROR_STOP=1 \
             -c "copy (select table_schema,table_name,column_name from information_schema.columns where table_schema in ('auth','storage')) to stdout with csv" >"$work/managed-columns.csv"
