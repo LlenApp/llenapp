@@ -1,7 +1,7 @@
 // LlenApp Offline App-Shell Service Worker.
 // Keeps the installed desktop/mobile app opening fast even without internet,
 // while NEVER caching private Supabase API responses.
-const CACHE_NAME = 'llenapp-shell-v6'
+const CACHE_NAME = 'llenapp-shell-v7'
 const PRECACHE = ['/', '/manifest.webmanifest', '/favicon.svg', '/icon-192.png', '/icon-512.png']
 
 self.addEventListener('install', (event) => {
@@ -43,6 +43,9 @@ self.addEventListener('fetch', (event) => {
   ) {
     return
   }
+
+  // Static guides must never replace the app shell in the navigation cache.
+  if (url.pathname.startsWith('/guias/')) return
 
   // Hashed build assets (JS, CSS, WOFF2 fonts): Cache-First for instant 0ms startup.
   if (url.pathname.startsWith('/assets/')) {
