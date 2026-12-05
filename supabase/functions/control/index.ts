@@ -103,9 +103,11 @@ Deno.serve(async (req) => {
   const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
     auth: { persistSession: false },
   })
+  let operatorId: string | null = null
   const authorized = await authorizeOperator(req.headers.get('Authorization'), async (token) => {
     const { data, error } = await admin.auth.getUser(token)
-    return error ? null : data.user?.id ?? null
+    operatorId = error ? null : data.user?.id ?? null
+    return operatorId
   }, async (id) => {
     const { data, error } = await admin.rpc('control_operator_allowed', { p_user_id: id })
     return !error && data === true
@@ -126,7 +128,31 @@ Deno.serve(async (req) => {
     return json(req, 400, { error: first })
   }
   const body = parsed.data
+  if (body.action === 'overview' || body.action === 'db_health' || body.action === 'stats' || body.action === 'members') {
+    return dispatchControl(req, admin, body)
+  }
 
+  const { data: eventId, error: auditError } = await admin.rpc('control_begin_operator_action', {
+    p_operator_id: operatorId,
+    p_action: body.action,
+    p_tenant_id: 'tenant_id' in body ? body.tenant_id : null,
+  })
+  if (auditError || !eventId) return json(req, 503, { error: 'No se pudo registrar la operación administrativa.' })
+
+  let status = 500
+  try {
+    const response = await dispatchControl(req, admin, body)
+    status = response.status
+    return response
+  } finally {
+    const { error } = await admin.rpc('control_finish_operator_action', { p_event_id: eventId, p_status: status })
+    if (error) console.error('Unable to record Control action result', eventId)
+  }
+})
+
+async function dispatchControl(
+  req: Request, admin: ReturnType<typeof createClient>, body: z.infer<typeof actionSchema>,
+) {
   switch (body.action) {
     case 'overview': {
       const [ov, mods] = await Promise.all([admin.rpc('control_overview'), admin.rpc('control_modules')])
@@ -239,4 +265,4 @@ Deno.serve(async (req) => {
       return json(req, 200, { removed: data })
     }
   }
-})
+}
