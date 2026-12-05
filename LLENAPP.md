@@ -13,6 +13,7 @@
 ---
 
 ## 2. Cuentas e Infraestructura
+- **Hardening en revisión**: cambios en ramas de PR. Sin fusión, migración ni despliegue en producción. La prueba de restauración usa dos bases sintéticas dentro del contenedor local de CI.
 - **Cloudflare (`startupllenapp@gmail.com`)**: Account `43e9c3f40066f291a99330a010fad73c` · Dominio `llenapp.com` (Zone `8b6b2433948d8547cc7323e357eab99d`) · Pages: `llenapp` (`llenapp-8xl.pages.dev`) y `llenapp-control` (`llenapp-control-d2p.pages.dev`).
 - **Zoho Mail Free Forever**: DNS verificado (`MX`, `SPF`, `DKIM`, `DMARC`). Principal: `alessandro@llenapp.com` + alias `admin@`, `ayuda@`, `ventas@`, `pagos@`, `hola@`.
 - **Supabase (`LlenApp`)**: Org `xlbakboijhrmtqxddhcv` · Proyecto `xoobhoqopxeeuikdvjco` (`https://xoobhoqopxeeuikdvjco.supabase.co`). **Única empresa: `demo1` = demo de ventas** (pedida por el dueño el 2026-12-02; borrarla desde Control cuando ya no sirva). NO crear otros datos demo salvo petición explícita.
@@ -48,6 +49,7 @@
 ## 5. Bitácora y Pendientes
 
 ### Hecho recientemente
+- **Respaldos (#8)**: la retención requiere que el archivo descargado de Drive coincida por SHA-256 con el original. Exportaciones parciales de comprobantes se excluyen del archivo solo-BD. CI cifra y restaura una copia sintética, luego verifica filas, montos y bytes del comprobante. Restauración de una copia real pendiente.
 - **Producción & Cuentas**: Dominio `llenapp.com` + `control.llenapp.com`, Zoho Mail, Supabase `LlenApp` (BD limpia `0` empresas), GitHub `LlenApp/llenapp`, respaldos diarios `rclone` en `startupllenapp@gmail.com` probados (`backup-2026-11-29_1901.tar.gz.gpg`).
 - **UI & PWA (v1.00)**: Paleta obsidiana (`#0B0F19` / `#111622`) + Azul `#2F7DFF`, `LandingPage` con visor interactivo (`Tanques / POS / Portal` + BCV en vivo), Planes (`$15` / `$29` + `$50` lanzamiento), CTAs directos a WhatsApp (`wa.me/584127558246`), FAQ, `ControlApp` Master–Detail + Salud 0–100 + enlaces directos, `AppShell` sidebar colapsable + `Pasar a Plan Pro`, `HomePage` gráfica 7d, `ProductsPage` (fix `product_recipes` update vs insert + botón `Desarchivar` + `Etiqueta (presentación)`), `DeliverySettings` (fix `message_templates` update vs insert para evitar `42501`), `OrdersPage` + `DispatchPage` + resto del Panel unificados en un solo chunk (`src/pages/panel/bundle.ts` + `page()` resiliente ante reloads), offline POS reforzado (`AppPrefetch` al iniciar sesión + caché local de turno/caja en `offlinePos.ts`/`ShiftControls.tsx` + reintento cada 20s/focus + alerta `beforeunload`), formularios limpios sin textos explicativos redundantes, bloqueo global de clic derecho con menú `Copiar / Pegar` exclusivo en campos editables (`ContextMenuGuard`), `PinLock` pulido a v1.00, `.safe-top` y `sw.js` `v6`.
 - **SEO**: `robots.txt`, `sitemap.xml`, OG/canonical y verificación Google Search Console.

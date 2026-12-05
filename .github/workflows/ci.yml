@@ -39,3 +39,5 @@ jobs:
       - run: npx supabase db start
       - run: npx supabase test db
       - run: npx supabase db lint --level warning --fail-on warning
+      - name: Restore an encrypted synthetic backup
+        run: bash scripts/test-backup-restore.sh
