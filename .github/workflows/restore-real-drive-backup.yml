@@ -109,56 +109,7 @@ jobs:
           root = Path(sys.argv[1])
           with (root / 'managed-columns.csv').open(newline='') as csv_file:
               known = {tuple(row) for row in csv.reader(csv_file)}
-          header = re.compile(r'^COPY "?([a-z_]+)"?\."?([a-z_0-9]+)"? \(([a-z_0-9", ]+)\) FROM stdin;\s*
-            docker cp "$work/backup/$file.sql" "$db_container:/tmp/llenapp-restore-$file.sql"
-          done
-          if ! docker exec "$db_container" psql -Xq -U postgres -d postgres --single-transaction \
-            -v ON_ERROR_STOP=1 -v VERBOSITY=verbose \
-            -f /tmp/llenapp-restore-roles.sql -f /tmp/llenapp-restore-schema.sql \
-            -c 'set session_replication_role = replica' -f /tmp/llenapp-restore-data.sql \
-            >"$work/restore.log" 2>&1; then
-            python3 - "$work/restore.log" <<'PY'
-          import re
-          import sys
-          from pathlib import Path
-          error = Path(sys.argv[1]).read_text(errors='replace')
-          phase = re.search(r'/tmp/llenapp-restore-(roles|schema|data)\.sql:(\d+)', error)
-          state = re.search(r'ERROR:\s+([A-Z0-9]{5}):', error)
-          identifier = re.search(r'column "([a-zA-Z_][a-zA-Z_0-9]*)" of relation "([a-zA-Z_][a-zA-Z_0-9]*)" does not exist', error)
-          if identifier:
-              print(f'Missing column identifier: {identifier.group(2)}.{identifier.group(1)}')
-          relation = re.search(r'relation "([a-zA-Z_][a-zA-Z_0-9]*(?:\.[a-zA-Z_][a-zA-Z_0-9]*)?)" does not exist', error)
-          if relation:
-              print(f'Missing relation identifier: {relation.group(1)}')
-          print('Restore failed:', 'phase=' + (phase.group(1) if phase else 'unknown'),
-                'line=' + (phase.group(2) if phase else 'unknown'),
-                'sqlstate=' + (state.group(1) if state else 'unknown'))
-          PY
-            exit 1
-          fi
-          docker exec "$db_container" psql -XqAt -U postgres -d postgres -v ON_ERROR_STOP=1 \
-            -c "copy (select name from storage.objects where bucket_id = 'payment-proofs') to stdout with csv" \
-            > "$work/proofs.csv" 2>"$work/verify.log"
-          python3 - "$work" <<'PY'
-          import csv
-          import sys
-          from pathlib import Path
-
-          root = Path(sys.argv[1])
-          proofs = root / 'backup/storage/payment-proofs'
-          with (root / 'proofs.csv').open(newline='') as rows:
-              expected = {row[0] for row in csv.reader(rows)}
-          actual = {path.relative_to(proofs).as_posix() for path in proofs.rglob('*') if path.is_file()}
-          missing = expected - actual
-          extra = actual - expected
-          print(f'Payment proof inventory: {len(expected)} database entries, {len(actual)} restored files, '
-                f'{len(missing)} missing, {len(extra)} extra.')
-          if missing or extra:
-              raise SystemExit(1)
-          PY
-          docker exec "$db_container" psql -XqAt -U postgres -d postgres -v ON_ERROR_STOP=1 \
-            -c "select 'Restored rows: ' || count(*) || ' tenant(s)' from public.tenants; select 'Restored rows: ' || count(*) || ' sale(s)' from public.sales;"
-)
+          header = re.compile(r'^COPY "?([a-z_]+)"?\."?([a-z_0-9]+)"? \(([a-z_0-9", ]+)\) FROM stdin;\s*$')
           missing = set()
           with (root / 'backup/data.sql').open() as dump:
               for line in dump:
