@@ -39,3 +39,19 @@ jobs:
       - run: npx supabase db start
       - run: npx supabase test db
       - run: npx supabase db lint --level warning --fail-on warning
+
+  control-integration:
+    name: Control auth integration
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Start disposable local Supabase
+        run: npx supabase start
+      - name: Verify Control login and authorization
+        run: node scripts/test-control-auth-integration.mjs
