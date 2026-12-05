@@ -13,6 +13,7 @@
 ---
 
 ## 2. Cuentas e Infraestructura
+- **Vista previa de Control**: CI separa el paquete que apunta a `control-v2` para validar el primer operador antes de actualizar producción.
 - **Transición de Control**: compilación configurable con `VITE_CONTROL_FUNCTION_NAME=control-v2` para verificar el primer acceso antes de cambiar la consola actual.
 - **Publicación web LlenApp (2026-12-05)**: Pages `llenapp` recibió la compilación de la rama `release/pages-bundles`, basada en `main`, con `_headers` incluido. El dominio mostró los indicadores nuevos del panel. Control y migraciones Supabase siguen pendientes de la publicación coordinada.
 - **Control**: visor de auditoría paginado en revisión. La RPC de lectura se limita al rol de servicio.
