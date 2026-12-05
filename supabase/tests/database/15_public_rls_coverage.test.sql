@@ -35,27 +35,18 @@ select ok(
   'Every expected public application table exists and has RLS enabled'
 );
 
-select ok(
-  not exists (
-    select 1
-    from pg_class c
-    join pg_namespace n on n.oid = c.relnamespace
+select is(
+  array(
+    select c.relname::text
+    from pg_catalog.pg_class c
+    join pg_catalog.pg_namespace n on n.oid = c.relnamespace
     where n.nspname = 'public'
-      and c.relkind = 'r'
-      and c.relrowsecurity = false
-      and c.relname in (
-        'tenants', 'modules', 'tenant_modules', 'profiles',
-        'platform_admins', 'tenant_members', 'audit_log',
-        'exchange_rates', 'products', 'tanks', 'product_recipes',
-        'sales', 'sale_items', 'sale_payments', 'production_batches',
-        'water_movements', 'stock_movements', 'cash_registers',
-        'cash_shifts', 'cash_movements', 'delivery_zones',
-        'delivery_slots', 'customers', 'orders', 'order_items',
-        'message_templates', 'quality_checks', 'maintenance_tasks',
-        'maintenance_logs', 'order_payment_reports', 'quality_check_voids'
-      )
+      and c.relkind in ('r', 'p')
+      and not c.relrowsecurity
+    order by c.relname
   ),
-  'No public application table silently loses row-level security'
+  array[]::text[],
+  'Every ordinary or partitioned public table has RLS, including future tables'
 );
 
 select * from finish();
