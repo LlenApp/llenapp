@@ -107,8 +107,8 @@ Deno.serve(async (req) => {
     const { data, error } = await admin.auth.getUser(token)
     return error ? null : data.user?.id ?? null
   }, async (id) => {
-    const { data, error } = await admin.from('platform_admins').select('user_id').eq('user_id', id).maybeSingle()
-    return !error && data?.user_id === id
+    const { data, error } = await admin.rpc('control_operator_allowed', { p_user_id: id })
+    return !error && data === true
   })
   if (authorized !== 200) return json(req, authorized, { error: 'Acceso de operador no autorizado.' })
 

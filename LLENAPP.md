@@ -13,7 +13,7 @@
 ---
 
 ## 2. Cuentas e Infraestructura
-- **Control (rama en revisión)**: el build necesita URL y clave pública del proyecto. Las cuentas de operador deben estar autorizadas en `platform_admins` y tener TOTP verificado. Alta y validación operativa pendientes de un entorno autorizado.
+- **Control (rama en revisión)**: el build necesita URL y clave pública del proyecto. Las cuentas de operador deben estar autorizadas en `private.control_operators` y tener TOTP verificado. Alta y validación operativa pendientes de un entorno autorizado.
 - **Cloudflare (`startupllenapp@gmail.com`)**: Account `43e9c3f40066f291a99330a010fad73c` · Dominio `llenapp.com` (Zone `8b6b2433948d8547cc7323e357eab99d`) · Pages: `llenapp` (`llenapp-8xl.pages.dev`) y `llenapp-control` (`llenapp-control-d2p.pages.dev`).
 - **Zoho Mail Free Forever**: DNS verificado (`MX`, `SPF`, `DKIM`, `DMARC`). Principal: `alessandro@llenapp.com` + alias `admin@`, `ayuda@`, `ventas@`, `pagos@`, `hola@`.
 - **Supabase (`LlenApp`)**: Org `xlbakboijhrmtqxddhcv` · Proyecto `xoobhoqopxeeuikdvjco` (`https://xoobhoqopxeeuikdvjco.supabase.co`). **Única empresa: `demo1` = demo de ventas** (pedida por el dueño el 2026-12-02; borrarla desde Control cuando ya no sirva). NO crear otros datos demo salvo petición explícita.
