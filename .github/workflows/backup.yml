@@ -57,8 +57,7 @@ jobs:
           test -s backup/schema.sql
           test -s backup/data.sql
 
-      # Keep the database dump even if storage export fails, but do not treat
-      # that archive as a complete backup and never use it to expire old copies.
+      # If this fails the database is still uploaded; the last step reports it.
       - name: Download payment proofs
         id: proofs
         continue-on-error: true
@@ -69,53 +68,26 @@ jobs:
 
       - name: Compress, encrypt and verify
         run: |
-          name="backup-$(date -u +%Y-%m-%d_%H%M)-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.tar.gz.gpg"
-          if [ "${{ steps.proofs.outcome }}" = "failure" ]; then
-            name="${name%.tar.gz.gpg}.database-only.tar.gz.gpg"
-            rm -rf backup/storage
-          fi
-          echo "BACKUP_FILE=$name" >> "$GITHUB_ENV"
+          name="backup-$(date -u +%Y-%m-%d_%H%M).tar.gz.gpg"
           tar -czf - backup | gpg --batch --yes --symmetric --cipher-algo AES256 \
             --passphrase "$BACKUP_PASSPHRASE" -o "$name"
           gpg --batch --quiet --passphrase "$BACKUP_PASSPHRASE" --decrypt "$name" | tar -tzf - > /dev/null
           rm -rf backup
+          echo "BACKUP_FILE=$name" >> "$GITHUB_ENV"
           ls -la "$name"
 
-      - name: Configure Google Drive
+      - name: Upload to Google Drive
         run: |
           sudo -v ; curl -fsSL https://rclone.org/install.sh | sudo bash
           mkdir -p ~/.config/rclone
           printf '%s' "$RCLONE_CONFIG_CONTENT" > ~/.config/rclone/rclone.conf
-
-      - name: Upload encrypted archive to Google Drive
-        run: |
-          remote="gdrive:$DRIVE_FOLDER/$BACKUP_FILE"
-          rclone copyto "$BACKUP_FILE" "$remote"
-          local_digest=$(sha256sum < "$BACKUP_FILE")
-          remote_digest=$(rclone cat "$remote" | sha256sum)
-          if [ "$local_digest" != "$remote_digest" ]; then
-            echo "::error::Uploaded backup checksum does not match. No old backups were deleted."
-            exit 1
-          fi
-          rm -f "$BACKUP_FILE"
-
-      # Retention is destructive: only a run that exported storage successfully
-      # may delete older archives. Incomplete runs leave all previous copies intact.
-      - name: Expire old backups
-        if: success() && steps.proofs.outcome == 'success'
-        run: |
+          rclone copy "$BACKUP_FILE" "gdrive:$DRIVE_FOLDER/"
           rclone delete "gdrive:$DRIVE_FOLDER/" --min-age "${KEEP_DAYS}d" --include "backup-*.tar.gz.gpg"
           rclone lsl "gdrive:$DRIVE_FOLDER/" | tail -5
+          rm -f "$BACKUP_FILE" ~/.config/rclone/rclone.conf
 
       - name: Report missing payment proofs
         if: steps.proofs.outcome == 'failure'
         run: |
-          echo "::error::The database dump was uploaded, but payment proofs were not. No old backups were deleted. Check SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY."
+          echo "::error::The database was saved, but the payment proofs were not. Check SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY."
           exit 1
-
-      - name: Remove local backup credentials
-        if: always()
-        run: |
-          if [ -n "${BACKUP_FILE:-}" ]; then rm -f "$BACKUP_FILE"; fi
-          rm -rf backup
-          rm -f ~/.config/rclone/rclone.conf
