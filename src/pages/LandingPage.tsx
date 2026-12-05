@@ -656,6 +656,9 @@ export function LandingPage() {
             )
           })}
         </div>
+        <p className="mt-5 text-center text-sm">
+          <a href="/guias/operar-un-llenadero/" className="text-[#8DB8FF] underline underline-offset-4">Guía para operar un llenadero de agua</a>
+        </p>
         <p className="mt-5 flex items-center justify-center gap-2 text-sm text-muted-foreground">
           <ShieldCheck className="size-4 text-[#6DA4FF]" aria-hidden /> Cada planta en su espacio aislado, con auditoría y respaldo diario cifrado.
         </p>
