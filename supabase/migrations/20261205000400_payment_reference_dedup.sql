@@ -1,11 +1,6 @@
 -- Prevent reuse of payment references across POS sales and web-order reports.
--- The advisory transaction lock serializes concurrent inserts for the same
--- tenant/reference pair across both tables.
---
--- Exception: delivering an already-paid web order creates a sale payment row
--- for the very same accepted report. That is a second representation of the
--- same payment, not a second payment. Permit it only when order, tenant,
--- method, normalized reference and amount all match an accepted report.
+-- A prepaid order delivery is the one intentional exception: its accepted
+-- report and generated sale-payment row represent the same underlying payment.
 
 create or replace function private.guard_duplicate_payment_reference()
 returns trigger
@@ -15,7 +10,7 @@ set search_path = ''
 as $$
 declare
   v_reference text;
-  v_duplicate boolean;
+  v_duplicate boolean := false;
 begin
   if new.reference is null or btrim(new.reference) = '' then
     return new;
@@ -28,30 +23,52 @@ begin
     hashtextextended(new.tenant_id::text || ':' || v_reference, 0)
   );
 
-  select exists (
-    select 1
-    from public.sale_payments p
-    where p.tenant_id = new.tenant_id
-      and upper(regexp_replace(btrim(p.reference), '\s', '', 'g')) = v_reference
-      and not (tg_table_name = 'sale_payments' and p.id = new.id)
-    union all
-    select 1
-    from public.order_payment_reports r
-    where r.tenant_id = new.tenant_id
-      and upper(regexp_replace(btrim(r.reference), '\s', '', 'g')) = v_reference
-      and not (
-        tg_table_name = 'order_payment_reports'
-        and r.id = new.id
-      )
-      -- Same accepted web-order payment being carried into its delivery sale.
-      and not (
-        tg_table_name = 'sale_payments'
-        and r.order_id = new.sale_id
-        and r.status = 'accepted'
-        and r.method = new.method
-        and r.amount = new.amount
-      )
-  ) into v_duplicate;
+  if tg_table_name = 'sale_payments' then
+    -- A sale payment may mirror the accepted payment report for this exact
+    -- order, but may not reuse any other order report's reference.
+    select exists (
+      select 1
+      from public.order_payment_reports r
+      where r.tenant_id = new.tenant_id
+        and upper(regexp_replace(btrim(r.reference), '\s', '', 'g')) = v_reference
+        and not (
+          r.order_id = new.sale_id
+          and r.status = 'accepted'
+          and r.method = new.method
+          and r.amount = new.amount
+        )
+    ) into v_duplicate;
+
+    if exists (
+      select 1
+      from public.sale_payments p
+      where p.tenant_id = new.tenant_id
+        and upper(regexp_replace(btrim(p.reference), '\s', '', 'g')) = v_reference
+        and p.id is distinct from new.id
+    ) then
+      v_duplicate := true;
+    end if;
+  elsif tg_table_name = 'order_payment_reports' then
+    select exists (
+      select 1
+      from public.sale_payments p
+      where p.tenant_id = new.tenant_id
+        and upper(regexp_replace(btrim(p.reference), '\s', '', 'g')) = v_reference
+    ) into v_duplicate;
+
+    if exists (
+      select 1
+      from public.order_payment_reports r
+      where r.tenant_id = new.tenant_id
+        and upper(regexp_replace(btrim(r.reference), '\s', '', 'g')) = v_reference
+        and r.id is distinct from new.id
+    ) then
+      v_duplicate := true;
+    end if;
+  else
+    raise exception 'Tabla no admitida para validar referencias de pago'
+      using errcode = 'check_violation';
+  end if;
 
   if v_duplicate then
     raise exception 'Esta referencia de pago ya fue registrada en esta empresa'
