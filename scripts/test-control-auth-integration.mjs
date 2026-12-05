@@ -23,10 +23,11 @@ assert.ifError(createError)
 const id = account.user.id
 assert.match(id, /^[0-9a-f-]{36}$/i)
 
-function operatorMembership(enabled) {
+function operatorMembership(enabled, target = id) {
+  assert.match(target, /^[0-9a-f-]{36}$/i)
   const sql = enabled
-    ? "insert into private.control_operators (user_id) values ('" + id + "')"
-    : "delete from private.control_operators where user_id = '" + id + "'"
+    ? "insert into private.control_operators (user_id) values ('" + target + "')"
+    : "delete from private.control_operators where user_id = '" + target + "'"
   execFileSync('docker', ['exec', 'supabase_db_agua-erp', 'psql', '-Xq', '-v', 'ON_ERROR_STOP=1',
     '-U', 'postgres', '-d', 'postgres', '-c', sql], { stdio: 'inherit' })
 }
@@ -57,7 +58,7 @@ async function assertAccess(token, expected, label, body = { action: 'overview' 
   console.log(label + ': ' + response.status)
 }
 
-async function verifyBrowserLogin(secret) {
+async function verifyBrowserLogin(secret, credentials = { email, password }) {
   const root = process.env.CONTROL_PLAYWRIGHT_ROOT
   assert.ok(root, 'Expected the path of the CI browser test installation')
   const { chromium } = await import(pathToFileURL(resolve(root, 'node_modules/playwright/index.mjs')).href)
@@ -78,13 +79,20 @@ async function verifyBrowserLogin(secret) {
     browser = await chromium.launch()
     const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
     await page.goto(controlUrl)
-    await page.getByLabel('Correo', { exact: true }).fill(email)
-    await page.getByLabel('Contraseña', { exact: true }).fill(password)
+    await page.getByLabel('Correo', { exact: true }).fill(credentials.email)
+    await page.getByLabel('Contraseña', { exact: true }).fill(credentials.password)
     await page.getByRole('button', { name: 'Entrar al control' }).click()
     const field = page.getByLabel('Código de autenticación')
     await field.waitFor()
-    // Use a new time window after the API test consumed the preceding code.
-    await delay(30000 - Date.now() % 30000 + 1000)
+    if (secret) {
+      // Use a new time window after the API test consumed the preceding code.
+      await delay(30000 - Date.now() % 30000 + 1000)
+    } else {
+      await page.getByAltText('Código QR para el autenticador').waitFor()
+      await page.getByText('Introducir clave manualmente', { exact: true }).click()
+      secret = await page.locator('details code').innerText()
+      console.log('Chromium: first-time operator generated a TOTP factor')
+    }
     await field.fill(totp(secret))
     await page.getByRole('button', { name: 'Entrar al control' }).click()
     await page.getByRole('button', { name: /^Empresas/ }).waitFor()
@@ -138,6 +146,17 @@ try {
     "' and tenant_id = '" + tenant + "' and http_status = 400 and finished_at is not null"), '2')
   console.log('Privileged safeguard: incorrect slug rejected and both attempts attributed')
   await verifyBrowserLogin(enrolled.data.totp.secret)
+  const freshCredentials = { email: 'first-operator-' + randomUUID() + '@fixture.test', password: randomUUID() }
+  const fresh = await admin.auth.admin.createUser({ ...freshCredentials, email_confirm: true })
+  assert.ifError(fresh.error)
+  try {
+    operatorMembership(true, fresh.data.user.id)
+    await verifyBrowserLogin(null, freshCredentials)
+  } finally {
+    operatorMembership(false, fresh.data.user.id)
+    const removed = await admin.auth.admin.deleteUser(fresh.data.user.id)
+    assert.ifError(removed.error)
+  }
   operatorMembership(false)
   await assertAccess(token, 403, 'Same MFA session after membership removal')
 } finally {

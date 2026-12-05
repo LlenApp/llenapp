@@ -66,7 +66,7 @@
 **Pendiente para producción:** restaurar una copia real con acceso seguro, autorizar el cambio del workflow programado, aprovisionar operadores y TOTP en el proyecto real, y publicar migraciones, API y web en una ventana coordinada. Las cifras de carga de CI describen cuatro plantas sintéticas. La capacidad para cientos requiere una prueba representativa.
 
 ### Hecho recientemente
-- **Control**: registro inicial del autenticador únicamente para una cuenta autorizada. Las operaciones de la consola siguen exigiendo TOTP verificado.
+- **Control**: registro inicial del autenticador únicamente para una cuenta autorizada. Las operaciones de la consola siguen exigiendo TOTP verificado. Chromium prueba tanto un operador con autenticador anterior como el primer registro de un operador sintético.
 - **Publicación parcial**: frontend de `llenapp.com` verificado después de la carga directa en Pages. Los ZIP de LlenApp y Control se generaron en [CI](https://github.com/LlenApp/llenapp/actions/runs/47536517818). No se reemplazó la función ni la interfaz de Control.
 - **Control**: consulta de operaciones de operador en la consola, con fecha, empresa, resultado y paginación. Chromium verifica los dos intentos rechazados del piloto.
 - **Historial de auditoría**: permite cargar cambios anteriores por cursor tipado, filtrar por rango de fechas de Caracas, módulo e identificador. Conserva el corte existente y detiene la consulta si no puede verificarlo.
