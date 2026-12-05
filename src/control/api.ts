@@ -32,10 +32,10 @@ function toHex(buf: ArrayBuffer): string {
     .join('')
 }
 
-async function signPayload(secret: string, timestamp: string, rawBody: string): Promise<string> {
+async function signPayload(secret: string, timestamp: string, nonce: string, rawBody: string): Promise<string> {
   const enc = new TextEncoder()
   const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
-  const sig = await crypto.subtle.sign('HMAC', key, enc.encode(`${timestamp}.${rawBody}`))
+  const sig = await crypto.subtle.sign('HMAC', key, enc.encode(`${timestamp}.${nonce}.${rawBody}`))
   return toHex(sig)
 }
 
@@ -43,7 +43,8 @@ export async function callControl<T>(creds: ControlCredentials, payload: Record<
   const origin = new URL(creds.supabaseUrl).origin
   const rawBody = JSON.stringify(payload)
   const timestamp = String(Date.now())
-  const signature = await signPayload(creds.secret, timestamp, rawBody)
+  const nonce = crypto.randomUUID()
+  const signature = await signPayload(creds.secret, timestamp, nonce, rawBody)
 
   const res = await fetch(`${origin}/functions/v1/control`, {
     method: 'POST',
@@ -51,6 +52,7 @@ export async function callControl<T>(creds: ControlCredentials, payload: Record<
       'Content-Type': 'application/json',
       apikey: creds.anonKey,
       'x-control-timestamp': timestamp,
+      'x-control-nonce': nonce,
       'x-control-signature': signature,
     },
     body: rawBody,
