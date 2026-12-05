@@ -57,7 +57,8 @@ jobs:
           test -s backup/schema.sql
           test -s backup/data.sql
 
-      # If this fails the database is still uploaded; the last step reports it.
+      # Keep the database dump even if storage export fails, but do not treat
+      # that archive as a complete backup and never use it to expire old copies.
       - name: Download payment proofs
         id: proofs
         continue-on-error: true
@@ -76,18 +77,33 @@ jobs:
           echo "BACKUP_FILE=$name" >> "$GITHUB_ENV"
           ls -la "$name"
 
-      - name: Upload to Google Drive
+      - name: Configure Google Drive
         run: |
           sudo -v ; curl -fsSL https://rclone.org/install.sh | sudo bash
           mkdir -p ~/.config/rclone
           printf '%s' "$RCLONE_CONFIG_CONTENT" > ~/.config/rclone/rclone.conf
+
+      - name: Upload encrypted archive to Google Drive
+        run: |
           rclone copy "$BACKUP_FILE" "gdrive:$DRIVE_FOLDER/"
+          rclone lsl "gdrive:$DRIVE_FOLDER/" | tail -5
+          rm -f "$BACKUP_FILE"
+
+      # Retention is destructive: only a run that exported storage successfully
+      # may delete older archives. Incomplete runs leave all previous copies intact.
+      - name: Expire old backups
+        if: steps.proofs.outcome == 'success'
+        run: |
           rclone delete "gdrive:$DRIVE_FOLDER/" --min-age "${KEEP_DAYS}d" --include "backup-*.tar.gz.gpg"
           rclone lsl "gdrive:$DRIVE_FOLDER/" | tail -5
-          rm -f "$BACKUP_FILE" ~/.config/rclone/rclone.conf
 
       - name: Report missing payment proofs
         if: steps.proofs.outcome == 'failure'
         run: |
-          echo "::error::The database was saved, but the payment proofs were not. Check SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY."
+          echo "::error::The database dump was uploaded, but payment proofs were not. No old backups were deleted. Check SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY."
           exit 1
+
+      - name: Remove local backup credentials
+        if: always()
+        run: |
+          rm -f "$BACKUP_FILE" ~/.config/rclone/rclone.conf
