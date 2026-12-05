@@ -53,5 +53,11 @@ jobs:
       - run: npm ci
       - name: Start disposable local Supabase
         run: npx supabase start
+      - name: Install Chromium for the isolated browser test
+        run: |
+          npm install --prefix "$RUNNER_TEMP/control-browser" --no-save playwright@1.58.2
+          "$RUNNER_TEMP/control-browser/node_modules/.bin/playwright" install --with-deps chromium
       - name: Verify Control login and authorization
+        env:
+          CONTROL_PLAYWRIGHT_ROOT: ${{ runner.temp }}/control-browser
         run: node scripts/test-control-auth-integration.mjs

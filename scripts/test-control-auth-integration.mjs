@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
+import { pathToFileURL } from 'node:url'
+import { resolve } from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
+import { spawn, execFileSync } from 'node:child_process'
 import { createHmac, randomUUID } from 'node:crypto'
 import { createClient } from '@supabase/supabase-js'
 
@@ -54,6 +57,45 @@ async function assertAccess(token, expected, label) {
   console.log(label + ': ' + response.status)
 }
 
+async function verifyBrowserLogin(secret) {
+  const root = process.env.CONTROL_PLAYWRIGHT_ROOT
+  assert.ok(root, 'Expected the path of the CI browser test installation')
+  const { chromium } = await import(pathToFileURL(resolve(root, 'node_modules/playwright/index.mjs')).href)
+  const controlUrl = 'http://127.0.0.1:5174'
+  const server = spawn(process.execPath, [
+    'node_modules/vite/bin/vite.js', '--config', 'vite.control.config.ts', '--host', '127.0.0.1', '--strictPort',
+  ], {
+    stdio: 'inherit',
+    env: { ...process.env, VITE_SUPABASE_URL: API_URL, VITE_SUPABASE_ANON_KEY: ANON_KEY },
+  })
+  let browser
+  try {
+    const deadline = Date.now() + 30000
+    while (!(await fetch(controlUrl, { signal: AbortSignal.timeout(1500) }).then(r => r.ok, () => false))) {
+      assert.ok(server.exitCode === null && Date.now() < deadline, 'Control did not start on its loopback port')
+      await delay(200)
+    }
+    browser = await chromium.launch()
+    const page = await browser.newPage()
+    await page.goto(controlUrl)
+    await page.getByLabel('Correo', { exact: true }).fill(email)
+    await page.getByLabel('Contraseña', { exact: true }).fill(password)
+    await page.getByRole('button', { name: 'Entrar al control' }).click()
+    const field = page.getByLabel('Código de autenticación')
+    await field.waitFor()
+    // Use a new time window after the API test consumed the preceding code.
+    await delay(30000 - Date.now() % 30000 + 1000)
+    await field.fill(totp(secret))
+    await page.getByRole('button', { name: 'Entrar al control' }).click()
+    await page.getByRole('button', { name: /^Empresas/ }).waitFor()
+    await page.getByRole('button', { name: 'Salir', exact: true }).click()
+    await page.getByLabel('Correo', { exact: true }).waitFor()
+    console.log('Chromium: operator completed password, TOTP, dashboard and sign-out')
+  } finally {
+    try { await browser?.close() } finally { server.kill() }
+  }
+}
+
 try {
   const login = await client.auth.signInWithPassword({ email, password })
   assert.ifError(login.error)
@@ -72,6 +114,7 @@ try {
   await assertAccess(token, 403, 'MFA session without operator membership')
   operatorMembership(true)
   await assertAccess(token, 200, 'Authorized operator with MFA')
+  await verifyBrowserLogin(enrolled.data.totp.secret)
   operatorMembership(false)
   await assertAccess(token, 403, 'Same MFA session after membership removal')
 } finally {
