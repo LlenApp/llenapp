@@ -10,7 +10,7 @@ const WHATSAPP = 'https://wa.me/584127558246'
 const wa = (text: string) => `${WHATSAPP}?text=${encodeURIComponent(text)}`
 
 const BASE_ITEMS = [
-  'Punto de venta rápido con PIN por vendedor y modo sin internet',
+  'Punto de venta rápido con PIN por vendedor',
   'Tasa BCV automática y cobros mixtos ($ / Bs / USDT)',
   'Vuelto en Bs redondeado y registrado en el turno',
   'Inventario de tanques crudos, filtrados y hielo',
@@ -30,7 +30,7 @@ const PRO_ITEMS = [
 const FAQS = [
   {
     q: '¿Funciona si se va el internet en el llenadero?',
-    a: 'Sí. El punto de venta guarda productos, precios y tasa del día en el equipo. Sin internet sigues vendiendo y las ventas se envían solas apenas vuelve la conexión.',
+    a: 'Para la operación diaria, cuenta con una conexión a internet. Si se interrumpe durante un cobro, confirma que la venta quedó registrada antes de volver a cobrar.',
   },
   {
     q: '¿LlenApp emite facturas fiscales del SENIAT?',
@@ -69,7 +69,7 @@ const MODULES: Module[] = [
     kicker: 'PUNTO DE VENTA',
     title: 'Cobra rápido, con el vuelto resuelto.',
     desc: 'Productos con atajos F1–F9, precios en $ y Bs con la tasa del día, teclado en pantalla y vuelto exacto o redondeado a billetes.',
-    points: ['Cinco formas de pago en una misma venta', 'Nota de entrega con QR', 'Sigue vendiendo aunque se caiga el internet'],
+    points: ['Cinco formas de pago en una misma venta', 'Nota de entrega con QR'],
     img: '/landing/cobro.webp',
     alt: 'Punto de venta cobrando con teclado en pantalla y sistema de vuelto',
     spot: { x: 84, y: 72, label: 'Sistema de vuelto' },
@@ -450,7 +450,7 @@ export function LandingPage() {
           </h1>
           <p className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-muted-foreground md:text-[19px]">
             Vende en dólares y bolívares, cuadra la caja en minutos y despacha pedidos a domicilio. Un solo sistema para el
-            mostrador, la oficina y la calle, aunque se caiga el internet.
+            mostrador, la oficina y la calle.
           </p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
             <a
@@ -495,7 +495,7 @@ export function LandingPage() {
       <section className="mx-auto mt-28 max-w-5xl px-6 md:px-10">
         <p className="text-center text-sm text-muted-foreground">Hecho en Venezuela para plantas purificadoras y embotelladoras de agua</p>
         <div className="mt-5 flex flex-wrap justify-center gap-2.5">
-          {['Tasa BCV automática', 'Pago móvil verificado', 'Ventas sin internet', 'Vuelto en $ y Bs', 'Choferes y rutas', 'Bitácora sanitaria'].map((c) => (
+          {['Tasa BCV automática', 'Pago móvil verificado', 'Vuelto en $ y Bs', 'Choferes y rutas', 'Bitácora sanitaria'].map((c) => (
             <span key={c} className="inline-flex h-10 items-center gap-2 rounded-full border border-[#2B2F37] bg-[#14161A] px-4 text-sm font-medium">
               <span className="size-1.5 rounded-full bg-primary" aria-hidden /> {c}
             </span>
@@ -511,19 +511,12 @@ export function LandingPage() {
           Pensado para la realidad de una planta en Venezuela.
         </h2>
         <div className="mt-10 grid gap-4 md:grid-cols-2">
-          <article id="sin-internet" className={card}>
-            <p className={kicker}>SIN INTERNET</p>
-            <h3 className="mt-2.5 font-display text-2xl font-extrabold tracking-[-0.02em]">Se cae la conexión. La venta no.</h3>
-            <div className="mt-5 space-y-2 text-sm">
-              <div className="flex items-center justify-between rounded-[10px] bg-[#1B1E24] px-3 py-2.5">
-                <span><span className="lp-blink text-warning">●</span> Sin conexión</span>
-                <span className="font-mono text-muted-foreground">2 ventas guardadas</span>
-              </div>
-              <div className="flex items-center justify-between rounded-[10px] bg-[#1B1E24] px-3 py-2.5">
-                <span><span className="text-success">●</span> Conexión de vuelta</span>
-                <span className="font-mono text-success">enviadas ✓</span>
-              </div>
-            </div>
+          <article className={card}>
+            <p className={kicker}>CIERRE DE CAJA</p>
+            <h3 className="mt-2.5 font-display text-2xl font-extrabold tracking-[-0.02em]">Cada turno tiene su cuadre.</h3>
+            <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">
+              El vendedor registra lo que contó y el dueño revisa las diferencias por forma de pago.
+            </p>
           </article>
 
           <article className={card}>

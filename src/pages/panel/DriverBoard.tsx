@@ -120,7 +120,7 @@ export function DriverBoard({ orders, drivers, zoneName, slotName, busy, onAssig
             ))}
             {c.list.length === 0 && (
               <li className="rounded-md border border-dashed px-3 py-6 text-center text-xs text-muted-foreground">
-                Todos los pedidos tienen chofer.
+                {open.length ? 'Todos los pedidos por entregar tienen chofer.' : 'No hay pedidos por entregar para este día y turno.'}
               </li>
             )}
           </Column>

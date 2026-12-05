@@ -13,6 +13,7 @@
 ---
 
 ## 2. Cuentas e Infraestructura
+- **Hardening de la rama principal**: integración mediante PR #20. No aplicar las migraciones ni reemplazar Control en producción sin una ventana autorizada. El workflow programado de respaldos conserva su versión existente.
 - **Cloudflare (`startupllenapp@gmail.com`)**: Account `43e9c3f40066f291a99330a010fad73c` · Dominio `llenapp.com` (Zone `8b6b2433948d8547cc7323e357eab99d`) · Pages: `llenapp` (`llenapp-8xl.pages.dev`) y `llenapp-control` (`llenapp-control-d2p.pages.dev`).
 - **Zoho Mail Free Forever**: DNS verificado (`MX`, `SPF`, `DKIM`, `DMARC`). Principal: `alessandro@llenapp.com` + alias `admin@`, `ayuda@`, `ventas@`, `pagos@`, `hola@`.
 - **Supabase (`LlenApp`)**: Org `xlbakboijhrmtqxddhcv` · Proyecto `xoobhoqopxeeuikdvjco` (`https://xoobhoqopxeeuikdvjco.supabase.co`). **Única empresa: `demo1` = demo de ventas** (pedida por el dueño el 2026-12-02; borrarla desde Control cuando ya no sirva). NO crear otros datos demo salvo petición explícita.
@@ -46,6 +47,19 @@
 ---
 
 ## 5. Bitácora y Pendientes
+
+### Auditoría de preparación para piloto — 2026-12-05
+
+| Área | Corrección y evidencia |
+| --- | --- |
+| Control | Cuentas individuales, TOTP y revocación por solicitud (#16), con bitácora de mutaciones por operador y confirmación de slug (#21). El mecanismo HMAC compartido del #9 se descarta como candidato de integración. |
+| Caja y POS | Bloqueos de turno y PIN (#10, #11, #15), cuadre ciego conciliado y cierre accesible en móvil (#22). Las pruebas cubren ambas secuencias de cierre y sincronización. |
+| Inventario y pagos | Ajustes absolutos serializados y referencias únicas POS ↔ portal (#12, #14). Casos concurrentes con dos conexiones verifican el saldo y un solo cobro. |
+| RLS y BCV | CI comprueba las tablas públicas de hoy y futuras (#13), y utiliza la fecha local de Caracas para seleccionar la tasa. El piloto verificó 48 ventas en cuatro empresas. |
+| Experiencia operativa | Indicadores de pagos separados, estados de carga explícitos, comunicación comercial sin promesa offline y estado vacío de despacho (#17–#19). Pruebas en Chromium a 390 px cubren Control, caja y reparto. |
+| Respaldos | CI cifra y restaura base y comprobante sintéticos. La retención verificada de #8 queda en revisión porque cambiar su workflow programado activa el cambio sobre el Drive real. |
+
+**Pendiente para producción:** restaurar una copia real con acceso seguro, autorizar el cambio del workflow programado, aprovisionar operadores y TOTP en el proyecto real, y publicar migraciones, API y web en una ventana coordinada. Las cifras de carga de CI describen cuatro plantas sintéticas. La capacidad para cientos requiere una prueba representativa.
 
 ### Hecho recientemente
 - **Producción & Cuentas**: Dominio `llenapp.com` + `control.llenapp.com`, Zoho Mail, Supabase `LlenApp` (BD limpia `0` empresas), GitHub `LlenApp/llenapp`, respaldos diarios `rclone` en `startupllenapp@gmail.com` probados (`backup-2026-11-29_1901.tar.gz.gpg`).

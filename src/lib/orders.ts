@@ -173,3 +173,27 @@ export async function reportPayment(input: {
   if (!data?.report_id) throw new Error(data?.error ?? 'No se pudo enviar el pago')
   return data.report_id
 }
+
+export function useOrdersList(tenantId: string, enabled = true) {
+  return useQuery({
+    queryKey: ['orders-list', tenantId],
+    enabled,
+    refetchInterval: 30_000,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('orders')
+        .select('id, number, status, channel, contact_name, phone, delivery_date, total_usd, created_at, payment_hint, zone:delivery_zones(name), slot:delivery_slots(name), order_payment_reports(status)')
+        .eq('tenant_id', tenantId)
+        .order('created_at', { ascending: false })
+        .limit(400)
+      if (error) throw error
+      return data.map((o) => ({
+        ...o,
+        number: Number(o.number),
+        total_usd: Number(o.total_usd),
+        payment: paymentStatusOf(o.status, o.order_payment_reports),
+      }))
+    },
+  })
+}
+
