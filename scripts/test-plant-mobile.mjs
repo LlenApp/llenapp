@@ -125,13 +125,21 @@ try {
   await reparto.getByRole('button', { name: 'Entregar y cobrar' }).click()
   await reparto.getByRole('button', { name: /^Cobrar/ }).click()
   await payCash(reparto, 'deliver_order')
-  await reparto.getByText(/Entrega registrada/).waitFor()
+  const delivery = reparto.getByRole('dialog')
+  await delivery.getByText(/Entrega registrada/).waitFor()
+  await delivery.getByRole('button', { name: 'Listo', exact: true }).click()
+  await closeShift(reparto)
   assert.equal(sql("select status || '|' || (sale_id is not null) from public.orders where id = '" + order + "'"),
     'delivered|true')
   assert.equal(sql("select count(*) || '|' || sum(total_usd) from public.sales where tenant_id = '" + tenant + "'"), '2|2.00')
-  assert.equal(sql("select count(*) from public.cash_shifts where tenant_id = '" + tenant +
-    "' and status = 'closed' and counted_cash_usd = 1 and expected_cash_usd = 1"), '1')
-  console.log('Mobile delivery: driver dispatched, collected and delivered; database reconciled two sales')
+  for (const operator of [cashier, driver]) {
+    assert.equal(sql(`
+      select count(*) from public.cash_shifts
+      where tenant_id = '${tenant}' and opened_by = '${operator.id}'
+        and status = 'closed' and counted_cash_usd = 1 and expected_cash_usd = 1
+    `), '1', 'The operator must have one closed and reconciled shift')
+  }
+  console.log('Mobile delivery: driver dispatched, collected and closed a separately reconciled shift')
 } finally {
   try { await browser?.close() } finally { server?.kill() }
   // The CI project is discarded. Finance fixtures intentionally retain their actor references until then.
