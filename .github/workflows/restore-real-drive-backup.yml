@@ -109,6 +109,12 @@ jobs:
           error = Path(sys.argv[1]).read_text(errors='replace')
           phase = re.search(r'/tmp/llenapp-restore-(roles|schema|data)\.sql:(\d+)', error)
           state = re.search(r'ERROR:\s+([A-Z0-9]{5}):', error)
+          identifier = re.search(r'column "([a-zA-Z_][a-zA-Z_0-9]*)" of relation "([a-zA-Z_][a-zA-Z_0-9]*)" does not exist', error)
+          if identifier:
+              print(f'Missing column identifier: {identifier.group(2)}.{identifier.group(1)}')
+          relation = re.search(r'relation "([a-zA-Z_][a-zA-Z_0-9]*(?:\.[a-zA-Z_][a-zA-Z_0-9]*)?)" does not exist', error)
+          if relation:
+              print(f'Missing relation identifier: {relation.group(1)}')
           print('Restore failed:', 'phase=' + (phase.group(1) if phase else 'unknown'),
                 'line=' + (phase.group(2) if phase else 'unknown'),
                 'sqlstate=' + (state.group(1) if state else 'unknown'))
