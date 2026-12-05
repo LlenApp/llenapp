@@ -18,7 +18,7 @@ const BASE_ITEMS = [
   'Notas de entrega con QR (no fiscal) y reportes Excel',
 ]
 
-const PRO_ITEMS = [
+const CUSTOM_ITEMS = [
   'Todo lo incluido en el Plan Básico',
   'Portal web propio (llenapp.com/tu-planta) con afiche QR',
   'Recepción y verificación de Pago móvil y USDT',
@@ -42,7 +42,7 @@ const FAQS = [
   },
   {
     q: '¿Cómo piden mis clientes a domicilio?',
-    a: 'Con el Plan Pro tu planta recibe su enlace (llenapp.com/tu-planta) y un afiche QR. El cliente elige, deja su dirección y reporta su pago móvil sin crear contraseñas.',
+    a: 'Con el plan Personalizado, si tu cotización incluye el portal, tu planta recibe su enlace (llenapp.com/tu-planta) y un afiche QR. El cliente elige, deja su dirección y reporta su pago móvil sin crear contraseñas.',
   },
 ]
 
@@ -567,9 +567,6 @@ export function LandingPage() {
       {/* PLANS */}
       <section id="planes" className="relative mx-auto mt-28 md:mt-36 max-w-5xl scroll-mt-24 px-6 md:px-10">
         <div className="text-center">
-          <span className="inline-flex items-center rounded-full border border-primary/40 bg-primary/10 px-3.5 py-1 text-xs font-semibold text-[#6DA4FF]">
-            Lanzamiento: 50 % de descuento en la instalación
-          </span>
           <h2 className="mt-4 font-display text-4xl font-extrabold tracking-[-0.035em] md:text-5xl">Un plan para cada planta.</h2>
           <p className="mx-auto mt-3 max-w-xl text-muted-foreground">Dejamos tu planta configurada con tu catálogo, tanques, tasa BCV y capacitación al equipo.</p>
         </div>
@@ -581,7 +578,7 @@ export function LandingPage() {
               $15<span className="font-sans text-base font-medium text-muted-foreground"> / mes</span>
             </p>
             <p className="mt-2 text-xs text-muted-foreground">
-              Instalación: <span className="line-through opacity-70">$100</span> <b className="text-foreground">$50</b>
+              Instalación: <b className="text-foreground">$50</b> en un pago único
             </p>
             <ul className="mt-6 flex-1 space-y-3 text-sm">
               {BASE_ITEMS.map((item) => (
@@ -602,19 +599,16 @@ export function LandingPage() {
           </div>
           <div className="rounded-[24px] bg-gradient-to-b from-[#6DA4FF] to-[#1553D6] p-px">
             <div className="flex h-full flex-col rounded-[23px] bg-[#16191E] p-7 md:p-8">
-              <p className="flex items-center justify-between text-lg font-bold">
-                Plan Pro
-                <span className="rounded-full bg-[#1C2A45] px-2.5 py-1 text-xs text-[#6DA4FF]">Recomendado</span>
-              </p>
-              <p className="mt-1 text-sm text-muted-foreground">Para plantas que reparten y reciben pedidos web.</p>
+              <p className="text-lg font-bold">Plan Personalizado</p>
+              <p className="mt-1 text-sm text-muted-foreground">Para plantas que necesitan reparto, pedidos web o módulos adicionales.</p>
               <p className="mt-6 font-display text-5xl font-extrabold tracking-tight tabular-nums">
-                $29<span className="font-sans text-base font-medium text-muted-foreground"> / mes</span>
+                A cotizar
               </p>
               <p className="mt-2 text-xs text-muted-foreground">
-                Instalación + portal QR: <span className="line-through opacity-70">$100</span> <b className="text-foreground">$50</b>
+                El precio se define según los módulos y la configuración de tu planta.
               </p>
               <ul className="mt-6 flex-1 space-y-3 text-sm">
-                {PRO_ITEMS.map((item) => (
+                {CUSTOM_ITEMS.map((item) => (
                   <li key={item} className="flex gap-2.5">
                     <Check className="mt-0.5 size-4 shrink-0 text-[#6DA4FF]" strokeWidth={2.5} aria-hidden />
                     {item}
@@ -622,12 +616,12 @@ export function LandingPage() {
                 ))}
               </ul>
               <a
-                href={wa('Hola, quiero activar el Plan Pro ($29/mes) de LlenApp.')}
+                href={wa('Hola, quiero una cotización del plan Personalizado de LlenApp para mi planta.')}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="mt-8 flex h-12 items-center justify-center gap-2 rounded-xl bg-primary font-bold text-[#0F1114] shadow-[inset_0_-3px_0_#1553D6] transition-transform hover:-translate-y-px"
               >
-                Activar Plan Pro <ArrowRight className="size-4" aria-hidden />
+                Solicitar cotización <ArrowRight className="size-4" aria-hidden />
               </a>
             </div>
           </div>
