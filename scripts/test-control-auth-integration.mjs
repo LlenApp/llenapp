@@ -106,7 +106,14 @@ try {
   await assertAccess(null, 401, 'Anonymous request')
   operatorMembership(true)
   await assertAccess(login.data.session.access_token, 403, 'Operator before MFA')
+  const canEnroll = await client.rpc('control_can_enroll_totp')
+  assert.ifError(canEnroll.error)
+  assert.equal(canEnroll.data, true, 'Operator can configure TOTP before having an AAL2 session')
   operatorMembership(false)
+
+  const blockedEnroll = await client.rpc('control_can_enroll_totp')
+  assert.ifError(blockedEnroll.error)
+  assert.equal(blockedEnroll.data, false, 'Unlisted account cannot use Control enrollment')
 
   const enrolled = await client.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'CI fixture' })
   assert.ifError(enrolled.error)

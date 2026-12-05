@@ -145,7 +145,7 @@ function UnlockControl({ onUnlocked }: { onUnlocked: (c: ControlCredentials) => 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [code, setCode] = useState('')
-  const [pending, setPending] = useState<{ creds: ControlCredentials; factorId: string } | null>(null)
+  const [pending, setPending] = useState<{ creds: ControlCredentials; factorId: string; qrCode?: string; secret?: string } | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -171,8 +171,19 @@ function UnlockControl({ onUnlocked }: { onUnlocked: (c: ControlCredentials) => 
         if (login.error) throw new Error('No se pudo iniciar sesión con esos datos.')
         const factors = await candidate.client.auth.mfa.listFactors()
         const factor = factors.data?.totp.find(({ status }) => status === 'verified')
-        if (factors.error || !factor) throw new Error('Tu cuenta debe tener un autenticador configurado.')
-        setPending({ creds: candidate, factorId: factor.id })
+        if (factors.error) throw new Error('No se pudo comprobar el autenticador.')
+        if (factor) {
+          setPending({ creds: candidate, factorId: factor.id })
+        } else {
+          const allowed = await candidate.client.rpc('control_can_enroll_totp')
+          if (allowed.error || allowed.data !== true) throw new Error('Esta cuenta no está autorizada para Control.')
+          const enrolled = await candidate.client.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'LlenApp Control' })
+          if (enrolled.error || !enrolled.data.totp) throw new Error('No se pudo registrar el autenticador de Control.')
+          setPending({
+            creds: candidate, factorId: enrolled.data.id,
+            qrCode: enrolled.data.totp.qr_code, secret: enrolled.data.totp.secret,
+          })
+        }
       }
     } catch (err) {
       if (candidate && (!pending || verified)) {
@@ -210,10 +221,22 @@ function UnlockControl({ onUnlocked }: { onUnlocked: (c: ControlCredentials) => 
             </p>
           </div>
           {pending ? (
-            <Field id="c-code" label="Código de autenticación">
-              <Input id="c-code" inputMode="numeric" autoComplete="one-time-code" value={code}
-                onChange={(e) => setCode(e.target.value)} autoFocus />
-            </Field>
+            <>
+              {pending.qrCode && (
+                <div className="space-y-2">
+                  <p className="text-sm">Escanea este código con tu aplicación de autenticación.</p>
+                  <img src={pending.qrCode} alt="Código QR para el autenticador" className="size-40 rounded bg-white p-2" />
+                  <details className="text-xs text-muted-foreground">
+                    <summary>Introducir clave manualmente</summary>
+                    <code className="break-all">{pending.secret}</code>
+                  </details>
+                </div>
+              )}
+              <Field id="c-code" label="Código de autenticación">
+                <Input id="c-code" inputMode="numeric" autoComplete="one-time-code" value={code}
+                  onChange={(e) => setCode(e.target.value)} autoFocus />
+              </Field>
+            </>
           ) : (
             <>
               <Field id="c-email" label="Correo">
