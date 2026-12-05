@@ -1,8 +1,8 @@
 // Provider Control API Edge Function.
 //
 // Authenticates every request using HMAC-SHA256 with CONTROL_SECRET (never a
-// Supabase user account), rejecting replayed timestamps (> 5 min skew), then
-// executes the requested `control_*` RPC using the service_role key.
+// Supabase user account), enforcing a short timestamp window and a one-time
+// nonce stored atomically in Postgres before executing privileged operations.
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 import { z } from 'npm:zod@4'
 
@@ -14,7 +14,7 @@ function corsHeaders(req: Request) {
   const allow = CONTROL_ORIGIN_RE.test(origin) ? origin : 'https://llenapp-control.pages.dev'
   return {
     'Access-Control-Allow-Origin': allow,
-    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-control-timestamp, x-control-signature',
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-control-timestamp, x-control-nonce, x-control-signature',
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
     Vary: 'Origin',
   }
@@ -168,8 +168,6 @@ Deno.serve(async (req) => {
     recordFailure(ip)
     return json(req, 401, { error: 'Clave maestra incorrecta o reloj desincronizado.' })
   }
-  failedByIp.delete(ip)
-
   let rawJson: unknown = null
   try {
     rawJson = JSON.parse(rawBody)
@@ -202,6 +200,7 @@ Deno.serve(async (req) => {
   if (nonceAccepted !== true) {
     return json(req, 409, { error: 'Esta solicitud ya fue utilizada o expiró. Intenta de nuevo.' })
   }
+  failedByIp.delete(ip)
 
   switch (body.action) {
     case 'overview': {
