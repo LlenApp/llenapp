@@ -1,0 +1,139 @@
+name: Restore one real Drive backup in isolation
+on:
+  push:
+    branches: [validation/restore-real-drive-backup]
+    paths: ['.github/workflows/restore-real-drive-backup.yml']
+permissions:
+  contents: read
+concurrency:
+  group: restore-real-drive-backup
+  cancel-in-progress: false
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install the local database tooling
+        run: |
+          npm ci
+          sudo apt-get install -y rclone
+      - name: Restore and verify without exporting data
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+          RCLONE_CONFIG_CONTENT: ${{ secrets.RCLONE_CONFIG }}
+          DRIVE_FOLDER: ${{ vars.BACKUP_DRIVE_FOLDER || 'respaldos-erp' }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test -n "$BACKUP_PASSPHRASE"
+          test -n "$RCLONE_CONFIG_CONTENT"
+
+          work=$(mktemp -d "$RUNNER_TEMP/restore-check.XXXXXX")
+          db_container=supabase_db_llenapp-real-restore
+          cleanup() {
+            docker rm -f "$db_container" >/dev/null 2>&1 || true
+            gpgconf --kill gpg-agent >/dev/null 2>&1 || true
+            rm -rf -- "$work"
+          }
+          trap cleanup EXIT
+
+          export GNUPGHOME="$work/gnupg"
+          mkdir -m 700 "$GNUPGHOME"
+          printf '%s' "$RCLONE_CONFIG_CONTENT" > "$work/rclone.conf"
+          printf '%s\n' "$BACKUP_PASSPHRASE" > "$work/passphrase"
+          unset RCLONE_CONFIG_CONTENT BACKUP_PASSPHRASE
+
+          rclone --config "$work/rclone.conf" lsf "gdrive:$DRIVE_FOLDER/" --files-only > "$work/list"
+          name=$(LC_ALL=C grep -E '^backup-[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{4}(-[0-9]+-[0-9]+)?\.tar\.gz\.gpg$' "$work/list" | LC_ALL=C sort | tail -1)
+          test -n "$name"
+          rclone --config "$work/rclone.conf" copyto "gdrive:$DRIVE_FOLDER/$name" "$work/backup.gpg"
+          rm -f "$work/rclone.conf" "$work/list"
+
+          gpg --batch --pinentry-mode loopback --passphrase-file "$work/passphrase" \
+            --decrypt "$work/backup.gpg" > "$work/backup.tar.gz"
+          rm -f "$work/passphrase" "$work/backup.gpg"
+          gpgconf --kill gpg-agent
+          echo "Authenticated archive decrypted: $name"
+
+          python3 - "$work" <<'PY'
+          import sys
+          import tarfile
+          from pathlib import Path, PurePosixPath
+
+          root = Path(sys.argv[1])
+          with tarfile.open(root / 'backup.tar.gz', 'r:gz') as archive:
+              members = archive.getmembers()
+              for entry in members:
+                  path = PurePosixPath(entry.name)
+                  if path.is_absolute() or not path.parts or path.parts[0] != 'backup' or '..' in path.parts:
+                      raise SystemExit('Archive contains a path outside backup/')
+                  if not entry.isfile() and not entry.isdir():
+                      raise SystemExit('Archive contains a non-regular entry')
+              archive.extractall(root, members=members, filter='data')
+          for file in ('roles.sql', 'schema.sql', 'data.sql'):
+              if not (root / 'backup' / file).is_file():
+                  raise SystemExit('A required SQL dump is missing')
+          if not (root / 'backup/storage/payment-proofs').is_dir():
+              raise SystemExit('The payment proof folder is missing')
+          PY
+          rm -f "$work/backup.tar.gz"
+
+          cli="$GITHUB_WORKSPACE/node_modules/.bin/supabase"
+          mkdir "$work/project"
+          "$cli" init --workdir "$work/project"
+          sed -i 's/^project_id = .*/project_id = "llenapp-real-restore"/' "$work/project/supabase/config.toml"
+          sed -i '/^\[db\]$/,/^\[/{s/^major_version = .*/major_version = 17/;}' "$work/project/supabase/config.toml"
+          "$cli" db start --workdir "$work/project"
+          for file in roles schema data; do
+            docker cp "$work/backup/$file.sql" "$db_container:/tmp/llenapp-restore-$file.sql"
+          done
+          if ! docker exec "$db_container" psql -Xq -U postgres -d postgres --single-transaction \
+            -v ON_ERROR_STOP=1 -v VERBOSITY=verbose \
+            -f /tmp/llenapp-restore-roles.sql -f /tmp/llenapp-restore-schema.sql \
+            -c 'set session_replication_role = replica' -f /tmp/llenapp-restore-data.sql \
+            >"$work/restore.log" 2>&1; then
+            python3 - "$work/restore.log" <<'PY'
+          import re
+          import sys
+          from pathlib import Path
+          error = Path(sys.argv[1]).read_text(errors='replace')
+          phase = re.search(r'/tmp/llenapp-restore-(roles|schema|data)\.sql:(\d+)', error)
+          state = re.search(r'ERROR:\s+([A-Z0-9]{5}):', error)
+          print('Restore failed:', 'phase=' + (phase.group(1) if phase else 'unknown'),
+                'line=' + (phase.group(2) if phase else 'unknown'),
+                'sqlstate=' + (state.group(1) if state else 'unknown'))
+          PY
+            exit 1
+          fi
+          docker exec "$db_container" psql -XqAt -U postgres -d postgres -v ON_ERROR_STOP=1 \
+            -c "copy (select name from storage.objects where bucket_id = 'payment-proofs') to stdout with csv" \
+            > "$work/proofs.csv" 2>"$work/verify.log"
+          python3 - "$work" <<'PY'
+          import csv
+          import sys
+          from pathlib import Path
+
+          root = Path(sys.argv[1])
+          proofs = root / 'backup/storage/payment-proofs'
+          with (root / 'proofs.csv').open(newline='') as rows:
+              expected = {row[0] for row in csv.reader(rows)}
+          actual = {path.relative_to(proofs).as_posix() for path in proofs.rglob('*') if path.is_file()}
+          missing = expected - actual
+          extra = actual - expected
+          print(f'Payment proof inventory: {len(expected)} database entries, {len(actual)} restored files, '
+                f'{len(missing)} missing, {len(extra)} extra.')
+          if missing or extra:
+              raise SystemExit(1)
+          PY
+          docker exec "$db_container" psql -XqAt -U postgres -d postgres -v ON_ERROR_STOP=1 \
+            -c "select 'Restored rows: ' || count(*) || ' tenant(s)' from public.tenants; select 'Restored rows: ' || count(*) || ' sale(s)' from public.sales;"
