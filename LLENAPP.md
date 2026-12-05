@@ -44,9 +44,8 @@
 
 ## 4. Contexto Comercial y Legal (para Claude Sonnet)
 - **Producto**: SaaS web/PWA no fiscal (**LlenApp NO emite facturas fiscales ni sustituye máquinas fiscales/imprentas SENIAT**; notas internas con QR `/v/[id]` HMAC y leyenda `"Documento no fiscal"`).
-- **Planes verificados en código (`tier = 'base'` y `tier = 'pro'`)**:
-  - **Básico (\$15/mes + instalación única \$100 / \$50 lanzamiento)**: `core`, `pos` (PIN, F1–F9, offline, tasa BCV, cobros mixtos, Pago móvil, notas QR), `water_inventory` (tanques, cisterna, hielo, recetas BOM), `cash` (turnos, cierre ciego), `reports` (CSV/Excel).
-  - **Pro (\$29/mes + instalación única \$100 / \$50 lanzamiento)**: Todo Básico + `web_orders` (portal `/:slug`, rastreo, QR), `delivery` (pedidos, despacho Kanban, manifiesto, app chofer), `customers` (directorio, botellones, recompra WhatsApp `wa.me`), `quality` (TDS/pH/cloro y mantenimiento).
+- **Oferta comercial pública**: Plan Pro a USD 15/mes con instalación única de USD 50. Plan Personalizado por cotización. Los niveles internos `base` y `pro` se conservan.
+  - **Módulos del Pro**: punto de venta, tasa BCV, caja, inventario de agua, reportes, portal de pedidos, reparto, clientes, calidad y mantenimiento.
 - **Datos y Licencia**: Aislamiento por `tenant_id` (RLS); datos propiedad de la planta cliente; respaldos diarios AES-256. Estados en `control.llenapp.com`: `active`, `warning`, `suspended`. Etapa actual: lanzamiento por persona natural previo a registro mercantil/SAPI.
 
 ---
@@ -67,6 +66,8 @@
 **Pendiente para producción:** restaurar una copia real con acceso seguro, autorizar el cambio del workflow programado, aprovisionar operadores y TOTP en el proyecto real, y publicar migraciones, API y web en una ventana coordinada. Las cifras de carga de CI describen cuatro plantas sintéticas. La capacidad para cientos requiere una prueba representativa.
 
 ### Hecho recientemente
+- **Oferta comercial**: la portada y la guía pública muestran Pro a USD 15/mes con instalación de USD 50 por única vez, y Personalizado por cotización.
+- **SEO, AEO y GEO**: portada con metadatos alineados al producto para Venezuela y guía operativa de llenaderos en HTML estático, enlazada desde las preguntas frecuentes e incluida en el sitemap. La guía tiene URL canónica y datos estructurados de artículo. Verificar indexación en Search Console después de publicar.
 - **Restauración real desde Drive (2026-12-05)**: se descifró y restauró `backup-2026-12-05_0815.tar.gz.gpg` en un PostgreSQL desechable. Resultado: una empresa, 185 ventas y cero comprobantes registrados o archivados. Se alinearon dos columnas de Auth solo en la base local y se aplicó el volcado con su administrador local. No se modificó Supabase de producción ni Drive. [Evidencia](https://github.com/LlenApp/llenapp/actions/runs/47541656254).
 - **Cierre de publicación**: migraciones de caja, PIN, inventario y conciliación de pagos activas y verificadas en el proyecto real. Se alinearon los nombres de las migraciones con el historial remoto. El workflow de respaldo verifica el SHA-256 remoto antes de aplicar retención y conserva copias completas si falla la exportación de comprobantes.
 - **Primer autenticador de Control**: el PR #26 pasó registro y acceso en Chromium con una cuenta sintética, y el PR #27 generó el paquete para `control-v2`. El primer operador completó TOTP y la versión nueva se publicó en `control.llenapp.com`. El operador confirmó Empresas en el dominio de producción y se retiró el acceso anterior por clave maestra.

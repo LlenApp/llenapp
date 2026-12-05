@@ -1,0 +1,38 @@
+name: Build LlenApp Pages release
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/build-llenapp-pages.yml'
+      - 'index.html'
+      - 'public/**'
+      - 'src/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    env:
+      VITE_SUPABASE_URL: https://xoobhoqopxeeuikdvjco.supabase.co
+      VITE_SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inhvb2Job3FvcHhlZXVpa2R2amNvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ4NzI5ODgsImV4cCI6MjExMDQ0ODk4OH0.aLCf_3eJ2196bAZWagBWjUuVxVauNoSRlzBcGGOgjaM
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Build and check public pages
+        run: |
+          npm run build
+          test -s dist/index.html
+          test -s dist/_headers
+          test -s dist/guias/operar-un-llenadero/index.html
+          grep -F 'https://llenapp.com/guias/operar-un-llenadero/' dist/sitemap.xml
+          grep -F 'pago único de USD 50' dist/guias/operar-un-llenadero/index.html
+      - uses: actions/upload-artifact@v4
+        with:
+          name: llenapp-pages
+          path: dist/
+          include-hidden-files: true
