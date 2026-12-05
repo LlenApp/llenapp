@@ -43,6 +43,8 @@ jobs:
           python3 scripts/test_cash_concurrency.py
           python3 scripts/test_inventory_concurrency.py
           python3 scripts/test_payment_concurrency.py
+      - name: Measure concurrent POS across synthetic plants
+        run: python3 scripts/test_pos_multitenant_load.py
       - name: Restore an encrypted synthetic backup
         run: bash scripts/test-backup-restore.sh
       - run: npx supabase db lint --level warning --fail-on warning

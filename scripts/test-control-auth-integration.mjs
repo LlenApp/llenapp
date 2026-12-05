@@ -76,7 +76,7 @@ async function verifyBrowserLogin(secret) {
       await delay(200)
     }
     browser = await chromium.launch()
-    const page = await browser.newPage()
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
     await page.goto(controlUrl)
     await page.getByLabel('Correo', { exact: true }).fill(email)
     await page.getByLabel('Contraseña', { exact: true }).fill(password)
@@ -90,7 +90,7 @@ async function verifyBrowserLogin(secret) {
     await page.getByRole('button', { name: /^Empresas/ }).waitFor()
     await page.getByRole('button', { name: 'Salir', exact: true }).click()
     await page.getByLabel('Correo', { exact: true }).waitFor()
-    console.log('Chromium: operator completed password, TOTP, dashboard and sign-out')
+    console.log('Chromium at 390px: operator completed password, TOTP, dashboard and sign-out')
   } finally {
     try { await browser?.close() } finally { server.kill() }
   }
