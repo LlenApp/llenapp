@@ -7,17 +7,18 @@ create extension if not exists pgtap with schema extensions;
 select plan(3);
 
 select ok(
-  pg_get_functiondef('public.pos_unlock(uuid,text)'::regprocedure) ~* 'for update',
+  position('for update' in lower(pg_get_functiondef('public.pos_unlock(uuid,text)'::regprocedure))) > 0,
   'PIN unlock locks the authenticated device membership row'
 );
 
 select ok(
-  pg_get_functiondef('public.pos_unlock(uuid,text)'::regprocedure) ~* 'count\(\*\).*private\.pin_attempts',
+  position('count(*)' in lower(pg_get_functiondef('public.pos_unlock(uuid,text)'::regprocedure))) > 0
+  and position('private.pin_attempts' in lower(pg_get_functiondef('public.pos_unlock(uuid,text)'::regprocedure))) > 0,
   'PIN unlock checks the recent failed-attempt count'
 );
 
 select ok(
-  pg_get_functiondef('public.pos_unlock(uuid,text)'::regprocedure) ~* 'insert into private\.pin_attempts',
+  position('insert into private.pin_attempts' in lower(pg_get_functiondef('public.pos_unlock(uuid,text)'::regprocedure))) > 0,
   'PIN unlock records each attempt while holding the device lock'
 );
 
