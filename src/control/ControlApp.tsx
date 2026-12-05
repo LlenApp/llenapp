@@ -17,6 +17,7 @@ import { downloadCsv } from '@/lib/csv'
 import { formatDate, formatRate, formatUsd } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { callControl, createControlSession, type ControlCredentials } from './api'
+import { ControlAudit } from './ControlAudit'
 import { ControlWizard } from './ControlWizard'
 
 type ControlTenant = {
@@ -238,7 +239,7 @@ function UnlockControl({ onUnlocked }: { onUnlocked: (c: ControlCredentials) => 
 
 function ControlDashboard({ creds, onSignOut }: { creds: ControlCredentials; onSignOut: () => void }) {
   const queryClient = useQueryClient()
-  const [section, setSection] = useState<'tenants' | 'database'>('tenants')
+  const [section, setSection] = useState<'tenants' | 'database' | 'audit'>('tenants')
   const [wizard, setWizard] = useState(false)
   const [expanded, setExpanded] = useState<string | null>(null)
   const [search, setSearch] = useState('')
@@ -314,6 +315,11 @@ function ControlDashboard({ creds, onSignOut }: { creds: ControlCredentials; onS
               >
                 <Database className="size-3.5" aria-hidden /> Base de datos
               </button>
+              <button type="button" onClick={() => setSection('audit')}
+                className={cn('h-8 rounded-full px-3.5 text-xs font-semibold',
+                  section === 'audit' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground')}>
+                Auditoría
+              </button>
             </nav>
           </div>
 
@@ -332,7 +338,7 @@ function ControlDashboard({ creds, onSignOut }: { creds: ControlCredentials; onS
       </header>
 
       <main className="relative mx-auto max-w-6xl space-y-6 px-5 py-6 md:px-8">
-        {section === 'database' ? (
+        {section === 'audit' ? <ControlAudit creds={creds} /> : section === 'database' ? (
           <DatabaseConsole creds={creds} tenants={tenants} modules={modules} />
         ) : (
           <>

@@ -13,6 +13,7 @@
 ---
 
 ## 2. Cuentas e Infraestructura
+- **Control**: visor de auditoría paginado en revisión. La RPC de lectura se limita al rol de servicio.
 - **Historial de auditoría**: paginación y filtros en revisión. Sin cambios de permisos, esquema ni despliegue.
 - **Hardening de la rama principal**: integración mediante PR #20. No aplicar las migraciones ni reemplazar Control en producción sin una ventana autorizada. El workflow programado de respaldos conserva su versión existente.
 - **Cloudflare (`startupllenapp@gmail.com`)**: Account `43e9c3f40066f291a99330a010fad73c` · Dominio `llenapp.com` (Zone `8b6b2433948d8547cc7323e357eab99d`) · Pages: `llenapp` (`llenapp-8xl.pages.dev`) y `llenapp-control` (`llenapp-control-d2p.pages.dev`).
@@ -63,6 +64,7 @@
 **Pendiente para producción:** restaurar una copia real con acceso seguro, autorizar el cambio del workflow programado, aprovisionar operadores y TOTP en el proyecto real, y publicar migraciones, API y web en una ventana coordinada. Las cifras de carga de CI describen cuatro plantas sintéticas. La capacidad para cientos requiere una prueba representativa.
 
 ### Hecho recientemente
+- **Control**: consulta de operaciones de operador en la consola, con fecha, empresa, resultado y paginación. Chromium verifica los dos intentos rechazados del piloto.
 - **Historial de auditoría**: permite cargar cambios anteriores por cursor tipado, filtrar por rango de fechas de Caracas, módulo e identificador. Conserva el corte existente y detiene la consulta si no puede verificarlo.
 - **Producción & Cuentas**: Dominio `llenapp.com` + `control.llenapp.com`, Zoho Mail, Supabase `LlenApp` (BD limpia `0` empresas), GitHub `LlenApp/llenapp`, respaldos diarios `rclone` en `startupllenapp@gmail.com` probados (`backup-2026-11-29_1901.tar.gz.gpg`).
 - **UI & PWA (v1.00)**: Paleta obsidiana (`#0B0F19` / `#111622`) + Azul `#2F7DFF`, `LandingPage` con visor interactivo (`Tanques / POS / Portal` + BCV en vivo), Planes (`$15` / `$29` + `$50` lanzamiento), CTAs directos a WhatsApp (`wa.me/584127558246`), FAQ, `ControlApp` Master–Detail + Salud 0–100 + enlaces directos, `AppShell` sidebar colapsable + `Pasar a Plan Pro`, `HomePage` gráfica 7d, `ProductsPage` (fix `product_recipes` update vs insert + botón `Desarchivar` + `Etiqueta (presentación)`), `DeliverySettings` (fix `message_templates` update vs insert para evitar `42501`), `OrdersPage` + `DispatchPage` + resto del Panel unificados en un solo chunk (`src/pages/panel/bundle.ts` + `page()` resiliente ante reloads), offline POS reforzado (`AppPrefetch` al iniciar sesión + caché local de turno/caja en `offlinePos.ts`/`ShiftControls.tsx` + reintento cada 20s/focus + alerta `beforeunload`), formularios limpios sin textos explicativos redundantes, bloqueo global de clic derecho con menú `Copiar / Pegar` exclusivo en campos editables (`ContextMenuGuard`), `PinLock` pulido a v1.00, `.safe-top` y `sw.js` `v6`.

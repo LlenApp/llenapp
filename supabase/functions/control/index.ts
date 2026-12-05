@@ -34,6 +34,7 @@ const slugSchema = z
 
 const actionSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('overview') }),
+  z.object({ action: z.literal('operator_audit'), before: z.number().int().positive().max(Number.MAX_SAFE_INTEGER).optional() }),
   z.object({ action: z.literal('db_health') }),
   z.object({ action: z.literal('stats'), tenant_id: z.string().uuid(), days: z.number().int().min(1).max(120).optional() }),
   z.object({ action: z.literal('members'), tenant_id: z.string().uuid() }),
@@ -128,7 +129,7 @@ Deno.serve(async (req) => {
     return json(req, 400, { error: first })
   }
   const body = parsed.data
-  if (body.action === 'overview' || body.action === 'db_health' || body.action === 'stats' || body.action === 'members') {
+  if (body.action === 'operator_audit' || body.action === 'overview' || body.action === 'db_health' || body.action === 'stats' || body.action === 'members') {
     return dispatchControl(req, admin, body)
   }
 
@@ -154,6 +155,11 @@ async function dispatchControl(
   req: Request, admin: ReturnType<typeof createClient>, body: z.infer<typeof actionSchema>,
 ) {
   switch (body.action) {
+    case 'operator_audit': {
+      const { data, error } = await admin.rpc('control_list_operator_actions', { p_before: body.before ?? null })
+      if (error) return json(req, 500, { error: 'No se pudo consultar la auditoría de Control.' })
+      return json(req, 200, { events: data ?? [] })
+    }
     case 'overview': {
       const [ov, mods] = await Promise.all([admin.rpc('control_overview'), admin.rpc('control_modules')])
       if (ov.error) return json(req, 400, { error: ov.error.message })
