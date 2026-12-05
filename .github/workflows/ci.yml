@@ -38,4 +38,6 @@ jobs:
       # Only the database is needed: applies every migration + seed from scratch.
       - run: npx supabase db start
       - run: npx supabase test db
+      - name: Test concurrent POS payment references
+        run: python3 scripts/test_payment_concurrency.py
       - run: npx supabase db lint --level warning --fail-on warning
