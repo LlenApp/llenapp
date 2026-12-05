@@ -453,7 +453,7 @@ function SaleScreen({
                 <ArrowLeftRight aria-hidden />
                 <span className="hidden sm:inline">Movimiento</span>
               </Button>
-              <Button variant="outline" size="sm" onClick={() => setCashDialog('close')}>
+              <Button variant="outline" size="sm" aria-label="Cerrar turno" onClick={() => setCashDialog('close')}>
                 <Vault aria-hidden />
                 <span className="hidden sm:inline">Cerrar turno</span>
               </Button>
