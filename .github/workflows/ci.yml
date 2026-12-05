@@ -70,3 +70,7 @@ jobs:
         env:
           CONTROL_PLAYWRIGHT_ROOT: ${{ runner.temp }}/control-browser
         run: node scripts/test-control-auth-integration.mjs
+      - name: Exercise mobile POS and delivery
+        env:
+          CONTROL_PLAYWRIGHT_ROOT: ${{ runner.temp }}/control-browser
+        run: node scripts/test-plant-mobile.mjs
