@@ -1,0 +1,40 @@
+name: Build release bundles for Cloudflare Pages
+on:
+  pull_request:
+    branches: [main]
+    paths: ['.github/workflows/build-pages-bundles.yml']
+permissions:
+  contents: read
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    env:
+      VITE_SUPABASE_URL: https://xoobhoqopxeeuikdvjco.supabase.co
+      VITE_SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inhvb2Job3FvcHhlZXVpa2R2amNvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ4NzI5ODgsImV4cCI6MjExMDQ0ODk4OH0.aLCf_3eJ2196bAZWagBWjUuVxVauNoSRlzBcGGOgjaM
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Build both sites
+        run: |
+          test -n "$VITE_SUPABASE_URL"
+          test -n "$VITE_SUPABASE_ANON_KEY"
+          npm run build
+          npm run build:control
+          test -s dist/index.html
+          test -s dist-control/index.html
+          test -s dist/_headers
+          test -s dist-control/_headers
+      - uses: actions/upload-artifact@v4
+        with:
+          name: llenapp-pages
+          path: dist/
+          include-hidden-files: true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: llenapp-control-pages
+          path: dist-control/
+          include-hidden-files: true
