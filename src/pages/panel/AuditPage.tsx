@@ -1,8 +1,10 @@
 import { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useInfiniteQuery } from '@tanstack/react-query'
 import { useAuth } from '@/auth/context'
 import { PageHeader } from '@/components/AppShell'
-import { ErrorText, Select } from '@/components/Field'
+import { ErrorText, Field, Select } from '@/components/Field'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { formatDateTime } from '@/lib/format'
 import { supabase } from '@/lib/supabase'
@@ -56,10 +58,19 @@ export function AuditPage() {
   const tenantId = membership!.tenant_id
   const [table, setTable] = useState('')
 
-  const log = useQuery({
-    queryKey: ['audit', tenantId, table],
-    queryFn: async () => {
-      const { data: tenantRow } = await supabase.from('tenants').select('settings').eq('id', tenantId).maybeSingle()
+  const [from, setFrom] = useState('')
+  const [until, setUntil] = useState('')
+  const [recordId, setRecordId] = useState('')
+  const invalidRange = Boolean(from && until && from > until)
+
+  const log = useInfiniteQuery({
+    queryKey: ['audit', tenantId, table, from, until, recordId.trim()],
+    enabled: !invalidRange,
+    initialPageParam: null as number | null,
+    queryFn: async ({ pageParam }) => {
+      const { data: tenantRow, error: tenantError } = await supabase.from('tenants').select('settings').eq('id', tenantId).maybeSingle()
+      if (tenantError) throw tenantError
+      if (!tenantRow) throw new Error('No se pudo cargar la configuración de auditoría.')
       const resetAt =
         tenantRow?.settings && typeof tenantRow.settings === 'object' && !Array.isArray(tenantRow.settings)
           ? (tenantRow.settings as Record<string, unknown>).audit_reset_at
@@ -70,27 +81,39 @@ export function AuditPage() {
         .select('id, table_name, record_id, action, old_data, new_data, actor_id, created_at')
         .eq('tenant_id', tenantId)
         .order('id', { ascending: false })
-        .limit(100)
+        .limit(51)
       if (typeof resetAt === 'string' && resetAt.length > 0) q = q.gte('created_at', resetAt)
       if (table) q = q.eq('table_name', table)
+      if (from) q = q.gte('created_at', `${from}T00:00:00-04:00`)
+      if (until) q = q.lt('created_at', new Date(Date.parse(`${until}T00:00:00-04:00`) + 86_400_000).toISOString())
+      if (recordId.trim()) q = q.eq('record_id', recordId.trim())
+      if (pageParam !== null) q = q.lt('id', pageParam)
       const { data, error } = await q
       if (error) throw error
 
-      const actors = [...new Set(data.map((r) => r.actor_id).filter(Boolean))] as string[]
+      const rows = data.slice(0, 50)
+      const actors = [...new Set(rows.map((r) => r.actor_id).filter(Boolean))] as string[]
       const { data: people } = actors.length
         ? await supabase.from('profiles').select('id, full_name').in('id', actors)
         : { data: [] as { id: string; full_name: string }[] }
       const names = new Map((people ?? []).map((p) => [p.id, p.full_name || 'Sin nombre']))
-      return data.map((r) => ({ ...r, actor: r.actor_id ? (names.get(r.actor_id) ?? 'Usuario') : 'Sistema' }))
+      return {
+        rows: rows.map((r) => ({ ...r, actor: r.actor_id ? (names.get(r.actor_id) ?? 'Usuario') : 'Sistema' })),
+        next: data.length > rows.length ? rows.at(-1)?.id : undefined,
+      }
     },
+    getNextPageParam: (page) => page.next,
   })
+
+  const rows = log.data?.pages.flatMap((page) => page.rows) ?? []
 
   return (
     <>
-      <PageHeader title="Auditoría" description="Últimos 100 cambios. Nadie puede editar ni borrar este historial." />
+      <PageHeader title="Auditoría" description="Consulta los cambios registrados por fecha, módulo o identificador." />
 
-      <div className="mb-4 max-w-xs">
-        <Select aria-label="Filtrar" value={table} onChange={(e) => setTable(e.target.value)}>
+      <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <Field id="audit-table" label="Módulo">
+        <Select id="audit-table" value={table} onChange={(e) => setTable(e.target.value)}>
           <option value="">Todo</option>
           {Object.entries(TABLES).map(([k, v]) => (
             <option key={k} value={k}>
@@ -98,19 +121,29 @@ export function AuditPage() {
             </option>
           ))}
         </Select>
+        </Field>
+        <Field id="audit-from" label="Desde">
+          <Input id="audit-from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+        </Field>
+        <Field id="audit-until" label="Hasta">
+          <Input id="audit-until" type="date" value={until} onChange={(e) => setUntil(e.target.value)} />
+        </Field>
+        <Field id="audit-record" label="Identificador del registro">
+          <Input id="audit-record" type="search" value={recordId} onChange={(e) => setRecordId(e.target.value)} />
+        </Field>
       </div>
 
-      <ErrorText>{log.isError ? toSpanishError(log.error) : null}</ErrorText>
+      <ErrorText>{invalidRange ? 'La fecha final debe ser igual o posterior a la inicial.' : log.isError ? toSpanishError(log.error) : null}</ErrorText>
 
       <section className="rounded-2xl border border-border/80 bg-card overflow-hidden">
         <ul className="divide-y divide-border/50">
-          {log.isPending &&
+          {!invalidRange && log.isPending &&
             Array.from({ length: 5 }, (_, i) => (
               <li key={i} className="px-5 py-3.5">
                 <Skeleton className="h-5 w-3/4" />
               </li>
             ))}
-          {log.data?.map((r) => {
+          {rows.map((r) => {
             const changes = changedFields(r.old_data as Record<string, unknown> | null, r.new_data as Record<string, unknown> | null)
             return (
               <li key={r.id} className="px-4 py-3 text-sm">
@@ -132,8 +165,15 @@ export function AuditPage() {
               </li>
             )
           })}
-          {log.data?.length === 0 && <li className="px-4 py-6 text-center text-sm text-muted-foreground">Sin cambios registrados.</li>}
+          {log.isSuccess && rows.length === 0 && <li className="px-4 py-6 text-center text-sm text-muted-foreground">Sin cambios registrados.</li>}
         </ul>
+        {log.hasNextPage && (
+          <div className="border-t p-4">
+            <Button variant="outline" disabled={log.isFetchingNextPage} onClick={() => void log.fetchNextPage()}>
+              {log.isFetchingNextPage ? 'Cargando…' : 'Cargar cambios anteriores'}
+            </Button>
+          </div>
+        )}
       </section>
     </>
   )
