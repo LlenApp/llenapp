@@ -1,8 +1,8 @@
 // Provider Control API Edge Function.
 //
 // Authenticates every request using HMAC-SHA256 with CONTROL_SECRET (never a
-// Supabase user account), rejecting replayed timestamps (> 5 min skew), then
-// executes the requested `control_*` RPC using the service_role key.
+// Supabase user account), enforcing a short timestamp window and a one-time
+// nonce stored atomically in Postgres before executing privileged operations.
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 import { z } from 'npm:zod@4'
 
@@ -14,7 +14,7 @@ function corsHeaders(req: Request) {
   const allow = CONTROL_ORIGIN_RE.test(origin) ? origin : 'https://llenapp-control.pages.dev'
   return {
     'Access-Control-Allow-Origin': allow,
-    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-control-timestamp, x-control-signature',
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-control-timestamp, x-control-nonce, x-control-signature',
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
     Vary: 'Origin',
   }
@@ -133,7 +133,7 @@ function fromHex(hex: string): Uint8Array | null {
   return out
 }
 
-async function verifyHmac(secret: string, timestamp: string, rawBody: string, signatureHex: string): Promise<boolean> {
+async function verifyHmac(secret: string, timestamp: string, nonce: string, rawBody: string, signatureHex: string): Promise<boolean> {
   const ts = Number(timestamp)
   if (!Number.isFinite(ts) || Math.abs(Date.now() - ts) > MAX_SKEW_MS) return false
   const sigBytes = fromHex(signatureHex)
@@ -141,7 +141,7 @@ async function verifyHmac(secret: string, timestamp: string, rawBody: string, si
 
   const enc = new TextEncoder()
   const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['verify'])
-  return crypto.subtle.verify('HMAC', key, sigBytes, enc.encode(`${timestamp}.${rawBody}`))
+  return crypto.subtle.verify('HMAC', key, sigBytes, enc.encode(`${timestamp}.${nonce}.${rawBody}`))
 }
 
 Deno.serve(async (req) => {
@@ -159,15 +159,15 @@ Deno.serve(async (req) => {
   }
 
   const ts = req.headers.get('x-control-timestamp') ?? ''
+  const nonce = req.headers.get('x-control-nonce') ?? ''
   const sig = req.headers.get('x-control-signature') ?? ''
   const rawBody = await req.text()
 
-  if (!(await verifyHmac(secret, ts, rawBody, sig))) {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(nonce)
+      || !(await verifyHmac(secret, ts, nonce, rawBody, sig))) {
     recordFailure(ip)
     return json(req, 401, { error: 'Clave maestra incorrecta o reloj desincronizado.' })
   }
-  failedByIp.delete(ip)
-
   let rawJson: unknown = null
   try {
     rawJson = JSON.parse(rawBody)
@@ -185,6 +185,22 @@ Deno.serve(async (req) => {
   const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
     auth: { persistSession: false },
   })
+
+  // Consume the nonce atomically in Postgres. Edge instances do not share memory,
+  // so an in-process cache cannot reliably prevent replay across instances.
+  const nonceExpiry = new Date(Number(ts) + MAX_SKEW_MS).toISOString()
+  const { data: nonceAccepted, error: nonceError } = await admin.rpc('control_consume_request_nonce', {
+    p_nonce: nonce,
+    p_expires_at: nonceExpiry,
+  })
+  if (nonceError) {
+    console.error('Control nonce store unavailable:', nonceError.message)
+    return json(req, 503, { error: 'No se pudo validar la solicitud de forma segura. Intenta de nuevo.' })
+  }
+  if (nonceAccepted !== true) {
+    return json(req, 409, { error: 'Esta solicitud ya fue utilizada o expiró. Intenta de nuevo.' })
+  }
+  failedByIp.delete(ip)
 
   switch (body.action) {
     case 'overview': {
