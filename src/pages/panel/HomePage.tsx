@@ -7,7 +7,7 @@ import { useAuth, ROLE_LABELS } from '@/auth/context'
 import { PageHeader } from '@/components/AppShell'
 import { Button } from '@/components/ui/button'
 import { formatDate, formatLiters, formatQty, formatRate, formatUsd, formatVes, isRateStale, todayInCaracas } from '@/lib/format'
-import { portalUrl } from '@/lib/orders'
+import { portalUrl, useOrdersList } from '@/lib/orders'
 import { useCurrentRate, useDueReminders, useMaintenanceTasks, useProducts, useTanks } from '@/lib/queries'
 import { supabase } from '@/lib/supabase'
 import { dueInfo } from '@/lib/quality'
@@ -114,20 +114,8 @@ export function HomePage() {
     },
   })
 
-  const toReview = useQuery({
-    queryKey: ['payments-to-review', tenantId],
-    enabled: delivery,
-    refetchInterval: 60_000,
-    queryFn: async () => {
-      const { count, error } = await supabase
-        .from('order_payment_reports')
-        .select('id', { count: 'exact', head: true })
-        .eq('tenant_id', tenantId)
-        .eq('status', 'pending')
-      if (error) throw error
-      return count ?? 0
-    },
-  })
+  const orders = useOrdersList(tenantId, delivery)
+  const ordersToReview = (orders.data ?? []).filter((order) => order.payment === 'reported').length
 
   const reminders = useDueReminders(tenantId, hasModule('customers'))
   const maintenance = useMaintenanceTasks(tenantId, hasModule('quality'))
@@ -151,7 +139,7 @@ export function HomePage() {
       alerts.push({ text: `Sin existencia: ${p.name} (${formatQty(p.stock_qty)}).`, to: '/panel/productos' })
     }
   }
-  if (toReview.data) alerts.push({ text: `${toReview.data} pago(s) de clientes por revisar.`, to: '/panel/pedidos' })
+  if (delivery && ordersToReview) alerts.push({ text: `${ordersToReview} pedido(s) con pago por revisar.`, to: '/panel/pedidos?tab=review' })
   if (ordersToday.data?.fresh) alerts.push({ text: `${ordersToday.data.fresh} pedido(s) nuevos por confirmar.`, to: '/panel/pedidos' })
   if (reminders.data?.length) alerts.push({ text: `${reminders.data.length} cliente(s) para recordarles la recompra.`, to: '/panel/clientes?ver=hoy' })
   if (overdue) alerts.push({ text: `${overdue} tarea(s) de mantenimiento vencidas o sin registrar.`, to: '/panel/calidad' })
@@ -217,16 +205,16 @@ export function HomePage() {
             icon={DollarSign}
             loading={rate.isPending}
             value={rate.data ? formatRate(rate.data.rate_ves) : '—'}
-            sub={rate.data ? (rate.data.source === 'manual' ? 'Fijada a mano' : `Del ${formatDate(rate.data.rate_date)}`) : 'Sin tasa'}
+            sub={rate.data ? (rate.data.source === 'manual' ? 'Fijada a mano' : `Del ${formatDate(rate.data.rate_date)}`) : rate.isSuccess ? 'Sin tasa' : rate.isError ? 'No se pudo cargar' : undefined}
             to="/panel/tasa"
           />
           <KpiCard
-            label="Pagos por revisar"
+            label="Pagos POS por revisar"
             icon={Smartphone}
             loading={pendingMobile.isPending}
-            value={String((pendingMobile.data ?? 0) + (toReview.data ?? 0))}
-            sub="referencias pendientes"
-            to={(toReview.data ?? 0) > 0 ? '/panel/pedidos' : '/panel/pagos'}
+            value={pendingMobile.data === undefined ? '—' : String(pendingMobile.data)}
+            sub={pendingMobile.isError ? "No se pudieron cargar" : "referencias pendientes"}
+            to="/panel/pagos"
             className="col-span-2 md:col-span-1"
           />
         </section>
@@ -285,7 +273,12 @@ export function HomePage() {
           </div>
         )}
 
-        {water && (
+        {water && !tanks.data && (
+          <p role="status" className="rounded-lg border bg-card p-5 text-sm text-muted-foreground lg:col-span-7">
+            {tanks.isError ? 'No se pudieron cargar los niveles de agua.' : 'Cargando niveles de agua…'}
+          </p>
+        )}
+        {water && tanks.data && (
           <div className={pos ? 'grid gap-4 sm:grid-cols-2 lg:col-span-7' : 'grid gap-4 sm:grid-cols-2 lg:col-span-12'}>
             <LiquidCard
               title="Agua filtrada"
