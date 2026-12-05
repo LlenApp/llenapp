@@ -16,8 +16,8 @@ def query(sql):
     ).stdout.strip()
 
 
-def scenario():
-    owner, tenant, sale1, sale2 = [str(uuid4()) for _ in range(4)]
+def scenario(first_channel, second_channel):
+    owner, tenant, sale1, sale2, customer, order = [str(uuid4()) for _ in range(6)]
     query(f"""
     begin;
     insert into auth.users (instance_id, id, aud, role, email)
@@ -29,6 +29,12 @@ def scenario():
                               rate_ves, rate_date, total_usd, total_ves, paid_usd)
     values ('{sale1}', '{tenant}', 1, '{owner}', '{owner}', 100, current_date, 1, 100, 1),
            ('{sale2}', '{tenant}', 2, '{owner}', '{owner}', 100, current_date, 1, 100, 1);
+    insert into public.customers (id, tenant_id, name, phone, address)
+    values ('{customer}', '{tenant}', 'Fixture', '584120000001', 'Fixture address');
+    insert into public.orders (id, tenant_id, number, channel, customer_id, contact_name,
+                               phone, address, delivery_date, total_usd)
+    values ('{order}', '{tenant}', 1, 'web', '{customer}', 'Fixture',
+            '584120000001', 'Fixture address', current_date, 1);
     commit;
     """)
     def payment(sale, reference):
@@ -37,8 +43,15 @@ def scenario():
             (sale_id, tenant_id, method, currency, amount, amount_usd, reference)
         values ('{sale}', '{tenant}', 'usdt', 'USD', 1, 1, '{reference}');
         """
-    first = payment(sale1, "fixtureABCD")
-    second = payment(sale2, "FIXTUREabcd")
+    def web_report(reference):
+        return f"""
+        insert into public.order_payment_reports
+            (order_id, tenant_id, method, currency, amount, reference)
+        values ('{order}', '{tenant}', 'usdt', 'USD', 1, '{reference}');
+        """
+
+    first = payment(sale1, "fixtureABCD") if first_channel == "pos" else web_report("fixtureABCD")
+    second = payment(sale2, "FIXTUREabcd") if second_channel == "pos" else web_report("FIXTUREabcd")
     label = f"fixture-{sale1}"
     with subprocess.Popen(PSQL, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as holder:
         try:
@@ -80,13 +93,20 @@ def scenario():
             if holder.poll() is None:
                 holder.kill()
 
-    if query(f"select count(*) from public.sale_payments where tenant_id = '{tenant}';") != "1":
-        raise RuntimeError("Expected exactly one committed payment")
-    print("Concurrent references: one payment committed and one rejected as a duplicate")
+    counts = query(f"""
+    select (select count(*) from public.sale_payments where tenant_id = '{tenant}')
+           || '|' ||
+           (select count(*) from public.order_payment_reports where tenant_id = '{tenant}');
+    """)
+    expected = "1|0" if first_channel == "pos" else "0|1"
+    if counts != expected:
+        raise RuntimeError(f"Unexpected persisted payment counts: {counts}")
+    print(f"{first_channel} first, {second_channel} second: one payment committed")
 
 
 if __name__ == "__main__":
     try:
-        scenario()
+        for first, second in (("pos", "pos"), ("pos", "web"), ("web", "pos")):
+            scenario(first, second)
     except subprocess.CalledProcessError as error:
         raise SystemExit(error.stderr) from error
