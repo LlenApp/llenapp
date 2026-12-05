@@ -5,7 +5,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(37);
+select plan(39);
 
 -- ---------------------------------------------------------------------
 -- Helpers
@@ -231,6 +231,16 @@ select is_empty(
   'Sales do not flood the audit log with stock changes');
 select is((select stock_qty from public.products where id = pg_temp.id('B')), 8.000,
   'Stock still moves (2 botellones sold)');
+
+select is(
+  (select verification from public.sale_payments where id = pg_temp.val('pay')::bigint),
+  'verified', 'Reconciliation records the approval in the payment ledger');
+select is(
+  (select count(*)::integer from public.audit_log
+   where tenant_id = pg_temp.id('t') and table_name = 'cash_shifts'
+     and action = 'UPDATE' and new_data ->> 'id' = pg_temp.id('shift')::text
+     and old_data ->> 'status' = 'open' and new_data ->> 'status' = 'closed'),
+  1, 'Reconciliation has exactly one auditable close transition');
 
 select * from finish();
 rollback;
