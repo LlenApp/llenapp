@@ -23,7 +23,8 @@ export function createControlSession(): ControlCredentials {
 export async function callControl<T>(creds: ControlCredentials, payload: Record<string, unknown>): Promise<T> {
   const { data: { session }, error } = await creds.client.auth.getSession()
   if (error || !session) throw new Error('Tu sesión expiró. Vuelve a iniciar sesión.')
-  const res = await fetch(`${creds.supabaseUrl}/functions/v1/control`, {
+  const functionName = import.meta.env.VITE_CONTROL_FUNCTION_NAME === 'control-v2' ? 'control-v2' : 'control'
+  const res = await fetch(`${creds.supabaseUrl}/functions/v1/${functionName}`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
