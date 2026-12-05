@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, useParams, useSearchParams } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   ArrowLeft, Ban, Check, Copy, Download, ExternalLink, FileText, Link2, MessageCircle, Phone, Plus, Receipt, Trash2, Truck, Vault, X,
@@ -25,6 +25,7 @@ import {
   orderTrackUrl,
   paymentStatusOf,
   useTemplates,
+  useOrdersList,
   type PaymentReport,
   type TemplateKey,
 } from '@/lib/orders'
@@ -56,33 +57,13 @@ const TABS: { key: Tab; label: string }[] = [
   { key: 'cancelled', label: 'Cancelados' },
 ]
 
-function useOrdersList(tenantId: string) {
-  return useQuery({
-    queryKey: ['orders-list', tenantId],
-    refetchInterval: 30_000,
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('orders')
-        .select('id, number, status, channel, contact_name, phone, delivery_date, total_usd, created_at, payment_hint, zone:delivery_zones(name), slot:delivery_slots(name), order_payment_reports(status)')
-        .eq('tenant_id', tenantId)
-        .order('created_at', { ascending: false })
-        .limit(400)
-      if (error) throw error
-      return data.map((o) => ({
-        ...o,
-        number: Number(o.number),
-        total_usd: Number(o.total_usd),
-        payment: paymentStatusOf(o.status, o.order_payment_reports),
-      }))
-    },
-  })
-}
-
 /** All orders (web and phone): who paid, who still has to pay, proofs to review. */
 export function OrdersPage() {
   const { membership } = useAuth()
   const tenantId = membership!.tenant_id
-  const [tab, setTab] = useState<Tab>('active')
+  const [params, setParams] = useSearchParams()
+  const requested = params.get('tab')
+  const tab = TABS.find(({ key }) => key === requested)?.key ?? 'active'
   const [search, setSearch] = useState('')
   const [creating, setCreating] = useState(false)
   const orders = useOrdersList(tenantId)
@@ -153,7 +134,7 @@ export function OrdersPage() {
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <div className="flex max-w-full gap-1 overflow-x-auto [scrollbar-width:none] rounded-full border border-border bg-card p-1" role="tablist">
           {TABS.map((t) => (
-            <button key={t.key} role="tab" aria-selected={!q && tab === t.key} onClick={() => { setTab(t.key); setSearch('') }}
+            <button key={t.key} role="tab" aria-selected={!q && tab === t.key} onClick={() => { setParams((current) => { const next = new URLSearchParams(current); next.set('tab', t.key); return next }, { replace: true }); setSearch('') }}
               className={cn('h-8 shrink-0 rounded-full px-3.5 text-xs transition-colors', !q && tab === t.key ? 'bg-primary font-bold text-primary-foreground' : 'font-semibold text-muted-foreground hover:text-foreground')}>
               {t.label} <span className={cn('ml-0.5 font-mono text-[11px]', !q && tab === t.key ? 'opacity-85' : t.key === 'review' && counts.review > 0 ? 'text-warning' : 'text-muted-foreground')}>{counts[t.key]}</span>
             </button>

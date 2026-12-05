@@ -1,10 +1,9 @@
 // Provider Control API Edge Function.
 //
-// Authenticates every request using HMAC-SHA256 with CONTROL_SECRET (never a
-// Supabase user account), rejecting replayed timestamps (> 5 min skew), then
-// executes the requested `control_*` RPC using the service_role key.
+// Authorizes individually authenticated provider operators before invoking privileged RPCs.
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 import { z } from 'npm:zod@4'
+import { authorizeOperator } from './operator-auth.ts'
 
 const CONTROL_ORIGIN_RE =
   /^https:\/\/([a-z0-9-]+\.)?(llenapp-control\.pages\.dev|control\.llenapp\.com)$|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i
@@ -14,38 +13,9 @@ function corsHeaders(req: Request) {
   const allow = CONTROL_ORIGIN_RE.test(origin) ? origin : 'https://llenapp-control.pages.dev'
   return {
     'Access-Control-Allow-Origin': allow,
-    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-control-timestamp, x-control-signature',
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
     Vary: 'Origin',
-  }
-}
-
-const MAX_SKEW_MS = 5 * 60_000
-const FAIL_WINDOW_MS = 5 * 60_000
-const MAX_FAILS_PER_WINDOW = 8
-const failedByIp = new Map<string, { count: number; resetAt: number }>()
-
-function getClientIp(req: Request) {
-  return (req.headers.get('cf-connecting-ip') ?? req.headers.get('x-forwarded-for') ?? 'unknown').split(',')[0].trim()
-}
-
-function isRateLimited(ip: string): boolean {
-  const entry = failedByIp.get(ip)
-  if (!entry) return false
-  if (Date.now() > entry.resetAt) {
-    failedByIp.delete(ip)
-    return false
-  }
-  return entry.count >= MAX_FAILS_PER_WINDOW
-}
-
-function recordFailure(ip: string) {
-  const now = Date.now()
-  const entry = failedByIp.get(ip)
-  if (!entry || now > entry.resetAt) {
-    failedByIp.set(ip, { count: 1, resetAt: now + FAIL_WINDOW_MS })
-  } else {
-    entry.count += 1
   }
 }
 
@@ -126,48 +96,23 @@ function json(req: Request, status: number, body: unknown) {
   return new Response(JSON.stringify(body), { status, headers: { ...corsHeaders(req), 'Content-Type': 'application/json' } })
 }
 
-function fromHex(hex: string): Uint8Array | null {
-  if (!/^[0-9a-f]{64}$/i.test(hex)) return null
-  const out = new Uint8Array(32)
-  for (let i = 0; i < 32; i++) out[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16)
-  return out
-}
-
-async function verifyHmac(secret: string, timestamp: string, rawBody: string, signatureHex: string): Promise<boolean> {
-  const ts = Number(timestamp)
-  if (!Number.isFinite(ts) || Math.abs(Date.now() - ts) > MAX_SKEW_MS) return false
-  const sigBytes = fromHex(signatureHex)
-  if (!sigBytes) return false
-
-  const enc = new TextEncoder()
-  const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['verify'])
-  return crypto.subtle.verify('HMAC', key, sigBytes, enc.encode(`${timestamp}.${rawBody}`))
-}
-
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders(req) })
   if (req.method !== 'POST') return json(req, 405, { error: 'Método no permitido' })
 
-  const ip = getClientIp(req)
-  if (isRateLimited(ip)) {
-    return json(req, 429, { error: 'Demasiados intentos fallidos. Espera 5 minutos.' })
-  }
+  const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
+    auth: { persistSession: false },
+  })
+  const authorized = await authorizeOperator(req.headers.get('Authorization'), async (token) => {
+    const { data, error } = await admin.auth.getUser(token)
+    return error ? null : data.user?.id ?? null
+  }, async (id) => {
+    const { data, error } = await admin.rpc('control_operator_allowed', { p_user_id: id })
+    return !error && data === true
+  })
+  if (authorized !== 200) return json(req, authorized, { error: 'Acceso de operador no autorizado.' })
 
-  const secret = Deno.env.get('CONTROL_SECRET')
-  if (!secret || secret.length < 16) {
-    return json(req, 500, { error: 'Falta configurar CONTROL_SECRET (mínimo 16 caracteres) en los secretos de Supabase.' })
-  }
-
-  const ts = req.headers.get('x-control-timestamp') ?? ''
-  const sig = req.headers.get('x-control-signature') ?? ''
   const rawBody = await req.text()
-
-  if (!(await verifyHmac(secret, ts, rawBody, sig))) {
-    recordFailure(ip)
-    return json(req, 401, { error: 'Clave maestra incorrecta o reloj desincronizado.' })
-  }
-  failedByIp.delete(ip)
-
   let rawJson: unknown = null
   try {
     rawJson = JSON.parse(rawBody)
@@ -181,10 +126,6 @@ Deno.serve(async (req) => {
     return json(req, 400, { error: first })
   }
   const body = parsed.data
-
-  const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
-    auth: { persistSession: false },
-  })
 
   switch (body.action) {
     case 'overview': {
