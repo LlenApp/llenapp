@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Building2, CheckCircle2, Database, Download, ExternalLink, HardDrive, KeyRound, Loader2, LogOut,
@@ -16,7 +16,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { downloadCsv } from '@/lib/csv'
 import { formatDate, formatRate, formatUsd } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import { callControl, readControlSession, saveControlSession, type ControlCredentials } from './api'
+import { callControl, createControlSession, type ControlCredentials } from './api'
 import { ControlWizard } from './ControlWizard'
 
 type ControlTenant = {
@@ -116,17 +116,15 @@ const TABLE_LABELS: Record<string, string> = {
 }
 
 export function ControlApp() {
-  const [creds, setCreds] = useState<ControlCredentials | null>(readControlSession)
+  const [creds, setCreds] = useState<ControlCredentials | null>(null)
   const queryClient = useQueryClient()
+  useEffect(() => {
+    try { sessionStorage.removeItem('llenapp-control-session') } catch { /* Storage can be unavailable. */ }
+  }, [])
 
   if (!creds) {
     return (
-      <UnlockControl
-        onUnlocked={(c) => {
-          saveControlSession(c)
-          setCreds(c)
-        }}
-      />
+      <UnlockControl onUnlocked={setCreds} />
     )
   }
 
@@ -134,7 +132,7 @@ export function ControlApp() {
     <ControlDashboard
       creds={creds}
       onSignOut={() => {
-        saveControlSession(null)
+        void creds.client.auth.signOut({ scope: 'local' })
         queryClient.clear()
         setCreds(null)
       }}
@@ -143,33 +141,47 @@ export function ControlApp() {
 }
 
 function UnlockControl({ onUnlocked }: { onUnlocked: (c: ControlCredentials) => void }) {
-  const envUrl = import.meta.env.VITE_SUPABASE_URL ? new URL(import.meta.env.VITE_SUPABASE_URL).origin : ''
-  const envAnon = import.meta.env.VITE_SUPABASE_ANON_KEY ?? ''
-  const [supabaseUrl, setSupabaseUrl] = useState(envUrl)
-  const [anonKey, setAnonKey] = useState(envAnon)
-  const [clientOrigin, setClientOrigin] = useState('https://llenapp.com')
-  const [secret, setSecret] = useState('')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [code, setCode] = useState('')
+  const [pending, setPending] = useState<{ creds: ControlCredentials; factorId: string } | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
-    if (!supabaseUrl.trim() || !anonKey.trim()) return setError('Completa la URL y clave pública de Supabase.')
-    if (secret.trim().length < 16) return setError('La clave maestra debe tener al menos 16 caracteres.')
     setBusy(true)
     setError(null)
-    const candidate: ControlCredentials = {
-      supabaseUrl: supabaseUrl.trim(),
-      anonKey: anonKey.trim(),
-      secret: secret.trim(),
-      clientOrigin: clientOrigin.trim() || 'https://llenapp.com',
-    }
+    let candidate = pending?.creds
+    let verified = false
     try {
-      await callControl(candidate, { action: 'overview' })
-      onUnlocked(candidate)
+      if (pending) {
+        const result = await pending.creds.client.auth.mfa.challengeAndVerify({
+          factorId: pending.factorId, code: code.trim(),
+        })
+        if (result.error) throw new Error('El código de verificación no es válido.')
+        verified = true
+        await callControl(pending.creds, { action: 'overview' })
+        onUnlocked(pending.creds)
+      } else {
+        if (!email.trim() || !password) throw new Error('Completa el correo y la contraseña.')
+        candidate = createControlSession()
+        const login = await candidate.client.auth.signInWithPassword({ email: email.trim(), password })
+        if (login.error) throw new Error('No se pudo iniciar sesión con esos datos.')
+        const factors = await candidate.client.auth.mfa.listFactors()
+        const factor = factors.data?.totp.find(({ status }) => status === 'verified')
+        if (factors.error || !factor) throw new Error('Tu cuenta debe tener un autenticador configurado.')
+        setPending({ creds: candidate, factorId: factor.id })
+      }
     } catch (err) {
+      if (candidate && (!pending || verified)) {
+        void candidate.client.auth.signOut({ scope: 'local' })
+        setPending(null)
+      }
       setError((err as Error).message)
     } finally {
+      setPassword('')
+      setCode('')
       setBusy(false)
     }
   }
@@ -193,33 +205,26 @@ function UnlockControl({ onUnlocked }: { onUnlocked: (c: ControlCredentials) => 
           <div>
             <h1 className="font-display text-xl font-extrabold tracking-tight">Consola maestra de LlenApp</h1>
             <p className="mt-1 text-xs text-muted-foreground">
-              Gestiona tus plantas clientes, licencias mensuales y salud de la base de datos. Cada petición va firmada con HMAC-SHA256.
+              Accede con tu cuenta de operador y el código de tu aplicación de autenticación.
             </p>
           </div>
-          <Field id="c-secret" label="Clave maestra (CONTROL_SECRET)" hint="Configúrala en Supabase → Edge Functions → Secrets">
-            <Input
-              id="c-secret"
-              type="password"
-              autoComplete="current-password"
-              value={secret}
-              onChange={(e) => setSecret(e.target.value)}
-              autoFocus
-            />
-          </Field>
-          <Field id="c-origin" label="Dominio principal de clientes" hint="Para generar los enlaces directos de cada planta">
-            <Input id="c-origin" className="font-mono text-xs" value={clientOrigin} onChange={(e) => setClientOrigin(e.target.value)} />
-          </Field>
-          <details className="text-xs">
-            <summary className="cursor-pointer font-semibold text-muted-foreground">Proyecto Supabase conectado</summary>
-            <div className="mt-3 space-y-3">
-              <Field id="c-url" label="Supabase URL">
-                <Input id="c-url" className="font-mono text-xs" value={supabaseUrl} onChange={(e) => setSupabaseUrl(e.target.value)} />
+          {pending ? (
+            <Field id="c-code" label="Código de autenticación">
+              <Input id="c-code" inputMode="numeric" autoComplete="one-time-code" value={code}
+                onChange={(e) => setCode(e.target.value)} autoFocus />
+            </Field>
+          ) : (
+            <>
+              <Field id="c-email" label="Correo">
+                <Input id="c-email" type="email" autoComplete="username" value={email}
+                  onChange={(e) => setEmail(e.target.value)} autoFocus />
               </Field>
-              <Field id="c-anon" label="Publishable / Anon Key">
-                <Input id="c-anon" className="font-mono text-xs" value={anonKey} onChange={(e) => setAnonKey(e.target.value)} />
+              <Field id="c-password" label="Contraseña">
+                <Input id="c-password" type="password" autoComplete="current-password" value={password}
+                  onChange={(e) => setPassword(e.target.value)} />
               </Field>
-            </div>
-          </details>
+            </>
+          )}
           <ErrorText>{error}</ErrorText>
           <Button type="submit" className="w-full" disabled={busy}>
             {busy ? <Loader2 className="animate-spin" aria-hidden /> : <KeyRound aria-hidden />}
