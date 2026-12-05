@@ -281,10 +281,10 @@ export function DispatchPage() {
         </div>
       </div>
 
-      <ErrorText>{move.isError ? toSpanishError(move.error) : dispatchAll.isError ? toSpanishError(dispatchAll.error) : orders.isError ? toSpanishError(orders.error) : null}</ErrorText>
+      <ErrorText>{move.isError ? toSpanishError(move.error) : dispatchAll.isError ? toSpanishError(dispatchAll.error) : orders.isError ? toSpanishError(orders.error) : view === 'drivers' && drivers.isError ? toSpanishError(drivers.error) : null}</ErrorText>
 
       {view === 'drivers' ? (
-        orders.isPending || drivers.isPending ? <Skeleton className="h-64" /> : (
+        orders.isPending || drivers.isPending ? <Skeleton className="h-64" /> : !orders.data || !drivers.data ? null : (
           <DriverBoard orders={all} drivers={drivers.data ?? []} zoneName={zoneName} slotName={slotName}
             busy={move.isPending || dispatchAll.isPending}
             onAssign={(id, driver) => move.mutate({ id, status: 'confirmed', driver })}
