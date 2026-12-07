@@ -6,9 +6,16 @@ import App from './App.tsx'
 declare const __BUILD_ID__: string
 document.documentElement.dataset.build = __BUILD_ID__
 
-// Remove obsolete credentials and snapshots without deleting sales awaiting reconciliation.
+// Retire data left in this browser by the old offline POS.
 try {
-  const prefixes = ['llenapp-context:', 'llenapp-pos-pins:', 'llenapp-pos-pin-fails:', 'llenapp-pos-snapshot:', 'llenapp-pos-shift:']
+  const prefixes = [
+    'llenapp-context:',
+    'llenapp-pos-pins:',
+    'llenapp-pos-pin-fails:',
+    'llenapp-pos-snapshot:',
+    'llenapp-pos-shift:',
+    'llenapp-pos-queue:',
+  ]
   for (const key of Object.keys(localStorage)) {
     if (prefixes.some((prefix) => key.startsWith(prefix))) localStorage.removeItem(key)
   }

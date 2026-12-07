@@ -167,6 +167,6 @@ no debería pasar. Si se pausa, se reactiva desde el panel sin perder datos.
 
 ## Transición del POS a operación en línea
 
-Antes de publicar el cliente o retirar `sync_offline_sale`, revisa las ventas sin enviar y con error en la versión anterior, en cada equipo, navegador y perfil de caja. Concilia cada operación con el historial del servidor y los cobros recibidos. Usa el ID de la venta para evitar registrarla dos veces.
+El sistema se entregará por primera vez con los datos operativos en cero. Las colas antiguas son descartables y el cliente nuevo las elimina al abrirse en cada navegador. Al volver a abrir la aplicación también se retira la caché anterior.
 
-El cliente nuevo conserva los datos de las colas anteriores en el navegador para conciliación, pero ya no los muestra ni los sincroniza. Si hace falta recuperar una cola, revisa las claves `llenapp-pos-queue:` en el almacenamiento local del perfil original. No borres los datos del sitio antes de conciliar. Pide que las estaciones vuelvan a abrir la aplicación al completar la transición para retirar la caché anterior.
+La migración retira `sync_offline_sale` y conserva los registros que ya existen en la base. El reinicio de datos operativos para la entrega se realiza por separado al cierre de los demás cambios.
