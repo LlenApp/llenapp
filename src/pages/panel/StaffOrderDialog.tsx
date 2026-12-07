@@ -1,8 +1,9 @@
-import { useState, type FormEvent } from 'react'
+import { Fragment, useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Loader2, Minus, Plus } from 'lucide-react'
 import { z } from 'zod'
 import { useAuth } from '@/auth/context'
+import { normalizeCustomerDocument, PRICE_MODES, productPrice, type PriceMode } from '@/lib/plantOperations'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -13,9 +14,10 @@ import { supabase } from '@/lib/supabase'
 import { toSpanishError } from '@/lib/errors'
 import { personNameSchema, sanitizePersonName, sanitizeVePhone, vePhoneSchema } from '@/lib/validation'
 
-export function useZonesSlots(tenantId: string) {
+export function useZonesSlots(tenantId: string, enabled = true) {
   return useQuery({
     queryKey: ['zones-slots', tenantId],
+    enabled,
     queryFn: async () => {
       const [zones, slots] = await Promise.all([
         supabase.from('delivery_zones').select('id, name, is_active, sort_order').eq('tenant_id', tenantId).order('sort_order').order('name'),
@@ -42,23 +44,27 @@ export function StaffOrderDialog({ tenantId, onClose }: { tenantId: string; onCl
   const products = useProducts(tenantId, false)
   const zs = useZonesSlots(tenantId)
   const [qty, setQty] = useState<Record<string, number>>({})
+  const [pickup, setPickup] = useState<Record<string, boolean>>({})
+  const [prices, setPrices] = useState<Record<string, PriceMode>>({})
+  const [document, setDocument] = useState('')
   const [f, setF] = useState({ phone: '', name: '', address: '', zone: '', slot: '', date: todayInCaracas(), payment: '', notes: '' })
   const [errors, setErrors] = useState<Record<string, string>>({})
   const set = (k: keyof typeof f, v: string) => setF((s) => ({ ...s, [k]: v }))
 
   const lookup = useMutation({
-    mutationFn: async (phone: string) => {
-      const { data, error } = await supabase.from('customers')
-        .select('name, address, zone_id').eq('tenant_id', tenantId)
-        .eq('phone', `58${phone.slice(1)}`).maybeSingle()
+    mutationFn: async ({ phone, identity }: { phone: string; identity?: string }) => {
+      const query = supabase.from('customers')
+        .select('name, phone, address, zone_id').eq('tenant_id', tenantId)
+      const { data, error } = await (identity ? query.eq('identity_document', identity) : query.eq('phone', `58${phone.slice(1)}`)).maybeSingle()
       if (error) throw error
       return data
     },
-    onSuccess: (customer, phone) => {
+    onSuccess: (customer, { phone }) => {
       if (!customer) return
       setF((current) => current.phone === phone ? {
         ...current,
         name: customer.name,
+        phone: sanitizeVePhone(customer.phone),
         address: customer.address ?? '',
         zone: zs.data?.zones.some((zone) => zone.is_active && zone.id === customer.zone_id) ? customer.zone_id! : '',
       } : current)
@@ -69,7 +75,8 @@ export function StaffOrderDialog({ tenantId, onClose }: { tenantId: string; onCl
   const active = (products.data ?? []).filter((p) => p.is_active)
   const activeSlots = (zs.data?.slots ?? []).filter((s) => s.is_active)
   const effectiveSlot = activeSlots.length === 1 ? activeSlots[0].id : f.slot
-  const total = round2(active.reduce((s, p) => s + p.price_usd * (qty[p.id] ?? 0), 0))
+  const modeFor = (id: string) => prices[id] ?? (pickup[id] ? 'plant' : 'delivery')
+  const total = round2(active.reduce((s, p) => s + productPrice(p, modeFor(p.id)) * (qty[p.id] ?? 0), 0))
 
   const save = useMutation({
     mutationFn: async () => {
@@ -81,7 +88,9 @@ export function StaffOrderDialog({ tenantId, onClose }: { tenantId: string; onCl
         p_zone_id: f.zone || null,
         p_slot_id: effectiveSlot || null,
         p_delivery_date: f.date,
-        p_items: Object.entries(qty).filter(([, q]) => q > 0).map(([product_id, q]) => ({ product_id, qty: q })),
+        p_items: Object.entries(qty).filter(([, q]) => q > 0).map(([product_id, q]) => ({
+          product_id, qty: q, fulfillment: pickup[product_id] ? 'pickup' : 'delivery', price_mode: modeFor(product_id),
+        })),
         p_payment_hint: f.payment || undefined,
         p_notes: f.notes || undefined,
       })
@@ -100,7 +109,7 @@ export function StaffOrderDialog({ tenantId, onClose }: { tenantId: string; onCl
     const next: Record<string, string> = {}
     if (!parsed.success) for (const i of parsed.error.issues) next[String(i.path[0])] ??= i.message
     if (activeSlots.length > 0 && !effectiveSlot) next.slot = 'Elige el turno'
-    if (total <= 0) next.items = 'Agrega al menos un producto'
+    if (!active.some((p) => qty[p.id] > 0 && !pickup[p.id])) next.items = 'Marca al menos un producto para despachar'
     setErrors(next)
     if (Object.keys(next).length === 0) save.mutate()
   }
@@ -130,7 +139,7 @@ export function StaffOrderDialog({ tenantId, onClose }: { tenantId: string; onCl
                 variant="outline"
                 size="sm"
                 disabled={lookup.isPending || !vePhoneSchema.safeParse(f.phone).success}
-                onClick={() => lookup.mutate(f.phone)}
+                onClick={() => lookup.mutate({ phone: f.phone })}
               >
                 Buscar cliente
               </Button>}
@@ -148,6 +157,16 @@ export function StaffOrderDialog({ tenantId, onClose }: { tenantId: string; onCl
               />
             </Field>
           </div>
+          {hasModule('customers') && (
+            <Field id="so-document" label="Buscar por cédula">
+              <div className="flex gap-2">
+                <Input id="so-document" placeholder="V-12345678" value={document}
+                  onChange={(e) => setDocument(e.target.value)} />
+                <Button type="button" variant="outline" disabled={lookup.isPending || !normalizeCustomerDocument(document)}
+                  onClick={() => lookup.mutate({ phone: f.phone, identity: normalizeCustomerDocument(document) })}>Buscar</Button>
+              </div>
+            </Field>
+          )}
           <Field id="so-address" label="Dirección" error={errors.address}>
             <Input id="so-address" value={f.address} onChange={(e) => set('address', e.target.value)} />
           </Field>
@@ -176,9 +195,10 @@ export function StaffOrderDialog({ tenantId, onClose }: { tenantId: string; onCl
               {active.map((p) => {
                 const q = qty[p.id] ?? 0
                 return (
-                  <li key={p.id} className="flex items-center gap-2 px-3 py-2">
+                  <Fragment key={p.id}>
+                  <li className="flex items-center gap-2 px-3 py-2">
                     <span className="min-w-0 flex-1 truncate text-sm">{p.name}</span>
-                    <span className="text-xs text-muted-foreground">{formatUsd(p.price_usd)}</span>
+                    <span className="text-xs text-muted-foreground">{formatUsd(productPrice(p, modeFor(p.id)))}</span>
                     <Button type="button" variant="outline" size="icon-sm" aria-label={`Quitar ${p.name}`} disabled={q === 0} onClick={() => setQty((s) => ({ ...s, [p.id]: q - 1 }))}>
                       <Minus />
                     </Button>
@@ -187,6 +207,18 @@ export function StaffOrderDialog({ tenantId, onClose }: { tenantId: string; onCl
                       <Plus />
                     </Button>
                   </li>
+                  {q > 0 && <li className="flex flex-wrap items-center gap-2 px-3 py-2">
+                    <label className="flex items-center gap-2 text-sm">
+                      <input type="checkbox" checked={!pickup[p.id]} onChange={(e) =>
+                        setPickup((current) => ({ ...current, [p.id]: !e.target.checked }))} />
+                      Despachar {p.name}
+                    </label>
+                    <Select aria-label={`Precio de ${p.name}`} className="w-32" value={modeFor(p.id)}
+                      onChange={(e) => setPrices((current) => ({ ...current, [p.id]: e.target.value as PriceMode }))}>
+                      {Object.entries(PRICE_MODES).map(([mode, label]) => <option key={mode} value={mode}>{label}</option>)}
+                    </Select>
+                  </li>}
+                  </Fragment>
                 )
               })}
             </ul>

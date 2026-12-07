@@ -14,12 +14,17 @@ import { useCurrentRate, useProducts, type Product } from '@/lib/queries'
 import { supabase } from '@/lib/supabase'
 import { toSpanishError } from '@/lib/errors'
 import { cn } from '@/lib/utils'
+import { PRICE_MODES, productPrice, type PriceMode } from '@/lib/plantOperations'
+import { Select } from '@/components/Field'
+import { Input } from '@/components/ui/input'
+import { useZonesSlots } from '@/pages/panel/StaffOrderDialog'
+import { isValidVePhone, sanitizeVePhone } from '@/lib/validation'
 import { PinLock, type PosSession } from './PinLock'
 import { PaymentPanel, type PaymentResult } from './PaymentPanel'
 import { NoteScreen } from './NoteScreen'
 import { CashMovementDialog, CloseShiftDialog, OpenShiftScreen, useRegister, useShift, type Shift } from './ShiftControls'
 
-type CartLine = { product: Product; qty: number }
+type CartLine = { product: Product; qty: number; mode: PriceMode; dispatch: boolean }
 type SaleRecovery = {
   sellerId: string
   request: SaleRequest
@@ -272,6 +277,19 @@ function SaleScreen({
   const rate = useCurrentRate(tenantId)
   const products = useProducts(tenantId, false)
   const [cart, setCart] = useState<CartLine[]>([])
+  const [priceMode, setPriceMode] = useState<PriceMode>('plant')
+  const [dispatchAddress, setDispatchAddress] = useState('')
+  const [dispatchPhone, setDispatchPhone] = useState('')
+  const [dispatchName, setDispatchName] = useState('')
+  const [dispatchZone, setDispatchZone] = useState('')
+  const [dispatchSlot, setDispatchSlot] = useState('')
+  const deliveryEnabled = hasModule('delivery')
+  const needsDispatch = cart.some((line) => line.dispatch)
+  const options = useZonesSlots(tenantId, deliveryEnabled && needsDispatch)
+  const slots = options.data?.slots.filter((slot) => slot.is_active) ?? []
+  const effectiveSlot = slots.length === 1 ? slots[0].id : dispatchSlot
+  const dispatchReady = !needsDispatch || (!!options.data && dispatchAddress.trim().length >= 5
+    && dispatchName.trim().length >= 2 && isValidVePhone(dispatchPhone) && (!slots.length || !!effectiveSlot))
   const [step, setStep] = useState<'cart' | 'pay' | 'done'>(recovery ? 'pay' : 'cart')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -283,7 +301,7 @@ function SaleScreen({
   const effectiveRate = rate.data ?? null
   const active = useMemo(() => products.data?.filter((p) => p.is_active) ?? [], [products.data])
   const catalogError = products.error ?? rate.error
-  const totalUsd = round2(cart.reduce((sum, l) => sum + round2(l.product.price_usd * l.qty), 0))
+  const totalUsd = round2(cart.reduce((sum, l) => sum + round2(productPrice(l.product, l.mode) * l.qty), 0))
   const rateValue = effectiveRate?.rate_ves ?? 0
 
   useEffect(() => {
@@ -298,15 +316,23 @@ function SaleScreen({
   const add = useCallback((product: Product, delta = 1) => {
     setCart((current) => {
       const existing = current.find((l) => l.product.id === product.id)
-      if (!existing) return delta > 0 ? [...current, { product, qty: delta }] : current
+      if (!existing) return delta > 0 ? [...current, {
+        product, qty: delta, mode: priceMode, dispatch: deliveryEnabled && priceMode === 'delivery',
+      }] : current
       return current
         .map((l) => (l.product.id === product.id ? { ...l, qty: l.qty + delta } : l))
         .filter((l) => l.qty > 0)
     })
-  }, [])
+  }, [deliveryEnabled, priceMode])
 
   const newSale = useCallback(() => {
     setCart([])
+    setPriceMode('plant')
+    setDispatchAddress('')
+    setDispatchPhone('')
+    setDispatchName('')
+    setDispatchZone('')
+    setDispatchSlot('')
     setDone(null)
     setError(null)
     setStep('cart')
@@ -324,7 +350,7 @@ function SaleScreen({
         return
       }
       if (e.target instanceof HTMLInputElement) return
-      if (e.key === 'Enter' && cart.length > 0 && effectiveRate && !catalogError) {
+      if (e.key === 'Enter' && cart.length > 0 && effectiveRate && !catalogError && dispatchReady) {
         e.preventDefault()
         setError(null)
         setStep('pay')
@@ -338,7 +364,7 @@ function SaleScreen({
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [step, active, cart, add, effectiveRate, catalogError])
+  }, [step, active, cart, add, effectiveRate, catalogError, dispatchReady])
 
   async function charge(request: SaleRequest) {
     if (submitting.current) return
@@ -352,6 +378,9 @@ function SaleScreen({
         setDone(outcome.receipt)
         setStep('done')
         queryClient.invalidateQueries({ queryKey: ['products', tenantId] })
+        for (const key of ['orders', 'orders-list', 'dispatch-orders']) {
+          queryClient.invalidateQueries({ queryKey: [key, tenantId] })
+        }
       } else if (outcome.kind === 'receipt-unavailable') {
         setRecovery({ sellerId, request, confirmed: outcome.sale, shiftId: recovery?.shiftId ?? shift?.id ?? null })
         setError('Venta registrada. Reintenta para cargar la nota del servidor.')
@@ -373,17 +402,23 @@ function SaleScreen({
   }
 
   function confirmPayment(payment: PaymentResult) {
-    if (attempt || catalogError) return
+    if (attempt || catalogError || !dispatchReady) return
     void charge({
       p_tenant_id: tenantId,
       p_sale_id: crypto.randomUUID(),
-      p_items: cart.map((l) => ({ product_id: l.product.id, qty: l.qty })),
+      p_items: cart.map((l, index) => ({
+        product_id: l.product.id, qty: l.qty, price_mode: l.mode,
+        fulfillment: l.dispatch ? 'delivery' : 'pickup',
+        ...(index === 0 && needsDispatch ? { dispatch_details: {
+          address: dispatchAddress.trim(), zone_id: dispatchZone, slot_id: effectiveSlot,
+        } } : {}),
+      })),
       p_payments: payment.payments,
       p_change_usd: payment.changeUsd,
       p_change_ves: payment.changeVes,
       p_pos_token: posToken ?? undefined,
-      p_customer_name: payment.customerName,
-      p_customer_phone: payment.customerPhone,
+      p_customer_name: needsDispatch ? dispatchName.trim() : payment.customerName,
+      p_customer_phone: needsDispatch ? dispatchPhone : payment.customerPhone,
       p_register_id: registerId ?? undefined,
     })
   }
@@ -485,6 +520,16 @@ function SaleScreen({
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         {/* Products */}
         <section className="min-h-0 flex-1 overflow-y-auto p-3 sm:p-4" aria-label="Productos">
+          {step === 'cart' && (
+            <div className="mb-3 flex flex-wrap items-center gap-2" aria-label="Precio para nuevos productos">
+              {(Object.entries(PRICE_MODES) as [PriceMode, string][]).map(([mode, label]) => (
+                <Button key={mode} size="sm" variant={priceMode === mode ? 'default' : 'outline'}
+                  aria-pressed={priceMode === mode} onClick={() => setPriceMode(mode)}>
+                  {label}
+                </Button>
+              ))}
+            </div>
+          )}
           {catalogError && (
             <div className="mb-3 space-y-2">
               <WarningBox>{toSpanishError(catalogError)}</WarningBox>
@@ -528,7 +573,7 @@ function SaleScreen({
                     )}
                   </span>
                   <span className="flex items-end justify-between">
-                    <span className="font-display text-2xl font-extrabold tracking-tight tabular-nums">{formatUsd(p.price_usd)}</span>
+                    <span className="font-display text-2xl font-extrabold tracking-tight tabular-nums">{formatUsd(productPrice(p, priceMode))}</span>
                     {p.stock_mode === 'units' && (
                       <span className={cn('font-mono text-xs tabular-nums', low ? 'text-warning' : 'text-muted-foreground')}>
                         {formatQty(p.stock_qty - inCart)} {p.unit_label}
@@ -593,7 +638,21 @@ function SaleScreen({
                       <li key={l.product.id} className="flex items-center gap-2.5 px-4 py-3">
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-[15px] font-semibold">{l.product.name}</p>
-                          <p className="font-mono text-xs text-muted-foreground tabular-nums">{formatUsd(l.product.price_usd)} c/u</p>
+                          <p className="font-mono text-xs text-muted-foreground tabular-nums">{formatUsd(productPrice(l.product, l.mode))} c/u</p>
+                          <Select aria-label={`Precio de ${l.product.name}`} className="mt-1 h-8" value={l.mode}
+                            onChange={(e) => setCart((lines) => lines.map((line) =>
+                              line.product.id === l.product.id ? { ...line, mode: e.target.value as PriceMode } : line))}>
+                            {Object.entries(PRICE_MODES).map(([mode, label]) => <option key={mode} value={mode}>{label}</option>)}
+                          </Select>
+                          {deliveryEnabled && <label className="mt-1 flex items-center gap-1 text-xs">
+                            <input type="checkbox" checked={l.dispatch} onChange={(e) => {
+                              const dispatch = e.target.checked
+                              setCart((lines) => lines.map((line) => line.product.id === l.product.id
+                                ? { ...line, dispatch, mode: line.mode === 'wholesale' ? 'wholesale' : dispatch ? 'delivery' : 'plant' }
+                                : line))
+                            }} />
+                            Despachar {l.product.name}
+                          </label>}
                         </div>
                         <div className="flex items-center rounded-xl border bg-card">
                           <button type="button" aria-label="Uno menos" onClick={() => add(l.product, -1)} className="flex size-11 items-center justify-center rounded-l-xl text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground">
@@ -604,7 +663,7 @@ function SaleScreen({
                             <Plus className="size-4" />
                           </button>
                         </div>
-                        <span className="w-16 text-right font-mono text-sm font-bold tabular-nums">{formatUsd(round2(l.product.price_usd * l.qty))}</span>
+                        <span className="w-16 text-right font-mono text-sm font-bold tabular-nums">{formatUsd(round2(productPrice(l.product, l.mode) * l.qty))}</span>
                       </li>
                     ))}
                   </ul>
@@ -612,6 +671,20 @@ function SaleScreen({
               </div>
 
               <div className="space-y-3 border-t bg-card p-4">
+                {needsDispatch && <div className="grid grid-cols-2 gap-2">
+                  <Input aria-label="Cliente del despacho" placeholder="Nombre del cliente" maxLength={80} value={dispatchName} onChange={(e) => setDispatchName(e.target.value)} />
+                  <Input aria-label="Celular del despacho" placeholder="Celular" type="tel" value={dispatchPhone} onChange={(e) => setDispatchPhone(sanitizeVePhone(e.target.value))} />
+                  <Input aria-label="Dirección del despacho" placeholder="Dirección" maxLength={300} className="col-span-2" value={dispatchAddress} onChange={(e) => setDispatchAddress(e.target.value)} />
+                  <Select aria-label="Zona del despacho" value={dispatchZone} onChange={(e) => setDispatchZone(e.target.value)}>
+                    <option value="">Zona (opcional)</option>
+                    {options.data?.zones.filter((zone) => zone.is_active).map((zone) => <option key={zone.id} value={zone.id}>{zone.name}</option>)}
+                  </Select>
+                  {slots.length > 1 && <Select aria-label="Turno del despacho" value={dispatchSlot} onChange={(e) => setDispatchSlot(e.target.value)}>
+                    <option value="">Turno de entrega</option>
+                    {slots.map((slot) => <option key={slot.id} value={slot.id}>{slot.name}</option>)}
+                  </Select>}
+                  {options.isError && <WarningBox>No se pudieron cargar las zonas y turnos de despacho.</WarningBox>}
+                </div>}
                 <div className="flex items-baseline justify-between">
                   <span className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">Total</span>
                   <span className="font-display text-3xl font-extrabold tracking-tight tabular-nums" aria-live="polite">
@@ -638,7 +711,7 @@ function SaleScreen({
                   <Button
                     size="pos"
                     className="h-14 flex-1"
-                    disabled={cart.length === 0 || !effectiveRate || !!catalogError}
+                    disabled={cart.length === 0 || !effectiveRate || !!catalogError || !dispatchReady}
                     onClick={() => {
                       setError(null)
                       setStep('pay')

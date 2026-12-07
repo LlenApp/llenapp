@@ -30,6 +30,8 @@ export type Product = {
   id: string
   name: string
   price_usd: number
+  delivery_price_usd: number | null
+  wholesale_price_usd: number | null
   shortcut: number | null
   stock_mode: 'none' | 'units'
   stock_qty: number
@@ -47,7 +49,7 @@ export function useProducts(tenantId: string | undefined, withRecipes: boolean) 
     queryFn: async (): Promise<Product[]> => {
       const { data, error } = await supabase
         .from('products')
-        .select('id, name, price_usd, shortcut, stock_mode, stock_qty, unit_label, sort_order, is_active, web_enabled')
+        .select('id, name, price_usd, delivery_price_usd, wholesale_price_usd, shortcut, stock_mode, stock_qty, unit_label, sort_order, is_active, web_enabled')
         .eq('tenant_id', tenantId!)
         .order('sort_order')
         .order('name')
@@ -72,6 +74,8 @@ export function useProducts(tenantId: string | undefined, withRecipes: boolean) 
       return data.map((p) => ({
         ...p,
         price_usd: Number(p.price_usd),
+        delivery_price_usd: p.delivery_price_usd == null ? null : Number(p.delivery_price_usd),
+        wholesale_price_usd: p.wholesale_price_usd == null ? null : Number(p.wholesale_price_usd),
         stock_qty: Number(p.stock_qty),
         stock_mode: p.stock_mode as Product['stock_mode'],
         recipe: recipes.get(p.id) ?? null,

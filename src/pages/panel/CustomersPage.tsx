@@ -22,6 +22,7 @@ import { supabase } from '@/lib/supabase'
 import { toSpanishError } from '@/lib/errors'
 import { personNameSchema, sanitizePersonName, sanitizeVePhone, vePhoneSchema } from '@/lib/validation'
 import { cn } from '@/lib/utils'
+import { normalizeCustomerDocument } from '@/lib/plantOperations'
 import { useZonesSlots } from './StaffOrderDialog'
 
 const num = z.coerce.number()
@@ -29,6 +30,7 @@ const customerSchema = z.object({
   id: z.string(),
   name: z.string(),
   phone: z.string(),
+  identity_document: z.string().nullable().optional(),
   address: z.string().nullable(),
   zone_id: z.string().nullable(),
   notes: z.string().nullable(),
@@ -414,6 +416,7 @@ const detailSchema = z.object({
     id: z.string(),
     name: z.string(),
     phone: z.string(),
+    identity_document: z.string().nullable().optional(),
     address: z.string().nullable(),
     zone_id: z.string().nullable(),
     notes: z.string().nullable(),
@@ -429,6 +432,40 @@ const detailSchema = z.object({
   })),
   sales: z.array(z.object({ id: z.string(), number: num, status: z.string(), total_usd: num, created_at: z.string() })),
 })
+
+function CustomerDocument({ customer }: { customer: Pick<Customer, 'id' | 'identity_document'> }) {
+  const queryClient = useQueryClient()
+  const [document, setDocument] = useState(customer.identity_document ?? '')
+  const normalized = normalizeCustomerDocument(document)
+  const invalid = document.trim() !== '' && !normalized
+  const save = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.rpc('save_customer_document', { p_customer_id: customer.id, p_document: normalized })
+      if (error) throw error
+      return normalized
+    },
+    onSuccess: (value) => {
+      setDocument(value)
+      queryClient.invalidateQueries({ queryKey: ['customer-detail', customer.id] })
+    },
+  })
+  return (
+    <form className="my-4 flex max-w-xs flex-wrap items-end gap-2" onSubmit={(event) => {
+      event.preventDefault()
+      if (!invalid && !save.isPending) save.mutate()
+    }}>
+      <Field id="customer-document" label="Cédula" error={invalid ? 'Escribe una cédula válida.' : undefined}>
+        <Input id="customer-document" value={document} placeholder="V-12345678" autoComplete="off"
+          onChange={(event) => { save.reset(); setDocument(event.target.value) }} />
+      </Field>
+      <Button variant="outline" type="submit" disabled={invalid || save.isPending || normalized === (customer.identity_document ?? '')}>
+        Guardar cédula
+      </Button>
+      {save.isError && <ErrorText>{toSpanishError(save.error)}</ErrorText>}
+      {save.isSuccess && <p role="status" className="text-sm text-muted-foreground">Cédula actualizada.</p>}
+    </form>
+  )
+}
 
 export function CustomerDetailPage() {
   const { customerId = '' } = useParams()
@@ -468,6 +505,8 @@ export function CustomerDetailPage() {
       <Link to="/panel/clientes" className="mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeft className="size-4" aria-hidden /> Clientes
       </Link>
+
+      <CustomerDocument key={c.id} customer={c} />
 
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">

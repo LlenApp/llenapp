@@ -33,7 +33,7 @@ export function PaymentsPage() {
     queryFn: async () => {
       let q = supabase
         .from('sale_payments')
-        .select('id, amount, amount_usd, reference, verification, verification_note, verified_at, sale:sales!inner(id, number, created_at, status, orders(channel))')
+        .select('id, amount, amount_usd, reference, verification, verification_note, verified_at, sale:sales!inner(id, number, created_at, status, orders(id, channel))')
         .eq('tenant_id', tenantId)
         .eq('method', 'mobile_payment')
       if (shiftId) q = q.eq('sale.shift_id', shiftId).eq('sale.status', 'completed')
@@ -69,7 +69,7 @@ export function PaymentsPage() {
   const totals = { counter: 0, staff: 0, web: 0 }
   if (shiftId) {
     for (const payment of payments.data ?? []) {
-      const orders = payment.sale.orders
+      const orders = payment.sale.orders.filter((order) => order.id === payment.sale.id)
       const source = orders.some((order) => order.channel === 'web') ? 'web' : orders.length ? 'staff' : 'counter'
       totals[source] += Number(payment.amount)
     }
@@ -125,9 +125,9 @@ export function PaymentsPage() {
                         Nota {noteNumber(Number(p.sale.number))}
                       </Link>{' '}
                       · {formatDateTime(p.sale.created_at)}
-                      {shiftId && (p.sale.orders.some((order) => order.channel === 'web')
+                      {shiftId && (p.sale.orders.some((order) => order.id === p.sale.id && order.channel === 'web')
                         ? ' · Pedido web'
-                        : p.sale.orders.length ? ' · Pedido de planta' : ' · Mostrador')}
+                        : p.sale.orders.some((order) => order.id === p.sale.id) ? ' · Pedido de planta' : ' · Mostrador')}
                       {p.sale.status === 'voided' ? ' · anulada' : ''}
                     </p>
                   )}
