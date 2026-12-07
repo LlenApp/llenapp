@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, X } from 'lucide-react'
 import { useAuth } from '@/auth/context'
@@ -21,23 +21,35 @@ type Tab = 'pending' | 'done'
 export function PaymentsPage() {
   const { membership } = useAuth()
   const tenantId = membership!.tenant_id
+  const [search] = useSearchParams()
+  const shiftId = search.get('turno')
   const queryClient = useQueryClient()
   const [tab, setTab] = useState<Tab>('pending')
   const [rejecting, setRejecting] = useState<number | null>(null)
   const [note, setNote] = useState('')
 
   const payments = useQuery({
-    queryKey: ['mobile-payments', tenantId, tab],
+    queryKey: ['mobile-payments', tenantId, tab, shiftId],
     queryFn: async () => {
       let q = supabase
         .from('sale_payments')
-        .select('id, amount, amount_usd, reference, verification, verification_note, verified_at, sale:sales(id, number, created_at, status)')
+        .select('id, amount, amount_usd, reference, verification, verification_note, verified_at, sale:sales!inner(id, number, created_at, status, orders(channel))')
         .eq('tenant_id', tenantId)
         .eq('method', 'mobile_payment')
+      if (shiftId) q = q.eq('sale.shift_id', shiftId).eq('sale.status', 'completed')
       q = tab === 'pending' ? q.eq('verification', 'pending') : q.in('verification', ['verified', 'rejected'])
-      const { data, error } = await q.order('id', { ascending: tab === 'pending' }).limit(100)
-      if (error) throw error
-      return data
+      const sorted = q.order('id', { ascending: tab === 'pending' })
+      const first = await sorted.range(0, 99)
+      if (first.error) throw first.error
+      if (!shiftId) return first.data
+      const rows = [...first.data]
+      for (let offset = 100; rows.length === offset; offset += 100) {
+        const { data, error } = await sorted.range(offset, offset + 99)
+        if (error) throw error
+        rows.push(...data)
+        if (!data.length) break
+      }
+      return rows
     },
   })
 
@@ -54,9 +66,19 @@ export function PaymentsPage() {
     },
   })
 
+  const totals = { counter: 0, staff: 0, web: 0 }
+  if (shiftId) {
+    for (const payment of payments.data ?? []) {
+      const orders = payment.sale.orders
+      const source = orders.some((order) => order.channel === 'web') ? 'web' : orders.length ? 'staff' : 'counter'
+      totals[source] += Number(payment.amount)
+    }
+  }
+
   return (
     <>
-      <PageHeader title="Pago móvil" description="Compara cada referencia con tu banco y márcala." />
+      <PageHeader title={shiftId ? 'Pago móvil del turno' : 'Pago móvil'} description="Compara cada referencia con tu banco y márcala." />
+      {shiftId && <Link to="/panel/caja" className="mb-4 inline-block text-sm text-primary">Volver a Caja</Link>}
 
       <div className="mb-5 inline-flex rounded-full border border-border bg-card p-1" role="tablist">
         {(['pending', 'done'] as Tab[]).map((t) => (
@@ -73,6 +95,13 @@ export function PaymentsPage() {
       </div>
 
       <ErrorText>{review.isError ? toSpanishError(review.error) : payments.isError ? toSpanishError(payments.error) : null}</ErrorText>
+
+      {shiftId && payments.data && (
+        <div className="mb-4 space-y-1 text-sm text-muted-foreground">
+          <p>{payments.data.length} {payments.data.length === 1 ? 'pago' : 'pagos'} · {formatVes(totals.counter + totals.staff + totals.web)}</p>
+          <p>Mostrador {formatVes(totals.counter)} · Pedidos de planta {formatVes(totals.staff)} · Pedidos web {formatVes(totals.web)}</p>
+        </div>
+      )}
 
       <section className="rounded-2xl border border-border/80 bg-card overflow-hidden">
         <ul className="divide-y divide-border/50">
@@ -96,6 +125,9 @@ export function PaymentsPage() {
                         Nota {noteNumber(Number(p.sale.number))}
                       </Link>{' '}
                       · {formatDateTime(p.sale.created_at)}
+                      {shiftId && (p.sale.orders.some((order) => order.channel === 'web')
+                        ? ' · Pedido web'
+                        : p.sale.orders.length ? ' · Pedido de planta' : ' · Mostrador')}
                       {p.sale.status === 'voided' ? ' · anulada' : ''}
                     </p>
                   )}

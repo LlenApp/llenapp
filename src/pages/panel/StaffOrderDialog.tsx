@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Loader2, Minus, Plus } from 'lucide-react'
 import { z } from 'zod'
+import { useAuth } from '@/auth/context'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -36,6 +37,7 @@ const schema = z.object({
 
 /** Order taken by phone or in person (any active product, no hourly limit). */
 export function StaffOrderDialog({ tenantId, onClose }: { tenantId: string; onClose: () => void }) {
+  const { hasModule } = useAuth()
   const queryClient = useQueryClient()
   const products = useProducts(tenantId, false)
   const zs = useZonesSlots(tenantId)
@@ -43,6 +45,26 @@ export function StaffOrderDialog({ tenantId, onClose }: { tenantId: string; onCl
   const [f, setF] = useState({ phone: '', name: '', address: '', zone: '', slot: '', date: todayInCaracas(), payment: '', notes: '' })
   const [errors, setErrors] = useState<Record<string, string>>({})
   const set = (k: keyof typeof f, v: string) => setF((s) => ({ ...s, [k]: v }))
+
+  const lookup = useMutation({
+    mutationFn: async (phone: string) => {
+      const { data, error } = await supabase.from('customers')
+        .select('name, address, zone_id').eq('tenant_id', tenantId)
+        .eq('phone', `58${phone.slice(1)}`).maybeSingle()
+      if (error) throw error
+      return data
+    },
+    onSuccess: (customer, phone) => {
+      if (!customer) return
+      setF((current) => current.phone === phone ? {
+        ...current,
+        name: customer.name,
+        address: customer.address ?? '',
+        zone: zs.data?.zones.some((zone) => zone.is_active && zone.id === customer.zone_id) ? customer.zone_id! : '',
+      } : current)
+      setErrors({})
+    },
+  })
 
   const active = (products.data ?? []).filter((p) => p.is_active)
   const activeSlots = (zs.data?.slots ?? []).filter((s) => s.is_active)
@@ -100,9 +122,20 @@ export function StaffOrderDialog({ tenantId, onClose }: { tenantId: string; onCl
                 className="font-mono tabular-nums"
                 placeholder="04121234567"
                 value={f.phone}
-                onChange={(e) => set('phone', sanitizeVePhone(e.target.value))}
+                onChange={(e) => { lookup.reset(); set('phone', sanitizeVePhone(e.target.value)) }}
                 aria-invalid={!!errors.phone}
               />
+              {hasModule('customers') && <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={lookup.isPending || !vePhoneSchema.safeParse(f.phone).success}
+                onClick={() => lookup.mutate(f.phone)}
+              >
+                Buscar cliente
+              </Button>}
+              {lookup.isSuccess && lookup.data === null && <p className="text-xs text-muted-foreground">Ingresa los datos del cliente nuevo.</p>}
+              {lookup.isError && <ErrorText>{toSpanishError(lookup.error)}</ErrorText>}
             </Field>
             <Field id="so-name" label="Nombre" error={errors.name}>
               <Input

@@ -147,6 +147,7 @@ export function OrderPortalPage() {
     const saved = readSavedBuyer(slug)
     return Boolean(saved.phone || saved.name || saved.address)
   })
+  const [alternateAddress, setAlternateAddress] = useState(false)
   const [errors, setErrors] = useState<Errors>({})
   const [placed, setPlaced] = useState<PublicOrder | null>(null)
   const [reported, setReported] = useState(false)
@@ -297,11 +298,14 @@ export function OrderPortalPage() {
       setReportError(reportFailure ? `Tu pedido quedó registrado, pero el comprobante no se envió: ${reportFailure} Intenta de nuevo abajo.` : null)
       setPayRef('')
       setPayFile(null)
+      const phone = sanitizeVePhone(form.phone)
+      const saved = readSavedBuyer(slug)
+      const keepSavedAddress = alternateAddress && saved.phone === phone
       writeSavedBuyer(slug, {
-        phone: sanitizeVePhone(form.phone),
+        phone,
         name: sanitizePersonName(form.name).trim(),
-        address: form.address.trim(),
-        zone: isOtherZone ? '' : effectiveZone,
+        address: keepSavedAddress ? saved.address : form.address.trim(),
+        zone: keepSavedAddress ? saved.zone : (isOtherZone ? '' : effectiveZone),
       })
       setPlaced(res)
       window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -362,9 +366,23 @@ export function OrderPortalPage() {
 
   function resetBuyer() {
     clearSavedBuyer(slug)
-    setForm((f) => ({ ...f, phone: '', name: '', address: '', zone: '' }))
+    setForm((f) => ({ ...f, phone: '', name: '', address: '', zone: '', otherZone: '' }))
     setHadSavedBuyer(false)
+    setAlternateAddress(false)
     setErrors({})
+  }
+
+  function switchAddress() {
+    const saved = readSavedBuyer(slug)
+    setForm((f) => ({
+      ...f,
+      address: alternateAddress ? saved.address : '',
+      zone: alternateAddress ? saved.zone : '',
+      otherZone: '',
+    }))
+    clearError('address')
+    clearError('zone')
+    setAlternateAddress(!alternateAddress)
   }
 
   if (catalog.isPending) {
@@ -699,6 +717,12 @@ export function OrderPortalPage() {
               </button>
             )}
           </div>
+
+          {hadSavedBuyer && (
+            <Button type="button" variant="outline" size="sm" onClick={switchAddress}>
+              {alternateAddress ? 'Usar dirección guardada' : 'Usar otra dirección para este pedido'}
+            </Button>
+          )}
 
           <div className="grid gap-4 sm:grid-cols-2">
             <Field

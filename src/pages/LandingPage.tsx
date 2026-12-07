@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router'
-import { ArrowRight, Check, ChevronDown, MessageCircle, ShieldCheck } from 'lucide-react'
+import { ArrowRight, Check, ChevronDown, ShieldCheck } from 'lucide-react'
 import { LlenappWordmark } from '@/components/Logo'
 import { InstallAppButton } from '@/components/InstallAppButton'
 import { formatRate } from '@/lib/format'
@@ -9,17 +9,13 @@ import { cn } from '@/lib/utils'
 const WHATSAPP = 'https://wa.me/584127558246'
 const wa = (text: string) => `${WHATSAPP}?text=${encodeURIComponent(text)}`
 
-const BASE_ITEMS = [
+const PLAN_ITEMS = [
   'Punto de venta rápido con PIN por vendedor',
   'Tasa BCV automática y cobros mixtos ($ / Bs / USDT)',
   'Vuelto en Bs redondeado y registrado en el turno',
   'Inventario de tanques crudos, filtrados y hielo',
   'Turnos de caja con cierre ciego y unidades vendidas',
   'Notas de entrega con QR (no fiscal) y reportes Excel',
-]
-
-const PRO_ITEMS = [
-  'Todo lo incluido en el Plan Básico',
   'Portal web propio (llenapp.com/tu-planta) con afiche QR',
   'Recepción y verificación de Pago móvil y USDT',
   'Despacho por chofer, manifiesto y app del repartidor',
@@ -42,7 +38,7 @@ const FAQS = [
   },
   {
     q: '¿Cómo piden mis clientes a domicilio?',
-    a: 'Con el Plan Pro tu planta recibe su enlace (llenapp.com/tu-planta) y un afiche QR. El cliente elige, deja su dirección y reporta su pago móvil sin crear contraseñas.',
+    a: 'Tu planta recibe su enlace (llenapp.com/tu-planta) y un afiche QR. El cliente elige, deja su dirección y reporta su pago móvil sin crear contraseñas.',
   },
 ]
 
@@ -419,7 +415,7 @@ export function LandingPage() {
           <nav className="hidden items-center gap-7 text-sm font-medium text-muted-foreground md:flex" aria-label="Secciones">
             <a href="#modulos" className="transition-colors hover:text-foreground">Módulos</a>
             <a href="#planta" className="transition-colors hover:text-foreground">Tu planta</a>
-            <a href="#planes" className="transition-colors hover:text-foreground">Planes</a>
+            <a href="#planes" className="transition-colors hover:text-foreground">Precio</a>
             <a href="#faq" className="transition-colors hover:text-foreground">Preguntas</a>
           </nav>
           <div className="flex items-center gap-2">
@@ -454,18 +450,15 @@ export function LandingPage() {
           </p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
             <a
-              href="/demo1"
-              className="inline-flex h-[54px] items-center gap-2 rounded-[14px] bg-primary px-7 text-base font-bold text-[#0F1114] shadow-[inset_0_-3px_0_#1553D6,0_10px_30px_rgba(47,125,255,0.35)] transition-transform hover:-translate-y-0.5"
-            >
-              Ver la demo en vivo <ArrowRight className="size-4" aria-hidden />
-            </a>
-            <a
-              href={wa('Hola, quiero información sobre LlenApp para mi planta.')}
+              href={wa('Hola, quiero activar LlenApp para mi planta.')}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex h-[54px] items-center gap-2 rounded-[14px] border border-[#2B2F37] bg-[#16191E] px-7 text-base font-semibold transition-colors hover:border-[#6DA4FF]/60"
+              className="inline-flex h-[54px] items-center gap-2 rounded-[14px] bg-primary px-7 text-base font-bold text-[#0F1114] shadow-[inset_0_-3px_0_#1553D6,0_10px_30px_rgba(47,125,255,0.35)] transition-transform hover:-translate-y-0.5"
             >
-              <MessageCircle className="size-4" aria-hidden /> Escríbenos por WhatsApp
+              Empieza hoy <ArrowRight className="size-4" aria-hidden />
+            </a>
+            <a href="/demo1" className="inline-flex h-[54px] items-center rounded-[14px] border border-[#2B2F37] bg-[#16191E] px-7 text-base font-semibold hover:border-[#6DA4FF]/60">
+              Ver la demo
             </a>
           </div>
         </div>
@@ -551,9 +544,9 @@ export function LandingPage() {
       <section className="mx-auto mt-28 md:mt-32 max-w-6xl px-6 md:px-10">
         <div className="grid gap-8 md:grid-cols-3">
           {[
-            { n: '01', t: 'Te damos de alta', d: 'Creamos tu planta con su enlace propio y tu usuario de dueño.', c: 'border-primary text-primary' },
-            { n: '02', t: 'Cargas productos y equipo', d: 'Precios en $, existencias, cajas y el PIN de cada vendedor. Te ayudamos el mismo día.', c: 'border-[#6DA4FF] text-[#6DA4FF]' },
-            { n: '03', t: 'Vendes ese mismo día', d: 'Abres turno y empiezas a cobrar en el mostrador y por la web.', c: 'border-foreground text-foreground' },
+            { n: '01', t: 'Cuéntanos sobre tu planta', d: 'Dinos cómo vendes, cobras y repartes para configurar LlenApp a tu manera.', c: 'border-primary text-primary' },
+            { n: '02', t: 'Activa tu cuenta', d: 'Paga el primer mes y recibe tu acceso y el enlace de pedidos de tu planta.', c: 'border-[#6DA4FF] text-[#6DA4FF]' },
+            { n: '03', t: 'Empieza a vender', d: 'Agrega tus productos, asigna los PIN y abre el primer turno.', c: 'border-foreground text-foreground' },
           ].map((s) => (
             <div key={s.n} className={cn('border-t-2 pt-5', s.c)}>
               <p className="font-display text-[56px] leading-none font-extrabold">{s.n}</p>
@@ -564,73 +557,29 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* PLANS */}
-      <section id="planes" className="relative mx-auto mt-28 md:mt-36 max-w-5xl scroll-mt-24 px-6 md:px-10">
-        <div className="text-center">
-          <span className="inline-flex items-center rounded-full border border-primary/40 bg-primary/10 px-3.5 py-1 text-xs font-semibold text-[#6DA4FF]">
-            Lanzamiento: 50 % de descuento en la instalación
-          </span>
-          <h2 className="mt-4 font-display text-4xl font-extrabold tracking-[-0.035em] md:text-5xl">Un plan para cada planta.</h2>
-          <p className="mx-auto mt-3 max-w-xl text-muted-foreground">Dejamos tu planta configurada con tu catálogo, tanques, tasa BCV y capacitación al equipo.</p>
-        </div>
-        <div className="mt-10 grid gap-4 lg:grid-cols-2">
-          <div className="flex flex-col rounded-[24px] border border-[#2B2F37] bg-[#14161A] p-7 md:p-8">
-            <p className="text-lg font-bold">Plan Básico</p>
-            <p className="mt-1 text-sm text-muted-foreground">Para llenaderos con venta en planta.</p>
-            <p className="mt-6 font-display text-5xl font-extrabold tracking-tight tabular-nums">
-              $15<span className="font-sans text-base font-medium text-muted-foreground"> / mes</span>
-            </p>
-            <p className="mt-2 text-xs text-muted-foreground">
-              Instalación: <span className="line-through opacity-70">$100</span> <b className="text-foreground">$50</b>
-            </p>
-            <ul className="mt-6 flex-1 space-y-3 text-sm">
-              {BASE_ITEMS.map((item) => (
-                <li key={item} className="flex gap-2.5">
-                  <Check className="mt-0.5 size-4 shrink-0 text-[#6DA4FF]" strokeWidth={2.5} aria-hidden />
-                  {item}
-                </li>
-              ))}
-            </ul>
-            <a
-              href={wa('Hola, quiero solicitar una demo del Plan Básico ($15/mes) de LlenApp.')}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-8 flex h-12 items-center justify-center rounded-xl border border-[#2B2F37] font-bold transition-colors hover:border-[#6DA4FF]/60"
-            >
-              Solicitar Plan Básico
-            </a>
-          </div>
-          <div className="rounded-[24px] bg-gradient-to-b from-[#6DA4FF] to-[#1553D6] p-px">
-            <div className="flex h-full flex-col rounded-[23px] bg-[#16191E] p-7 md:p-8">
-              <p className="flex items-center justify-between text-lg font-bold">
-                Plan Pro
-                <span className="rounded-full bg-[#1C2A45] px-2.5 py-1 text-xs text-[#6DA4FF]">Recomendado</span>
-              </p>
-              <p className="mt-1 text-sm text-muted-foreground">Para plantas que reparten y reciben pedidos web.</p>
-              <p className="mt-6 font-display text-5xl font-extrabold tracking-tight tabular-nums">
-                $29<span className="font-sans text-base font-medium text-muted-foreground"> / mes</span>
-              </p>
-              <p className="mt-2 text-xs text-muted-foreground">
-                Instalación + portal QR: <span className="line-through opacity-70">$100</span> <b className="text-foreground">$50</b>
-              </p>
-              <ul className="mt-6 flex-1 space-y-3 text-sm">
-                {PRO_ITEMS.map((item) => (
-                  <li key={item} className="flex gap-2.5">
-                    <Check className="mt-0.5 size-4 shrink-0 text-[#6DA4FF]" strokeWidth={2.5} aria-hidden />
-                    {item}
-                  </li>
-                ))}
-              </ul>
-              <a
-                href={wa('Hola, quiero activar el Plan Pro ($29/mes) de LlenApp.')}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-8 flex h-12 items-center justify-center gap-2 rounded-xl bg-primary font-bold text-[#0F1114] shadow-[inset_0_-3px_0_#1553D6] transition-transform hover:-translate-y-px"
-              >
-                Activar Plan Pro <ArrowRight className="size-4" aria-hidden />
-              </a>
-            </div>
-          </div>
+      <section id="planes" className="mx-auto mt-28 max-w-3xl scroll-mt-24 px-6 md:mt-36 md:px-10">
+        <div className="rounded-[24px] border border-[#2B2F37] bg-[#14161A] p-7 md:p-8">
+          <h2 className="font-display text-3xl font-extrabold tracking-tight">LlenApp para tu planta</h2>
+          <p className="mt-4 font-display text-5xl font-extrabold tracking-tight tabular-nums">
+            $15<span className="font-sans text-base font-medium text-muted-foreground"> / mes</span>
+          </p>
+          <p className="mt-2 text-sm text-muted-foreground">Sin costo de instalación.</p>
+          <ul className="mt-6 grid gap-3 text-sm sm:grid-cols-2">
+            {PLAN_ITEMS.map((item) => (
+              <li key={item} className="flex gap-2.5">
+                <Check className="mt-0.5 size-4 shrink-0 text-[#6DA4FF]" strokeWidth={2.5} aria-hidden />
+                {item}
+              </li>
+            ))}
+          </ul>
+          <a
+            href={wa('Hola, quiero activar LlenApp para mi planta ($15/mes).')}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-8 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-primary px-6 font-bold text-[#0F1114]"
+          >
+            Activar mi planta <ArrowRight className="size-4" aria-hidden />
+          </a>
         </div>
       </section>
 

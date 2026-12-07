@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
-import { AlertTriangle, ChevronRight, ClipboardList, DollarSign, ExternalLink, Plus, ShoppingCart, Smartphone } from 'lucide-react'
+import { AlertTriangle, ChevronRight, ClipboardList, DollarSign, ExternalLink, Package, Plus, ShoppingCart, Smartphone } from 'lucide-react'
 import { KpiCard } from '@/components/KpiCard'
 import { SetupChecklist } from '@/components/SetupChecklist'
 import { useAuth, ROLE_LABELS } from '@/auth/context'
@@ -11,6 +11,9 @@ import { portalUrl, useOrdersList } from '@/lib/orders'
 import { useCurrentRate, useDueReminders, useMaintenanceTasks, useProducts, useTanks } from '@/lib/queries'
 import { supabase } from '@/lib/supabase'
 import { dueInfo } from '@/lib/quality'
+
+const weekday = new Intl.DateTimeFormat('es-VE', { weekday: 'long', timeZone: 'America/Caracas' })
+const shortWeekday = new Intl.DateTimeFormat('es-VE', { weekday: 'short', timeZone: 'America/Caracas' })
 
 /**
  * Plant Dashboard — Brand Manual v1.0:
@@ -58,25 +61,35 @@ export function HomePage() {
     queryFn: async () => {
       const todayStr = todayInCaracas()
       const startDate = new Date(`${todayStr}T00:00:00-04:00`)
-      startDate.setDate(startDate.getDate() - 6)
-      const { data, error } = await supabase
+      const endDate = new Date(startDate)
+      endDate.setUTCDate(endDate.getUTCDate() + 1)
+      startDate.setUTCDate(startDate.getUTCDate() - 6)
+      const sales = supabase
         .from('sales')
         .select('total_usd, created_at')
         .eq('tenant_id', tenantId)
         .eq('status', 'completed')
         .gte('created_at', startDate.toISOString())
-      if (error) throw error
+        .lt('created_at', endDate.toISOString())
+        .order('id')
 
+      const caracasDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Caracas' })
       const buckets = new Map<string, number>()
       for (let i = 0; i < 7; i++) {
         const d = new Date(startDate)
-        d.setDate(startDate.getDate() + i)
-        const key = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Caracas' }).format(d)
-        buckets.set(key, 0)
+        d.setUTCDate(startDate.getUTCDate() + i)
+        buckets.set(caracasDate.format(d), 0)
       }
-      for (const row of data) {
-        const key = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Caracas' }).format(new Date(row.created_at))
-        buckets.set(key, (buckets.get(key) ?? 0) + Number(row.total_usd))
+      const pageSize = 500
+      for (let offset = 0; ; offset += pageSize) {
+        const { data, error } = await sales.range(offset, offset + pageSize - 1)
+        if (error) throw error
+        for (const row of data) {
+          const key = caracasDate.format(new Date(row.created_at))
+          const total = buckets.get(key)
+          if (total !== undefined) buckets.set(key, total + Number(row.total_usd))
+        }
+        if (data.length < pageSize) break
       }
       return [...buckets.entries()].map(([date, usd]) => ({ date, usd }))
     },
@@ -242,34 +255,71 @@ export function HomePage() {
           <div className="rounded-2xl border border-border/80 bg-card p-5 lg:col-span-5">
             <div className="flex items-center justify-between gap-2">
               <div>
-                <p className="text-[11px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">Tendencia</p>
+                <p className="text-[11px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">Total del período</p>
                 <h2 className="mt-0.5 font-display text-lg font-extrabold tracking-tight">Ventas últimos 7 días</h2>
               </div>
               <span className="font-mono text-xs font-semibold text-primary tabular-nums">
-                {formatUsd((sales7d.data ?? []).reduce((s, d) => s + d.usd, 0))}
+                {sales7d.data ? formatUsd(sales7d.data.reduce((s, d) => s + d.usd, 0)) : '—'}
               </span>
             </div>
-            <div className="mt-5 flex h-28 items-end gap-2">
+            {sales7d.isError && <p className="my-4 text-sm text-muted-foreground" role="status">No se pudieron cargar las ventas.</p>}
+            {sales7d.isPending && <p className="my-4 text-sm text-muted-foreground" role="status">Cargando ventas…</p>}
+            {sales7d.data && <div className="mt-5 overflow-x-auto @container">
+            <div className="grid h-36 min-w-[21rem] grid-cols-7 gap-1.5">
               {(() => {
                 const days = sales7d.data ?? []
                 const maxUsd = Math.max(1, ...days.map((d) => d.usd))
                 return days.map((d) => {
                   const pct = d.usd > 0 ? Math.max(12, Math.round((d.usd / maxUsd) * 100)) : 6
-                  const label = d.date.slice(5)
+                  const day = new Date(`${d.date}T12:00:00-04:00`)
+                  const label = weekday.format(day)
+                  const amount = formatUsd(d.usd)
                   return (
-                    <div key={d.date} className="flex h-full flex-1 flex-col items-center justify-end gap-1.5" title={`${d.date}: ${formatUsd(d.usd)}`}>
-                      <div className="flex w-full flex-1 items-end">
+                    <div key={d.date} className="flex min-w-0 flex-col items-center gap-1.5" title={`${label} ${formatDate(d.date)} · ${amount}`}>
+                      <div className="relative w-full flex-1 pt-5">
                         <div
-                          className={d.usd > 0 ? 'w-full rounded-t-md bg-primary transition-all' : 'w-full rounded-t-md bg-border/80'}
-                          style={{ height: `${pct}%` }}
-                        />
+                          className={d.usd > 0 ? 'absolute inset-x-0 bottom-0 rounded-t-md bg-primary transition-all' : 'absolute inset-x-0 bottom-0 rounded-t-md bg-border/80'}
+                          style={{ height: `calc((100% - 1.25rem) * ${pct / 100})` }}
+                        >
+                          <span className="absolute bottom-full mb-1 w-full text-center font-mono text-[10px] font-semibold tabular-nums">{amount}</span>
+                        </div>
                       </div>
-                      <span className="font-mono text-[10px] text-muted-foreground tabular-nums">{label}</span>
+                      <span className="hidden text-[11px] text-muted-foreground capitalize @min-[28rem]:block">{label}</span>
+                      <abbr title={label} className="text-[11px] text-muted-foreground capitalize no-underline @min-[28rem]:hidden">{shortWeekday.format(day)}</abbr>
                     </div>
                   )
                 })
               })()}
+            </div></div>}
+          </div>
+        )}
+
+        {pos && (
+          <div className="rounded-2xl border border-border/80 bg-card p-5 lg:col-span-12">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="flex items-center gap-2 font-display text-lg font-extrabold">
+                <Package className="size-5" aria-hidden /> Inventario de productos
+              </h2>
+              <Button size="sm" variant="outline" asChild><Link to="/panel/productos">Ver inventario</Link></Button>
             </div>
+            {products.data ? (() => {
+              const tracked = products.data.filter((p) => p.is_active && p.stock_mode === 'units')
+                .sort((a, b) => a.stock_qty - b.stock_qty)
+              return tracked.length ? (
+                <ul className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                  {tracked.slice(0, 6).map((p) => (
+                    <li key={p.id} className="flex justify-between gap-2 rounded-lg border px-3 py-2 text-sm">
+                      <span>{p.name}</span>
+                      <span className="text-right font-mono tabular-nums">{formatQty(p.stock_qty)} {p.unit_label}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : <p className="mt-3 text-sm text-muted-foreground">Todavía no hay productos con control por unidades.</p>
+            })() : (
+              <p className="mt-3 text-sm text-muted-foreground" role="status">
+                {products.isError ? 'No se pudo cargar el inventario.' : 'Cargando inventario…'}
+              </p>
+            )}
           </div>
         )}
 

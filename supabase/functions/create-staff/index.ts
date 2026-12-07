@@ -53,8 +53,8 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders(req) })
   if (req.method !== 'POST') return json(req, 405, { error: 'Método no permitido' })
 
-  const authHeader = req.headers.get('Authorization')
-  if (!authHeader) return json(req, 401, { error: 'Inicia sesión de nuevo' })
+  const accessToken = /^Bearer (\S+)$/i.exec(req.headers.get('Authorization') ?? '')?.[1]
+  if (!accessToken) return json(req, 401, { error: 'Inicia sesión de nuevo' })
 
   const url = Deno.env.get('SUPABASE_URL')!
   const anonKey = Deno.env.get('SUPABASE_ANON_KEY')!
@@ -66,10 +66,10 @@ Deno.serve(async (req) => {
 
   // Client acting AS the caller (RLS and SQL permission checks apply).
   const asCaller = createClient(url, anonKey, {
-    global: { headers: { Authorization: authHeader } },
+    global: { headers: { Authorization: `Bearer ${accessToken}` } },
     auth: { persistSession: false },
   })
-  const { data: caller, error: callerError } = await asCaller.auth.getUser()
+  const { data: caller, error: callerError } = await asCaller.auth.getUser(accessToken)
   if (callerError || !caller.user) return json(req, 401, { error: 'Inicia sesión de nuevo' })
 
   // Early, friendly check (the SQL functions enforce it again).

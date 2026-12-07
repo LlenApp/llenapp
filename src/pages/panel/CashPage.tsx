@@ -254,6 +254,9 @@ export function CashPage() {
                         <Button size="sm" variant="outline" onClick={() => setMovementFor(open.id)}>
                           <ArrowLeftRight aria-hidden /> Movimiento
                         </Button>
+                        {hasModule('pos') && <Button size="sm" variant="outline" asChild>
+                          <Link to={`/panel/pagos?turno=${open.id}`}>Revisar pagos del turno</Link>
+                        </Button>}
                         <Button size="sm" variant="outline" onClick={() => setClosingShift(open)}>
                           <Lock aria-hidden /> Cerrar turno
                         </Button>
@@ -480,6 +483,7 @@ function ShiftDetail({
   person: (id: string | null) => string
   onClose: () => void
 }) {
+  const { hasModule } = useAuth()
   const movements = useQuery({
     queryKey: ['cash-movements', shift.id],
     queryFn: async () => {
@@ -540,6 +544,10 @@ function ShiftDetail({
         {shift.notes && <p className="text-sm">Nota: {shift.notes}</p>}
 
         <ShiftUnits shiftId={shift.id} />
+
+        {hasModule('pos') && <Button size="sm" variant="outline" asChild>
+          <Link to={`/panel/pagos?turno=${shift.id}`}>Revisar pagos del turno</Link>
+        </Button>}
 
         <div>
           <h3 className="mb-1 text-sm font-semibold">Movimientos de caja</h3>
