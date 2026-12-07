@@ -24,7 +24,7 @@ const PG_MESSAGES: Record<string, string> = {
 
 const NETWORK_MESSAGE = 'No hay conexión con el servidor. Revisa tu internet.'
 
-/** True when the request never reached the server (no internet, DNS, timeout). */
+/** True when the client did not receive a response (no internet, DNS, timeout). */
 export function isNetworkError(error: unknown) {
   if (!error) return false
   const e = error as MaybeError

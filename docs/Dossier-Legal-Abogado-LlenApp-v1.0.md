@@ -22,7 +22,7 @@
 
 | Modalidad | Canon Mensual | Módulos y Capacidades Incluidas |
 |---|---|---|
-| **Plan Básico** | **$15,00 USD / mes** | Gestión de empresa y personal; Punto de Venta con PIN de 4 dígitos por vendedor, teclas rápidas `F1`–`F9`, modo *offline*, tasa BCV diaria/manual, cobros mixtos y notas internas con QR; control de tanques, cisterna, filtración y recetas de agua con merma; cajas registradoras con cierre ciego; reportes y exportación CSV/Excel. |
+| **Plan Básico** | **$15,00 USD / mes** | Gestión de empresa y personal; Punto de Venta con PIN de 4 dígitos por vendedor, teclas rápidas `F1`–`F9`, operación en línea, tasa BCV diaria/manual, cobros mixtos y notas internas con QR; control de tanques, cisterna, filtración y recetas de agua con merma; cajas registradoras con cierre ciego; reportes y exportación CSV/Excel. |
 | **Plan Pro** | **$29,00 USD / mes** | Todos los módulos del Plan Básico, más: Portal público de pedidos sin contraseña (`llenapp.com/<tu-planta>`) y rastreo en vivo; bandeja de pedidos, tablero de despacho, manifiesto imprimible y vista móvil para repartidores; directorio de clientes, control de botellones prestados y recordatorios vía WhatsApp; bitácora de calidad (TDS, pH, cloro) y mantenimiento preventivo. |
 
 ---
@@ -77,7 +77,7 @@
 
 ## CLÁUSULA OCTAVA. Limitación de Responsabilidad Operativa y Sanitaria
 
-8.1. **Tasa de Cambio y Modo Offline:** La sincronización diaria de la tasa BCV se ofrece como referencia informativa automatizada, pudiendo **EL CLIENTE** fijar una tasa manual antes de vender. En modo *offline*, las ventas se almacenan localmente en el navegador del dispositivo hasta su sincronización; **EL PROVEEDOR** no responde por pérdida de datos locales ocasionada por borrado de caché o falla física del equipo del operador.
+8.1. **Tasa de cambio y conexión a internet.** La sincronización diaria de la tasa BCV se ofrece como referencia informativa automatizada. **EL CLIENTE** puede fijar una tasa manual antes de vender. El POS requiere conexión a internet para validar el PIN y registrar las ventas.
 
 8.2. **Control de Calidad y Salubridad:** La bitácora de calidad (TDS, pH, cloro y mantenimiento) es una herramienta de registro interno. **LlenApp no certifica la potabilidad del agua ni sustituye análisis de laboratorio o permisos sanitarios ante el MPPS/SACS**, siendo la salubridad del producto responsabilidad exclusiva de **EL CLIENTE**.
 

@@ -17,7 +17,7 @@
 | Característica | Plan Básico ($15/mes) | Plan Pro ($29/mes) |
 |---|---|---|
 | **Instalación inicial (pago único)** | $100 *(Lanzamiento: $50)* | $100 *(Lanzamiento: $50)* |
-| **Punto de Venta (POS) + Modo Offline + Teclas F1–F9** | Incluido | Incluido |
+| **Punto de Venta en línea (POS) + Teclas F1–F9** | Incluido | Incluido |
 | **Tasa BCV diaria automática y tasa manual** | Incluido | Incluido |
 | **Notas de entrega con QR (`/v/[id]`) y WhatsApp** | Incluido | Incluido |
 | **Inventario de Agua, Tanques, Cisterna y Recetas** | Incluido | Incluido |
@@ -117,7 +117,7 @@ Diseñado para cobrar rápido en mostrador, incluso si falla internet:
    - Acepta **pagos mixtos** combinando Efectivo $, Efectivo Bs, Pago Móvil (con referencia) y USDT.
    - Calcula automáticamente el **vuelto en $ o en Bs**.
    - Opcionalmente vincula un cliente existente o nuevo.
-4. **Modo Offline:** Si se cae el internet en el llenadero, verás un aviso de modo sin conexión; puedes seguir vendiendo normalmente usando la última tasa guardada. Las ventas se guardan en cola local y se sincronizan automáticamente al volver la conexión.
+4. **Conexión a internet.** El POS necesita conexión para validar el PIN y registrar la venta. Si una venta queda sin confirmar, recupera la conexión y pulsa **Reintentar** en la misma pantalla, sin cobrar otra vez. Si perdiste esa pantalla, pide al administrador que revise el historial antes de repetir la venta. La nota aparece cuando el servidor la entrega.
 5. **Nota de Entrega y QR:** Al finalizar, puedes imprimir en tickera térmica (**58 mm / 80 mm**), guardar en PDF o enviar por **WhatsApp** con el enlace de verificación `/v/[id]`.
 
 ---

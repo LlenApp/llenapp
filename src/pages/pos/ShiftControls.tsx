@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { LayoutDashboard, Loader2, LogOut } from 'lucide-react'
@@ -7,13 +7,12 @@ import { useAuth } from '@/auth/context'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { ErrorText, Field, Select, WarningBox } from '@/components/Field'
+import { ErrorText, Field, Select } from '@/components/Field'
 import { InstallAppButton } from '@/components/InstallAppButton'
 import { Logo } from '@/components/Logo'
 import { parseAmount } from '@/lib/format'
 import { supabase } from '@/lib/supabase'
 import { toSpanishError } from '@/lib/errors'
-import { readShiftSnapshot, saveShiftSnapshot } from './offlinePos'
 
 const REGISTER_KEY = 'pos-register'
 
@@ -51,13 +50,11 @@ export function useRegister(tenantId: string, enabled: boolean) {
         .order('sort_order')
         .order('name')
       if (error) throw error
-      saveShiftSnapshot(tenantId, { registers: data })
       return data
     },
   })
 
-  const cached = useMemo(() => readShiftSnapshot(tenantId)?.registers ?? [], [tenantId])
-  const list = registers.data ?? (registers.isError ? cached : [])
+  const list = registers.data ?? []
   const register = list.find((r) => r.id === chosen) ?? list[0] ?? null
 
   const choose = (id: string) => {
@@ -69,12 +66,12 @@ export function useRegister(tenantId: string, enabled: boolean) {
     }
   }
 
-  return { registers: list, register, choose, loading: registers.isPending && enabled }
+  return { registers: list, register, choose, loading: registers.isPending && enabled, error: registers.error, refetch: registers.refetch }
 }
 
 /** Open shift of a register, as the POS may see it (no expected amounts). */
 export function useShift(tenantId: string, registerId: string | undefined) {
-  const query = useQuery({
+  return useQuery({
     queryKey: ['shift', tenantId, registerId],
     enabled: !!registerId,
     queryFn: async (): Promise<Shift | null> => {
@@ -83,23 +80,9 @@ export function useShift(tenantId: string, registerId: string | undefined) {
         p_register_id: registerId!,
       })
       if (error) throw error
-      const parsed = shiftSchema.parse(data)
-      saveShiftSnapshot(tenantId, {
-        shift: parsed ? { ...parsed, register_id: registerId! } : null,
-      })
-      return parsed
+      return shiftSchema.parse(data)
     },
   })
-
-  const cached = useMemo(() => {
-    const s = readShiftSnapshot(tenantId)?.shift ?? null
-    return s && s.register_id === registerId ? s : null
-  }, [tenantId, registerId])
-
-  if (query.isError && cached) {
-    return { ...query, data: cached, isError: false, isPending: false }
-  }
-  return query
 }
 
 const amount = (text: string) => {
@@ -221,14 +204,11 @@ export function OpenShiftScreen({
 /** Blind close: the cashier types what they counted; differences are only shown to the owner. */
 export function CloseShiftDialog({
   shift,
-  pendingSales = 0,
   posToken,
   onClose,
   onClosed,
 }: {
   shift: Shift
-  /** Sales of this shift still waiting on this device: the count would be wrong. */
-  pendingSales?: number
   posToken: string | null
   onClose: () => void
   onClosed: () => void
@@ -265,7 +245,6 @@ export function CloseShiftDialog({
 
   function onSubmit(e: FormEvent) {
     e.preventDefault()
-    if (pendingSales > 0) return
     if (Object.values(values).some((v) => Number.isNaN(amount(v)))) return setError('Revisa los montos (0 si no hubo).')
     setError(null)
     close.mutate()
@@ -293,12 +272,6 @@ export function CloseShiftDialog({
               <DialogDescription>Cuenta lo que hay en cada forma de pago y escríbelo. Deja vacío lo que esté en cero.</DialogDescription>
             </DialogHeader>
             <form onSubmit={onSubmit} noValidate className="space-y-3">
-              {pendingSales > 0 && (
-                <WarningBox>
-                  Hay {pendingSales} {pendingSales === 1 ? 'venta' : 'ventas'} de este turno sin enviar. Conéctate a
-                  internet y espera a que se envíen antes de cerrar.
-                </WarningBox>
-              )}
               {fields.map((f) => (
                 <Field key={f.key} id={`c-${f.key}`} label={f.label} hint={f.hint}>
                   <Input
@@ -319,7 +292,7 @@ export function CloseShiftDialog({
                 <Button type="button" variant="outline" onClick={onClose}>
                   Cancelar
                 </Button>
-                <Button type="submit" disabled={close.isPending || pendingSales > 0}>
+                <Button type="submit" disabled={close.isPending}>
                   {close.isPending && <Loader2 className="animate-spin" aria-hidden />}
                   Cerrar turno
                 </Button>

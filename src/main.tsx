@@ -6,6 +6,24 @@ import App from './App.tsx'
 declare const __BUILD_ID__: string
 document.documentElement.dataset.build = __BUILD_ID__
 
+// Remove obsolete credentials and snapshots without deleting sales awaiting reconciliation.
+try {
+  const prefixes = ['llenapp-context:', 'llenapp-pos-pins:', 'llenapp-pos-pin-fails:', 'llenapp-pos-snapshot:', 'llenapp-pos-shift:']
+  for (const key of Object.keys(localStorage)) {
+    if (prefixes.some((prefix) => key.startsWith(prefix))) localStorage.removeItem(key)
+  }
+} catch {
+  // The app can run when browser storage is unavailable.
+}
+
+if ('serviceWorker' in navigator) {
+  void navigator.serviceWorker.getRegistration('/sw.js')
+    .then((registration) => {
+      if (registration?.active?.scriptURL === new URL('/sw.js', location.origin).href) return registration.update()
+    })
+    .catch(() => undefined)
+}
+
 // Recover seamlessly if a new deployment replaced lazy-loaded chunks while a tab was open.
 window.addEventListener('vite:preloadError', () => {
   const key = 'llenapp:preload-reload'
@@ -15,17 +33,6 @@ window.addEventListener('vite:preloadError', () => {
     window.location.reload()
   }
 })
-
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker
-      .register('/sw.js', { updateViaCache: 'none' })
-      .then((reg) => reg.update())
-      .catch(() => {
-        // Ignore SW registration failure in restricted environments
-      })
-  })
-}
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

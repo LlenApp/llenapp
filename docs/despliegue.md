@@ -163,3 +163,10 @@ de Supabase nuevo se usa `psql` en ese orden. Si llega ese día, pídeme ayuda y
 
 Supabase **pausa** los proyectos gratis tras 7 días sin actividad. Con la planta vendiendo a diario
 no debería pasar. Si se pausa, se reactiva desde el panel sin perder datos.
+
+
+## Transición del POS a operación en línea
+
+Antes de publicar el cliente o retirar `sync_offline_sale`, revisa las ventas sin enviar y con error en la versión anterior, en cada equipo, navegador y perfil de caja. Concilia cada operación con el historial del servidor y los cobros recibidos. Usa el ID de la venta para evitar registrarla dos veces.
+
+El cliente nuevo conserva los datos de las colas anteriores en el navegador para conciliación, pero ya no los muestra ni los sincroniza. Si hace falta recuperar una cola, revisa las claves `llenapp-pos-queue:` en el almacenamiento local del perfil original. No borres los datos del sitio antes de conciliar. Pide que las estaciones vuelvan a abrir la aplicación al completar la transición para retirar la caché anterior.

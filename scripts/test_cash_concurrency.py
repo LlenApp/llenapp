@@ -1,4 +1,4 @@
-"""Exercise both close/sync orderings against the disposable Supabase CI database."""
+"""Exercise both close/sale orderings against the disposable Supabase CI database."""
 import subprocess
 import time
 from uuid import uuid4
@@ -43,14 +43,14 @@ def scenario(first_closes):
     select :'register' || '|' || :'shift';
     commit;
     """).split("|")
-    sync = f"""
-    select public.sync_offline_sale('{tenant}', '{sale}', now(),
-        jsonb_build_array(jsonb_build_object('product_id', '{product}', 'qty', 1, 'unit_price_usd', 1)),
-        '[{{"method":"cash_usd","amount":1}}]'::jsonb, 0, 0, 100,
-        (now() at time zone 'America/Caracas')::date, null, null, null, '{register}', '{shift}');
+    charge = f"""
+    select public.create_sale('{tenant}', '{sale}',
+        jsonb_build_array(jsonb_build_object('product_id', '{product}', 'qty', 1)),
+        '[{{"method":"cash_usd","amount":1}}]'::jsonb, 0, 0, null, null, null, '{register}');
     """
-    close = f"select public.close_shift('{shift}', 1, 0, 0, 0, 0);"
-    first, second = (close, sync) if first_closes else (sync, close)
+    counted = 0 if first_closes else 1
+    close = f"select public.close_shift('{shift}', {counted}, 0, 0, 0, 0);"
+    first, second = (close, charge) if first_closes else (charge, close)
     label = f"fixture-{sale}"
     with subprocess.Popen(PSQL, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as holder:
         try:
@@ -83,7 +83,10 @@ def scenario(first_closes):
                     if holder.returncode:
                         raise RuntimeError("First transaction failed to commit")
                     _, error = waiter.communicate(timeout=15)
-                    if waiter.returncode:
+                    if first_closes:
+                        if waiter.returncode != 3 or "No hay un turno de caja abierto" not in error:
+                            raise RuntimeError(f"Expected the sale to be rejected after close: {error}")
+                    elif waiter.returncode:
                         raise RuntimeError(f"Second transaction failed: {error}")
                 finally:
                     if waiter.poll() is None:
@@ -97,9 +100,10 @@ def scenario(first_closes):
         (select count(*) from public.sales where id = '{sale}' and shift_id = '{shift}')
     from public.cash_shifts where id = '{shift}';
     """)
-    if summary != "closed|1.00|1|1":
+    expected = "closed|0.00|0|0" if first_closes else "closed|1.00|1|1"
+    if summary != expected:
         raise RuntimeError(f"Unexpected reconciled shift: {summary}")
-    print(f"{'close first' if first_closes else 'sync first'}: blocked, then reconciled exactly one sale")
+    print("close first: sale rejected" if first_closes else "sale first: close counted exactly one sale")
 
 
 if __name__ == "__main__":

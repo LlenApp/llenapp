@@ -929,9 +929,6 @@ isOneToOne: false
 "submit_payment_report":
 { Args: { "p_amount": number,"p_method": string,"p_order_id": string,"p_proof_path": string,"p_reference": string,"p_signature": string }; Returns: number
                            },
-"sync_offline_sale":
-{ Args: { "p_change_usd": number,"p_change_ves": number,"p_customer_name"?: string,"p_customer_phone"?: string,"p_items": Json,"p_payments": Json,"p_pos_token"?: string,"p_rate_date": string,"p_rate_ves": number,"p_register_id"?: string,"p_sale_id": string,"p_shift_id"?: string,"p_sold_at": string,"p_tenant_id": string }; Returns: Json
-                           },
 "update_customer":
 { Args: { "p_address"?: string | null,"p_bottles_held"?: number | null,"p_customer_id": string,"p_is_active"?: boolean,"p_name": string,"p_notes"?: string | null,"p_phone": string,"p_reminder_days"?: number | null,"p_zone_id"?: string | null }; Returns: undefined
                            },
