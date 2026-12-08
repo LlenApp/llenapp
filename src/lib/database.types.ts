@@ -853,6 +853,10 @@ isOneToOne: false
 "get_sales_report":
 { Args: { "p_from": string,"p_tenant_id": string,"p_to": string }; Returns: Json
                            },
+"get_portal_customer_profile":
+{ Args: { p_slug: string }; Returns: Json },
+"save_portal_customer_profile":
+{ Args: { p_slug: string; p_name: string; p_phone: string; p_document: string; p_address: string; p_zone_id: string | null }; Returns: Json },
 "get_web_catalog":
 { Args: { "p_slug": string }; Returns: Json
                            },

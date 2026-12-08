@@ -170,3 +170,9 @@ no debería pasar. Si se pausa, se reactiva desde el panel sin perder datos.
 El sistema se entregará por primera vez con los datos operativos en cero. Las colas antiguas son descartables y el cliente nuevo las elimina al abrirse en cada navegador. Al volver a abrir la aplicación también se retira la caché anterior.
 
 La migración retira `sync_offline_sale` y conserva los registros que ya existen en la base. El reinicio de datos operativos para la entrega se realiza por separado al cierre de los demás cambios.
+
+## Registro del portal de pedidos
+
+El portal usa códigos de correo de Supabase Auth. La configuración local de `supabase/config.toml` habilita el registro por email con confirmación y usa `supabase/templates/portal-otp.html` tanto para registro como para ingreso. Los mensajes locales se consultan en Mailpit, desde la URL que devuelve `supabase status`.
+
+Para una publicación autorizada, configura el envío SMTP de Auth y las dos plantillas de código en el proyecto alojado. El cliente usa el código de seis dígitos de `{{ .Token }}`. Verifica el correo con una cuenta de prueba antes de compartir el portal con clientes. El perfil se limita a la cuenta verificada y a la planta. Solo el correo se verifica durante el registro.

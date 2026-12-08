@@ -116,7 +116,7 @@ function DirectPortalRoute() {
   if (!/^[a-z0-9]([a-z0-9-]{1,38}[a-z0-9])$/.test(normalized) || RESERVED_SLUGS.has(normalized)) {
     return <NotFoundPage />
   }
-  return <OrderPortalPage />
+  return <OrderPortalPage key={normalized} />
 }
 
 /** Owner/admin sections, grouped and filtered by the modules the company has. */

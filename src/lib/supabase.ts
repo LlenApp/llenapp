@@ -21,3 +21,12 @@ const authStorageKey = `sb-${new URL(url).hostname.split('.')[0]}-auth-token`
 export const supabase = createClient<Database>(url, anonKey, {
   auth: { persistSession: true, autoRefreshToken: true, storageKey: authStorageKey },
 })
+
+let portalClient: typeof supabase | undefined
+
+/** A customer login on this browser does not replace a plant's staff session. */
+export function getPortalSupabase() {
+  return portalClient ??= createClient<Database>(url, anonKey, {
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: `${authStorageKey}-portal` },
+  })
+}
