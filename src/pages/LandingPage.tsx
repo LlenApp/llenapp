@@ -17,10 +17,10 @@ const WEEKLY_SALES_TOTAL = WEEKLY_SALES_EXAMPLE.reduce((sum, entry) => sum + ent
 const WEEKLY_SALES_MAX = Math.max(...WEEKLY_SALES_EXAMPLE.map(({ usd }) => usd))
 
 const PLAN_COMPARISON = [
-  ['Tarifa de referencia', 'US$15 al mes por planta', 'US$31,10 por usuario al mes¹'],
-  ['Ventas e inventario', 'POS, caja e inventario de productos y agua', 'POS e inventario'],
-  ['Pedidos en línea', 'Portal de pedidos y reparto para plantas', 'Comercio electrónico'],
-  ['Enfoque', 'Plantas de agua. Tres precios y cierre ciego de caja', 'ERP general. Contabilidad, CRM, ventas y más'],
+  ['Punto de venta', 'POS, ventas y gestión de inventario', 'POS con PIN por vendedor y tarifas de planta, delivery y mayor'],
+  ['Caja y pagos', 'Facturación, contabilidad y gastos', 'Cierre ciego, egresos y revisión de referencias de Pago Móvil'],
+  ['Pedidos y clientes', 'Tienda en línea, sitio web y CRM', 'Portal por planta, clientes por cédula y despacho por producto'],
+  ['Inventario y operación', 'Inventario, compras y fabricación', 'Existencias por producto, niveles de tanques, recetas y bitácora de calidad'],
 ]
 
 const FAQS = [
@@ -566,7 +566,7 @@ export function LandingPage() {
                     <div className="w-full rounded-t-sm bg-primary" style={{ height: `${usd / WEEKLY_SALES_MAX * 100}%` }} />
                   </div>
                   <div className="mt-2 text-[11px] font-semibold capitalize text-foreground sm:text-xs">{day}</div>
-                  <div className="mt-0.5 text-[10px] font-medium text-muted-foreground tabular-nums sm:text-xs">{usd.toFixed(2).replace('.', ',')}</div>
+                  <div className="mt-0.5 text-[9px] font-medium whitespace-nowrap text-muted-foreground tabular-nums min-[380px]:text-[10px] sm:text-xs">${usd.toFixed(2).replace('.', ',')}</div>
                 </li>
               ))}
             </ul>
@@ -605,28 +605,40 @@ export function LandingPage() {
 
       <section id="planes" aria-labelledby="planes-titulo" className="mx-auto mt-28 max-w-5xl scroll-mt-24 px-6 md:mt-36 md:px-10">
         <h2 id="planes-titulo" className="text-center font-display text-3xl font-extrabold tracking-tight md:text-4xl">Compara antes de elegir</h2>
-        <div className="mt-7 rounded-2xl border border-[#3A3B3E] bg-[#242528]">
+        <p className="mx-auto mt-3 max-w-2xl text-center text-sm leading-relaxed text-muted-foreground sm:text-base">
+          Compara un ERP general con un sistema para vender, cobrar y repartir desde tu planta.
+        </p>
+        <div className="mt-8 overflow-hidden rounded-2xl border border-[#343943] bg-[#181B20]">
           <table aria-label="Comparación de LlenApp y Odoo Estándar" className="w-full table-fixed border-collapse text-left text-xs leading-relaxed sm:text-sm">
-            <thead className="border-b border-[#424448] text-foreground">
-              <tr>
-                <th scope="col" className="w-[29%] p-2.5 sm:p-4">Característica</th>
-                <th scope="col" className="w-[36%] p-2.5 sm:p-4">LlenApp</th>
-                <th scope="col" className="p-2.5 text-[#D0D0CC] sm:p-4">Odoo Estándar</th>
+            <thead>
+              <tr className="align-top">
+                <th scope="col" className="w-[25%] px-2 py-4 align-bottom text-muted-foreground sm:px-4">Compara</th>
+                <th scope="col" className="w-[35%] border-l border-[#343943] px-2 py-4 sm:px-5 sm:py-6">
+                  <span className="block text-xs text-muted-foreground">ERP general</span>
+                  <span className="mt-1 block font-display text-base font-bold sm:text-xl">Odoo Estándar</span>
+                  <span className="mt-3 block font-display text-base font-extrabold tabular-nums sm:text-2xl">US$31,10¹</span>
+                  <span className="mt-1 block font-normal text-muted-foreground">por usuario al mes</span>
+                </th>
+                <th scope="col" className="border-t-2 border-l border-primary bg-[#20375B] px-2 py-4 text-[#F5F3EC] sm:px-5 sm:py-6">
+                  <span className="block text-xs text-[#B9D5FF]">Para plantas de agua</span>
+                  <span className="mt-1 block font-display text-base font-extrabold sm:text-xl">LlenApp</span>
+                  <span className="mt-3 block font-display text-base font-extrabold tabular-nums sm:text-2xl">US$15</span>
+                  <span className="mt-1 block font-normal text-[#DCEAFF]">por planta al mes</span>
+                </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#3A3B3E]">
-              {PLAN_COMPARISON.map(([feature, llenapp, other]) => (
+            <tbody className="divide-y divide-[#343943] border-t border-[#343943]">
+              {PLAN_COMPARISON.map(([feature, other, llenapp]) => (
                 <tr key={feature}>
-                  <th scope="row" className="p-2.5 align-top font-semibold sm:p-4">{feature}</th>
-                  <td className="p-2.5 align-top text-[#F5F3EC] sm:p-4">{llenapp}</td>
-                  <td className="p-2.5 align-top text-[#CBCBC7] sm:p-4">{other}</td>
+                  <th scope="row" className="px-2 py-3 align-top font-semibold sm:p-4">{feature}</th>
+                  <td className="border-l border-[#343943] px-2 py-3 align-top text-[#CBCBC7] sm:px-5 sm:py-4">{other}</td>
+                  <td className="border-l border-[#405F8C] bg-[#192A46] px-2 py-3 align-top font-medium text-[#E2EEFF] sm:px-5 sm:py-4">{llenapp}</td>
                 </tr>
               ))}
             </tbody>
           </table>
-          <p className="border-t border-[#3A3B3E] px-3 py-3 text-xs text-[#CBCBC7] sm:px-4">
-            ¹ Precio de lista en USD para facturación anual, antes de descuentos. Consulta del 8 de diciembre de 2026.
-            {' '}<a className="underline underline-offset-2" href="https://www.odoo.com/pricing-configurator?plan=standard">Ver tarifa publicada por Odoo</a>.
+          <p className="border-t border-[#343943] px-3 py-3 text-xs text-muted-foreground sm:px-4">
+            ¹ Tarifa de lista de Odoo en USD para facturación anual, antes de descuentos. Consultada el 8 de diciembre de 2026.
           </p>
         </div>
         <div className="mx-auto mt-5 max-w-2xl rounded-[24px] border border-[#2B2F37] bg-[#14161A] p-7 text-center md:p-10">

@@ -237,12 +237,25 @@ export function PosPage() {
   )
 }
 
-function TariffSelector({ label, mode, onChange }: { label: string; mode: PriceMode; onChange: (mode: PriceMode) => void }) {
+function TariffSelector({ label, mode, onChange, compact = false }: {
+  label: string
+  mode: PriceMode
+  onChange: (mode: PriceMode) => void
+  compact?: boolean
+}) {
   return (
-    <div role="group" aria-label={label} className="grid grid-cols-3 gap-1 rounded-xl border bg-muted/40 p-1">
+    <div role="group" aria-label={label} className={cn(
+      'grid grid-cols-3 gap-1 rounded-xl border bg-muted/40 p-1',
+      compact && 'flex w-fit max-w-full flex-wrap rounded-lg p-0.5',
+    )}>
       {(Object.entries(PRICE_MODES) as [PriceMode, string][]).map(([value, title]) => (
-        <Button key={value} type="button" variant={mode === value ? 'default' : 'ghost'}
-          aria-pressed={mode === value} className="h-11 rounded-lg px-2 text-sm"
+        <Button key={value} type="button" variant={mode === value && !compact ? 'default' : 'ghost'}
+          aria-pressed={mode === value}
+          className={cn(
+            'h-11 rounded-lg px-2 text-sm',
+            compact && 'h-9 rounded-md border border-transparent px-2.5 text-xs text-muted-foreground',
+            compact && mode === value && 'border-primary/40 bg-primary/15 font-bold text-primary hover:bg-primary/20',
+          )}
           onClick={() => onChange(value)}>
           {title}
         </Button>
@@ -660,18 +673,19 @@ function SaleScreen({
                           </button>
                         </div>
                         <span className="w-16 text-right font-mono text-sm font-bold tabular-nums">{formatUsd(round2(productPrice(l.product, l.mode) * l.qty))}</span>
-                        <div className="col-span-3">
-                          <TariffSelector label={`Tarifa de ${l.product.name}`} mode={l.mode}
+                        <div className="col-span-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+                          <TariffSelector compact label={`Tarifa de ${l.product.name}`} mode={l.mode}
                             onChange={(mode) => setCart((lines) => lines.map((line) =>
                               line.product.id === l.product.id ? { ...line, mode } : line))} />
-                          {deliveryEnabled && <label className="flex min-h-9 items-center gap-2 text-sm">
-                            <input type="checkbox" className="size-4 accent-primary" checked={l.dispatch} onChange={(e) => {
+                          {deliveryEnabled && <label className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-transparent px-2 text-xs font-medium text-muted-foreground hover:text-foreground has-checked:border-primary/25 has-checked:bg-primary/10 has-checked:text-primary">
+                            <input type="checkbox" className="size-3.5 accent-primary" checked={l.dispatch} onChange={(e) => {
                               const dispatch = e.target.checked
                               setCart((lines) => lines.map((line) => line.product.id === l.product.id
                                 ? { ...line, dispatch, mode: line.mode === 'wholesale' ? 'wholesale' : dispatch ? 'delivery' : 'plant' }
                                 : line))
                             }} />
-                            Despachar {l.product.name}
+                            <Truck className="size-3.5" aria-hidden />
+                            Despachar<span className="sr-only"> {l.product.name}</span>
                           </label>}
                         </div>
                       </li>
