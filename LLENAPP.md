@@ -13,6 +13,7 @@
 ---
 
 ## 2. Cuentas e Infraestructura
+- **Plan único y demo (2026-12-08)**. Control habilita los módulos del plan de US$15 al mes sin instalación. La demo pública usa la empresa aislada demo-llenapp, con catálogo ficticio y sin datos de cobro reales.
 - **Comparativa de planes (2026-12-08)**. LlenApp aparece a la derecha, con columna azul y sin enlaces al proveedor comparado.
 - **Portada y operación (2026-12-08, revisión local)**. La página compara el plan con una tarifa de lista pública de Odoo. El panel de inicio aprovecha el ancho de pantallas grandes y el POS muestra botones de tarifa más amplios.
 - **Portada (revisión local)**. Laptop, tablet y celular aparecen superpuestos, con enlaces a las capturas completas. El pie enlaza a un resumen de términos acorde con la oferta de $15 al mes sin cargo de instalación.
@@ -78,6 +79,7 @@
 **Pendiente para producción:** restaurar una copia real con acceso seguro, autorizar el cambio del workflow programado, aprovisionar operadores y TOTP en el proyecto real, y publicar migraciones, API y web en una ventana coordinada. Las cifras de carga de CI describen cuatro plantas sintéticas. La capacidad para cientos requiere una prueba representativa.
 
 ### Hecho recientemente
+- **Activación del plan único (2026-12-08)**. Se retiró la oferta de subir de plan, se alineó el alta de plantas y se actualizó el contrato.
 - **Ajustes de la comparativa y del POS (2026-12-08)**. Se ampliaron los datos de ambos planes, se añadieron signos de dólar en la gráfica semanal y se compactó el selector de tarifa junto a cada cantidad del carrito.
 - **Ajustes de pantalla (2026-12-08)**. Se quitaron los enlaces bajo los dispositivos y la pregunta sobre internet, y se alinearon los importes y días de la gráfica semanal.
 - **Segunda revisión de la portada**. Se amplió la tablet horizontal, se centraron los bloques informativos y se reorganizaron las preguntas frecuentes y los términos de la suscripción.

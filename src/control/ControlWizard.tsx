@@ -56,7 +56,6 @@ export function ControlWizard({
   const [company, setCompany] = useState({ name: '', slug: '', legal_name: '', tax_id: '', phone: '', address: '' })
   const [slugTouched, setSlugTouched] = useState(false)
   const [owner, setOwner] = useState({ full_name: '', email: '', password: '' })
-  const [plan, setPlan] = useState<'base' | 'pro'>('pro')
   const [template, setTemplate] = useState(true)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [copied, setCopied] = useState(false)
@@ -67,7 +66,7 @@ export function ControlWizard({
         action: 'create_tenant',
         company: Object.fromEntries(Object.entries(company).filter(([, v]) => v.trim() !== '')),
         owner,
-        plan,
+        plan: 'pro',
         template: template ? 'water_plant' : 'none',
       }),
     onSuccess: () => {
@@ -90,7 +89,7 @@ export function ControlWizard({
   }
 
   const base = creds.clientOrigin.replace(/\/+$/, '')
-  const summary = `Acceso a Llenapp · ${company.name}\nEntrar al panel: ${base}/login\nUsuario: ${owner.email}\nContraseña temporal: la que te enviamos aparte (cámbiala al entrar).${plan === 'pro' ? `\nEnlace de pedidos para tus clientes: ${base}/${company.slug}` : ''}`
+  const summary = `Acceso a Llenapp · ${company.name}\nEntrar al panel: ${base}/login\nUsuario: ${owner.email}\nContraseña temporal: la que te enviamos aparte (cámbiala al entrar).\nEnlace de pedidos para tus clientes: ${base}/${company.slug}`
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -168,22 +167,9 @@ export function ControlWizard({
 
         {step === 2 && (
           <div className="space-y-4">
-            <div className="grid gap-2 sm:grid-cols-2">
-              {([
-                ['base', 'Base', 'Punto de venta, inventario de agua, caja y reportes.'],
-                ['pro', 'Pro', 'Todo lo Base + pedidos web, despacho, clientes y calidad.'],
-              ] as const).map(([value, title, text]) => (
-                <button
-                  key={value}
-                  type="button"
-                  onClick={() => setPlan(value)}
-                  aria-pressed={plan === value}
-                  className={cn('rounded-lg border p-3 text-left', plan === value ? 'border-primary bg-accent' : 'hover:bg-secondary')}
-                >
-                  <p className="text-sm font-semibold">{title}</p>
-                  <p className="mt-1 text-xs text-muted-foreground">{text}</p>
-                </button>
-              ))}
+            <div className="rounded-lg border border-primary/40 bg-accent p-3">
+              <p className="text-sm font-semibold">Plan único · US$15 al mes</p>
+              <p className="mt-1 text-xs text-muted-foreground">Sin instalación. Incluye caja, inventario, reportes, pedidos web, reparto, clientes y calidad.</p>
             </div>
             <label className="flex items-start gap-2 text-sm">
               <input type="checkbox" checked={template} onChange={(e) => setTemplate(e.target.checked)} className="mt-0.5 size-4 accent-primary" />
@@ -194,7 +180,7 @@ export function ControlWizard({
             </label>
             <div className="rounded-md border bg-secondary/40 p-3 text-sm">
               <p className="font-medium">{company.name}</p>
-              <p className="text-xs text-muted-foreground">Dueño: {owner.full_name} ({owner.email}) · Plan {plan === 'pro' ? 'Pro' : 'Base'}</p>
+              <p className="text-xs text-muted-foreground">Dueño: {owner.full_name} ({owner.email}) · US$15 al mes</p>
             </div>
             <ErrorText>{create.isError ? (create.error as Error).message : null}</ErrorText>
           </div>

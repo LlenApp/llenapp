@@ -455,7 +455,7 @@ export function LandingPage() {
               Entrar
             </Link>
             <a
-              href="/demo1"
+              href="/demo-llenapp"
               className="inline-flex h-10 items-center rounded-[10px] bg-primary px-4 text-sm font-bold text-[#0F1114] shadow-[inset_0_-2px_0_#1553D6] transition-transform hover:-translate-y-px"
             >
               Ver demo
@@ -488,7 +488,7 @@ export function LandingPage() {
             >
               Empieza hoy <ArrowRight className="size-4" aria-hidden />
             </a>
-            <a href="/demo1" className="inline-flex h-[54px] items-center rounded-[14px] border border-[#2B2F37] bg-[#16191E] px-7 text-base font-semibold hover:border-[#6DA4FF]/60">
+            <a href="/demo-llenapp" className="inline-flex h-[54px] items-center rounded-[14px] border border-[#2B2F37] bg-[#16191E] px-7 text-base font-semibold hover:border-[#6DA4FF]/60">
               Ver la demo
             </a>
           </div>

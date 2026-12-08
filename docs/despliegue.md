@@ -186,3 +186,8 @@ Esta entrega usa el reinicio por planta de Control. La migración `2026120800440
 3. En la ventana autorizada, aplica las migraciones pendientes y usa la operación de reinicio de la planta confirmada en Control. El reinicio conserva la empresa y recompone la caja principal, las zonas, los turnos de entrega, las plantillas y los valores operativos iniciales. Guarda el resumen de filas eliminadas. La eliminación de archivos se hace aparte por la API de Storage, solo sobre los objetos archivados de ese prefijo.
 4. Verifica que la planta tenga cero ventas, cobros, pedidos, clientes, perfiles del portal, existencias, tasas propias, movimientos y ajustes de caja, y cero turnos abiertos. La numeración de ventas y pedidos vuelve a uno. La caja principal, la configuración inicial, el personal y los accesos deben seguir disponibles. Comprueba también que las otras plantas conservan sus datos.
 5. Configura el catálogo y los datos reales de la planta y abre el primer turno cuando empiece la operación.
+
+
+## Demo pública de pedidos
+
+Después de aplicar la migración del plan único, ejecuta `supabase/demo/public_portal_demo.sql` en el entorno autorizado antes de activar el enlace de la portada. La operación crea una empresa ficticia independiente y puede repetirse sin duplicar el catálogo. Comprueba `/demo-llenapp` con una sesión de visitante y confirma que el catálogo y el aviso de prueba son visibles.
