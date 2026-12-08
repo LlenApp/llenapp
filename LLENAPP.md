@@ -13,6 +13,7 @@
 ---
 
 ## 2. Cuentas e Infraestructura
+- **Entrega en cero (2026-12-07, preparada localmente)**: se amplió el reinicio por planta para incluir perfiles del portal y ajustes de caja. El alcance, el respaldo, la limpieza de archivos y las verificaciones están en `docs/despliegue.md`. El reinicio de la entrega sigue pendiente de autorización.
 - **Directorio de clientes del portal (2026-12-07, cambio local)**: los perfiles nuevos sin coincidencias crean una ficha por planta. Las coincidencias por cédula o celular se revisan desde la ficha existente. El perfil del comprador sigue siendo privado.
 - **Registro del portal (2026-12-07, cambio local)**: Supabase Auth verifica correo con un código de un solo uso. La configuración local usa Mailpit y plantillas para registro y acceso. El perfil de pedidos se guarda por cuenta y empresa sin conceder acceso al panel de planta. La configuración de correo alojada queda pendiente de publicación.
 - **Operación de planta (2026-12-07, cambio local)**: la migración `plant_operations` incorpora precios por modalidad, despacho por línea, cédulas por empresa y ajustes de caja. El reinicio de datos y la publicación siguen pendientes.
@@ -72,6 +73,7 @@
 **Pendiente para producción:** restaurar una copia real con acceso seguro, autorizar el cambio del workflow programado, aprovisionar operadores y TOTP en el proyecto real, y publicar migraciones, API y web en una ventana coordinada. Las cifras de carga de CI describen cuatro plantas sintéticas. La capacidad para cientos requiere una prueba representativa.
 
 ### Hecho recientemente
+- **Prueba de entrega (2026-12-07)**: en Edge con Auth y Mailpit locales se verificaron el registro, el pedido manual por cédula, el cobro al entregar, el despacho de una compra ya cobrada y el cierre ciego. La caja quedó con dos ventas, USD 4 esperados y USD 4 contados. No hubo cobros duplicados.
 - **Vínculo del portal con Clientes (2026-12-07)**: el pedido manual puede buscar por cédula y guardar usando el identificador de la ficha. La vinculación evita duplicar clientes. Un dueño o administrador confirma las coincidencias existentes con los datos que aporta el cliente.
 - **Perfil del cliente en el portal (2026-12-07)**: guarda cédula, teléfono y dirección habitual después de verificar el correo. Al volver, completa los datos del pedido y permite usar otra dirección para esa entrega. Sigue disponible el pedido como invitado.
 - **Precios, despacho y ajustes (2026-12-07)**: el precio de planta se usa cuando falta una tarifa alternativa. Los pedidos conservan su precio al cobrarse. En el POS, los productos marcados para despacho generan un pedido ya pagado y el repartidor confirma la entrega sin otro cobro. La cédula se guarda desde la ficha del cliente y permite buscarlo al crear un pedido manual. Los ajustes de un turno abierto guardan motivo y responsable, y se incorporan al cálculo del cierre ciego.
