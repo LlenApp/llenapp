@@ -621,7 +621,7 @@ export function LandingPage() {
                 </th>
                 <th scope="col" className="border-t-2 border-l border-primary bg-[#20375B] px-2 py-4 text-[#F5F3EC] sm:px-5 sm:py-6">
                   <span className="block text-xs text-[#B9D5FF]">Para plantas de agua</span>
-                  <span className="mt-1 block font-display text-base font-extrabold sm:text-xl">LlenApp</span>
+                  <span className="mt-1 block"><LlenappWordmark size="sm" className="text-[#F5F3EC]" /></span>
                   <span className="mt-3 block font-display text-base font-extrabold tabular-nums sm:text-2xl">US$15</span>
                   <span className="mt-1 block font-normal text-[#DCEAFF]">por planta al mes</span>
                 </th>

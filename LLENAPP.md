@@ -13,6 +13,7 @@
 ---
 
 ## 2. Cuentas e Infraestructura
+- **Logo oficial (2026-12-08)**. Consulta la carpeta LlenApp del escritorio, en `marca/logos`, al preparar elementos de marca. El logotipo siempre incluye el isotipo de los dos tubos. En la web utiliza el componente oficial. En esta entrega se corrigieron la comparativa y el contrato.
 - **Plan único y demo (2026-12-08)**. Control habilita los módulos del plan de US$15 al mes sin instalación. La demo pública usa la empresa aislada demo-llenapp, con catálogo ficticio y sin datos de cobro reales.
 - **Comparativa de planes (2026-12-08)**. LlenApp aparece a la derecha, con columna azul y sin enlaces al proveedor comparado.
 - **Portada y operación (2026-12-08, revisión local)**. La página compara el plan con una tarifa de lista pública de Odoo. El panel de inicio aprovecha el ancho de pantallas grandes y el POS muestra botones de tarifa más amplios.
