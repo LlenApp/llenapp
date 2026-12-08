@@ -589,13 +589,14 @@ export function CustomerDetailPage() {
 function AddCustomerDialog({ tenantId, onClose }: { tenantId: string; onClose: () => void }) {
   const queryClient = useQueryClient()
   const zs = useZonesSlots(tenantId)
-  const [f, setF] = useState({ name: '', phone: '', address: '', zone: '', notes: '' })
+  const [f, setF] = useState({ name: '', phone: '', document: '', address: '', zone: '', notes: '' })
   const [error, setError] = useState<string | null>(null)
   const save = useMutation({
-    mutationFn: async () => {
-      const { data, error } = await supabase.rpc('create_customer', {
+    mutationFn: async (document: string | null) => {
+      const { data, error } = await supabase.rpc('create_customer_with_document', {
         p_tenant_id: tenantId,
         p_phone: f.phone,
+        p_document: document,
         p_name: f.name.trim(),
         p_address: f.address.trim() || undefined,
         p_zone_id: f.zone || undefined,
@@ -616,8 +617,10 @@ function AddCustomerDialog({ tenantId, onClose }: { tenantId: string; onClose: (
     if (!nameCheck.success) return setError(nameCheck.error.issues[0]?.message ?? 'Nombre inválido.')
     const phoneCheck = vePhoneSchema.safeParse(f.phone)
     if (!phoneCheck.success) return setError(phoneCheck.error.issues[0]?.message ?? 'Celular inválido.')
+    const document = normalizeCustomerDocument(f.document)
+    if (f.document.trim() && !document) return setError('Escribe una cédula válida, por ejemplo V-12345678.')
     setError(null)
-    save.mutate()
+    save.mutate(document)
   }
 
   return (
@@ -632,6 +635,10 @@ function AddCustomerDialog({ tenantId, onClose }: { tenantId: string; onClose: (
             <Field id="nc-name" label="Nombre"><Input id="nc-name" value={f.name} onChange={(e) => setF({ ...f, name: sanitizePersonName(e.target.value) })} maxLength={80} autoFocus /></Field>
             <Field id="nc-phone" label="Celular"><Input id="nc-phone" type="tel" inputMode="numeric" className="font-mono tabular-nums" placeholder="04121234567" value={f.phone} onChange={(e) => setF({ ...f, phone: sanitizeVePhone(e.target.value) })} /></Field>
           </div>
+          <Field id="nc-document" label="Cédula (opcional)">
+            <Input id="nc-document" value={f.document} placeholder="V-12345678" autoComplete="off"
+              onChange={(e) => setF({ ...f, document: e.target.value })} />
+          </Field>
           <Field id="nc-address" label="Dirección"><Input id="nc-address" value={f.address} onChange={(e) => setF({ ...f, address: e.target.value })} maxLength={200} /></Field>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field id="nc-zone" label="Zona">

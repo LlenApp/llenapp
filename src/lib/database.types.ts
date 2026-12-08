@@ -787,6 +787,8 @@ isOneToOne: false
 "control_db_health":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"create_customer_with_document":
+{ Args: { p_address?: string; p_document: string | null; p_name: string; p_notes?: string; p_phone: string; p_tenant_id: string; p_zone_id?: string }; Returns: string },
 "create_customer":
 { Args: { "p_address"?: string,"p_name": string,"p_notes"?: string,"p_phone": string,"p_tenant_id": string,"p_zone_id"?: string }; Returns: string
                            },

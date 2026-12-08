@@ -13,6 +13,7 @@
 ---
 
 ## 2. Cuentas e Infraestructura
+- **Detalles de entrega (2026-12-07, cambio local)**. La portada enlaza a WhatsApp arriba y al cierre y muestra la gráfica actual con ventas de ejemplo. En caja se ven las tres tarifas en cada línea. El alta manual permite guardar la cédula en la misma operación que la ficha.
 - **Entrega en cero (2026-12-07, ejecutada localmente)**: se amplió el reinicio por planta para incluir perfiles del portal y ajustes de caja. El alcance, el respaldo, la limpieza de archivos y las verificaciones están en `docs/despliegue.md`. Agualivery se reinició en Supabase local después de verificar un respaldo y aplicar las cinco migraciones pendientes. Conservó el dueño, la licencia activa y una sola Caja principal activa, sin turno abierto.
 - **Directorio de clientes del portal (2026-12-07, cambio local)**: los perfiles nuevos sin coincidencias crean una ficha por planta. Las coincidencias por cédula o celular se revisan desde la ficha existente. El perfil del comprador sigue siendo privado.
 - **Registro del portal (2026-12-07, cambio local)**: Supabase Auth verifica correo con un código de un solo uso. La configuración local usa Mailpit y plantillas para registro y acceso. El perfil de pedidos se guarda por cuenta y empresa sin conceder acceso al panel de planta. La configuración de correo alojada queda pendiente de publicación.
@@ -73,6 +74,7 @@
 **Pendiente para producción:** restaurar una copia real con acceso seguro, autorizar el cambio del workflow programado, aprovisionar operadores y TOTP en el proyecto real, y publicar migraciones, API y web en una ventana coordinada. Las cifras de carga de CI describen cuatro plantas sintéticas. La capacidad para cientos requiere una prueba representativa.
 
 ### Hecho recientemente
+- **Revisión del dueño (2026-12-07)**. Se unificaron los botones de la portada, se actualizó la captura del panel, se hicieron visibles las tarifas por producto y se añadió la cédula al formulario Nuevo cliente.
 - **Reinicio local de Agualivery (2026-12-07)**. Se retiraron 9 productos, 11 tanques, las dos cajas anteriores y 65 registros de auditoría operativa. La base quedó con cero ventas, cobros, pedidos, clientes, perfiles, inventario, ajustes y turnos. Se recrearon la Caja principal y la configuración inicial. Después de reiniciar los servicios conservando sus volúmenes, se probó con la cuenta dueña el inicio de sesión y el acceso a Caja principal por la API local. El registro por correo quedó habilitado y no había comprobantes en Storage.
 - **Prueba de entrega (2026-12-07)**: en Edge con Auth y Mailpit locales se verificaron el registro, el pedido manual por cédula, el cobro al entregar, el despacho de una compra ya cobrada y el cierre ciego. La caja quedó con dos ventas, USD 4 esperados y USD 4 contados. No hubo cobros duplicados.
 - **Vínculo del portal con Clientes (2026-12-07)**: el pedido manual puede buscar por cédula y guardar usando el identificador de la ficha. La vinculación evita duplicar clientes. Un dueño o administrador confirma las coincidencias existentes con los datos que aporta el cliente.

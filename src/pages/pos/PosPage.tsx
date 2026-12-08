@@ -639,11 +639,17 @@ function SaleScreen({
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-[15px] font-semibold">{l.product.name}</p>
                           <p className="font-mono text-xs text-muted-foreground tabular-nums">{formatUsd(productPrice(l.product, l.mode))} c/u</p>
-                          <Select aria-label={`Precio de ${l.product.name}`} className="mt-1 h-8" value={l.mode}
-                            onChange={(e) => setCart((lines) => lines.map((line) =>
-                              line.product.id === l.product.id ? { ...line, mode: e.target.value as PriceMode } : line))}>
-                            {Object.entries(PRICE_MODES).map(([mode, label]) => <option key={mode} value={mode}>{label}</option>)}
-                          </Select>
+                          <div className="mt-2 flex flex-wrap items-center gap-1" role="group" aria-label={`Tarifa de ${l.product.name}`}>
+                            {(Object.keys(PRICE_MODES) as PriceMode[]).map((mode) => (
+                              <Button key={mode} type="button" size="sm"
+                                variant={l.mode === mode ? 'default' : 'outline'} aria-pressed={l.mode === mode}
+                                className="h-9 px-2.5 text-xs"
+                                onClick={() => setCart((lines) => lines.map((line) =>
+                                  line.product.id === l.product.id ? { ...line, mode } : line))}>
+                                {PRICE_MODES[mode]}
+                              </Button>
+                            ))}
+                          </div>
                           {deliveryEnabled && <label className="mt-1 flex items-center gap-1 text-xs">
                             <input type="checkbox" checked={l.dispatch} onChange={(e) => {
                               const dispatch = e.target.checked

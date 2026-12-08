@@ -621,10 +621,12 @@ export function LandingPage() {
         </h2>
         <div className="relative mt-8 flex flex-wrap justify-center gap-3">
           <a
-            href="/demo1"
+            href={wa('Hola, quiero activar LlenApp para mi planta.')}
+            target="_blank"
+            rel="noopener noreferrer"
             className="inline-flex h-[54px] items-center gap-2 rounded-[14px] bg-primary px-7 font-bold text-[#0F1114] shadow-[inset_0_-3px_0_#1553D6,0_10px_30px_rgba(47,125,255,0.35)] transition-transform hover:-translate-y-0.5"
           >
-            Ver la demo en vivo <ArrowRight className="size-4" aria-hidden />
+            Empieza hoy <ArrowRight className="size-4" aria-hidden />
           </a>
           <InstallAppButton variant="outline" size="lg" label="Instalar en este equipo" className="h-[54px] rounded-[14px] border-[#2B2F37] bg-[#16191E] px-7" />
         </div>
