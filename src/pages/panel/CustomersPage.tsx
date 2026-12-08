@@ -24,6 +24,7 @@ import { personNameSchema, sanitizePersonName, sanitizeVePhone, vePhoneSchema } 
 import { cn } from '@/lib/utils'
 import { normalizeCustomerDocument } from '@/lib/plantOperations'
 import { useZonesSlots } from './StaffOrderDialog'
+import { CustomerPortalLinks } from './CustomerPortalLinks'
 
 const num = z.coerce.number()
 const customerSchema = z.object({
@@ -507,6 +508,7 @@ export function CustomerDetailPage() {
       </Link>
 
       <CustomerDocument key={c.id} customer={c} />
+      <CustomerPortalLinks customerId={c.id} tenantId={tenantId} />
 
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">

@@ -1,4 +1,5 @@
 import { Fragment, useState, type FormEvent } from 'react'
+import { Link } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Loader2, Minus, Plus } from 'lucide-react'
 import { z } from 'zod'
@@ -37,6 +38,11 @@ const schema = z.object({
   slot: z.string(),
 })
 
+const customerLookupSchema = z.object({
+  id: z.uuid(), name: z.string(), phone: z.string(), address: z.string().nullable(),
+  zone_id: z.uuid().nullable(), identity_pending: z.boolean().optional(),
+}).nullable()
+
 /** Order taken by phone or in person (any active product, no hourly limit). */
 export function StaffOrderDialog({ tenantId, onClose }: { tenantId: string; onClose: () => void }) {
   const { hasModule } = useAuth()
@@ -47,22 +53,27 @@ export function StaffOrderDialog({ tenantId, onClose }: { tenantId: string; onCl
   const [pickup, setPickup] = useState<Record<string, boolean>>({})
   const [prices, setPrices] = useState<Record<string, PriceMode>>({})
   const [document, setDocument] = useState('')
-  const [f, setF] = useState({ phone: '', name: '', address: '', zone: '', slot: '', date: todayInCaracas(), payment: '', notes: '' })
+  const [f, setF] = useState({ customerId: '', phone: '', name: '', address: '', zone: '', slot: '', date: todayInCaracas(), payment: '', notes: '' })
   const [errors, setErrors] = useState<Record<string, string>>({})
   const set = (k: keyof typeof f, v: string) => setF((s) => ({ ...s, [k]: v }))
 
   const lookup = useMutation({
     mutationFn: async ({ phone, identity }: { phone: string; identity?: string }) => {
-      const query = supabase.from('customers')
-        .select('name, phone, address, zone_id').eq('tenant_id', tenantId)
-      const { data, error } = await (identity ? query.eq('identity_document', identity) : query.eq('phone', `58${phone.slice(1)}`)).maybeSingle()
+      const { data, error } = identity
+        ? await supabase.rpc('find_order_customer_by_document', { p_tenant_id: tenantId, p_document: identity })
+        : await supabase.from('customers').select('id, name, phone, address, zone_id')
+          .eq('tenant_id', tenantId).eq('phone', `58${phone.slice(1)}`).maybeSingle()
       if (error) throw error
-      return data
+      return customerLookupSchema.parse(data)
     },
     onSuccess: (customer, { phone }) => {
-      if (!customer) return
+      if (!customer) {
+        setF((current) => current.phone === phone ? { ...current, customerId: '' } : current)
+        return
+      }
       setF((current) => current.phone === phone ? {
         ...current,
+        customerId: customer.id,
         name: customer.name,
         phone: sanitizeVePhone(customer.phone),
         address: customer.address ?? '',
@@ -80,9 +91,8 @@ export function StaffOrderDialog({ tenantId, onClose }: { tenantId: string; onCl
 
   const save = useMutation({
     mutationFn: async () => {
-      const { error } = await supabase.rpc('create_staff_order', {
+      const order = {
         p_tenant_id: tenantId,
-        p_phone: f.phone,
         p_name: f.name,
         p_address: f.address,
         p_zone_id: f.zone || null,
@@ -93,7 +103,10 @@ export function StaffOrderDialog({ tenantId, onClose }: { tenantId: string; onCl
         })),
         p_payment_hint: f.payment || undefined,
         p_notes: f.notes || undefined,
-      })
+      }
+      const { error } = f.customerId
+        ? await supabase.rpc('create_staff_order_for_customer', { ...order, p_customer_id: f.customerId })
+        : await supabase.rpc('create_staff_order', { ...order, p_phone: f.phone })
       if (error) throw error
     },
     onSuccess: () => {
@@ -131,7 +144,11 @@ export function StaffOrderDialog({ tenantId, onClose }: { tenantId: string; onCl
                 className="font-mono tabular-nums"
                 placeholder="04121234567"
                 value={f.phone}
-                onChange={(e) => { lookup.reset(); set('phone', sanitizeVePhone(e.target.value)) }}
+                disabled={lookup.isPending}
+                onChange={(e) => {
+                  lookup.reset()
+                  setF((current) => ({ ...current, customerId: '', phone: sanitizeVePhone(e.target.value) }))
+                }}
                 aria-invalid={!!errors.phone}
               />
               {hasModule('customers') && <Button
@@ -143,7 +160,9 @@ export function StaffOrderDialog({ tenantId, onClose }: { tenantId: string; onCl
               >
                 Buscar cliente
               </Button>}
-              {lookup.isSuccess && lookup.data === null && <p className="text-xs text-muted-foreground">Ingresa los datos del cliente nuevo.</p>}
+              {lookup.isSuccess && lookup.data === null && !lookup.variables?.identity && (
+                <p className="text-xs text-muted-foreground">No hay una ficha con ese celular.</p>
+              )}
               {lookup.isError && <ErrorText>{toSpanishError(lookup.error)}</ErrorText>}
             </Field>
             <Field id="so-name" label="Nombre" error={errors.name}>
@@ -160,12 +179,26 @@ export function StaffOrderDialog({ tenantId, onClose }: { tenantId: string; onCl
           {hasModule('customers') && (
             <Field id="so-document" label="Buscar por cédula">
               <div className="flex gap-2">
-                <Input id="so-document" placeholder="V-12345678" value={document}
-                  onChange={(e) => setDocument(e.target.value)} />
+                <Input id="so-document" placeholder="V-12345678" value={document} disabled={lookup.isPending}
+                  onChange={(e) => {
+                    lookup.reset()
+                    setDocument(e.target.value)
+                    set('customerId', '')
+                  }} />
                 <Button type="button" variant="outline" disabled={lookup.isPending || !normalizeCustomerDocument(document)}
                   onClick={() => lookup.mutate({ phone: f.phone, identity: normalizeCustomerDocument(document) })}>Buscar</Button>
               </div>
+              {lookup.isSuccess && lookup.data === null && lookup.variables?.identity && (
+                <p className="text-xs text-muted-foreground">No se encontró una ficha inequívoca. Verifica la cédula o busca por celular.</p>
+              )}
             </Field>
+          )}
+          {f.customerId && lookup.data?.id === f.customerId && (
+            <p role="status" className="text-xs text-muted-foreground">
+              Se usará la ficha existente. {lookup.data.identity_pending && (
+                <Link className="underline" to={`/panel/clientes/${f.customerId}`}>Validar el vínculo con el portal en la ficha</Link>
+              )}
+            </p>
           )}
           <Field id="so-address" label="Dirección" error={errors.address}>
             <Input id="so-address" value={f.address} onChange={(e) => set('address', e.target.value)} />

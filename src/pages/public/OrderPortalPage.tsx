@@ -772,6 +772,7 @@ export function OrderPortalPage() {
                   className="pl-10 font-mono tracking-wide tabular-nums"
                   placeholder="04121234567"
                   value={form.phone}
+                  readOnly={!!profile}
                   onChange={(e) => handlePhoneChange(e.target.value)}
                   onBlur={() => validateFieldOnBlur('phone')}
                   aria-invalid={!!errors.phone}

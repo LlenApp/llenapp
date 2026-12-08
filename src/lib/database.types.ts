@@ -796,6 +796,8 @@ isOneToOne: false
 "create_sale":
 { Args: { "p_change_usd"?: number,"p_change_ves"?: number,"p_customer_name"?: string,"p_customer_phone"?: string,"p_items": Json,"p_payments": Json,"p_pos_token"?: string,"p_register_id"?: string,"p_sale_id": string,"p_tenant_id": string }; Returns: Json
                            },
+"create_staff_order_for_customer":
+{ Args: { p_tenant_id: string; p_customer_id: string; p_name: string; p_address: string; p_zone_id: string | null; p_slot_id: string | null; p_delivery_date: string; p_items: Json; p_payment_hint?: string; p_notes?: string }; Returns: Json },
 "create_staff_order":
 { Args: { "p_address": string,"p_delivery_date": string,"p_items": Json,"p_name": string,"p_notes"?: string,"p_payment_hint"?: string,"p_phone": string,"p_slot_id"?: string | null,"p_tenant_id": string,"p_zone_id"?: string | null }; Returns: Json
                            },
@@ -829,6 +831,12 @@ isOneToOne: false
 "get_current_rate":
 { Args: { "p_tenant_id": string }; Returns: Json
                            },
+"confirm_customer_portal_link":
+{ Args: { p_customer_id: string; p_user_id: string }; Returns: undefined },
+"find_order_customer_by_document":
+{ Args: { p_tenant_id: string; p_document: string }; Returns: Json },
+"get_customer_portal_links":
+{ Args: { p_customer_id: string }; Returns: Json },
 "get_customer_detail":
 { Args: { "p_customer_id": string }; Returns: Json
                            },
