@@ -195,7 +195,7 @@ export function HomePage() {
       <SetupChecklist />
 
       {pos && (
-        <section aria-label="Pulso del día" className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
+        <section aria-label="Pulso del día" className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4 2xl:gap-6">
           <KpiCard
             highlight
             className="col-span-2 md:col-span-1"
@@ -250,9 +250,9 @@ export function HomePage() {
       )}
 
       {/* Brand Manual Page 2 motif: Two filling levels (Agua filtrada & Agua cruda) + 7d Sales Bento */}
-      <section className="grid gap-4 lg:grid-cols-12">
+      <section className="grid gap-4 xl:grid-cols-12 2xl:gap-6">
         {pos && (
-          <div className="rounded-2xl border border-border/80 bg-card p-5 lg:col-span-5">
+          <div className="rounded-2xl border border-border/80 bg-card p-5 xl:col-span-7 2xl:p-7">
             <div className="flex items-center justify-between gap-2">
               <div>
                 <p className="text-[11px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">Total del período</p>
@@ -265,7 +265,7 @@ export function HomePage() {
             {sales7d.isError && <p className="my-4 text-sm text-muted-foreground" role="status">No se pudieron cargar las ventas.</p>}
             {sales7d.isPending && <p className="my-4 text-sm text-muted-foreground" role="status">Cargando ventas…</p>}
             {sales7d.data && <div className="mt-5 overflow-x-auto @container">
-            <div className="grid h-36 min-w-[21rem] grid-cols-7 gap-1.5">
+            <div className="grid h-36 min-w-[21rem] 2xl:h-52 grid-cols-7 gap-1.5">
               {(() => {
                 const days = sales7d.data ?? []
                 const maxUsd = Math.max(1, ...days.map((d) => d.usd))
@@ -295,7 +295,7 @@ export function HomePage() {
         )}
 
         {pos && (
-          <div className="rounded-2xl border border-border/80 bg-card p-5 lg:col-span-12">
+          <div className="rounded-2xl border border-border/80 bg-card p-5 xl:col-span-5 2xl:p-7">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="flex items-center gap-2 font-display text-lg font-extrabold">
                 <Package className="size-5" aria-hidden /> Inventario de productos
@@ -306,7 +306,7 @@ export function HomePage() {
               const tracked = products.data.filter((p) => p.is_active && p.stock_mode === 'units')
                 .sort((a, b) => a.stock_qty - b.stock_qty)
               return tracked.length ? (
-                <ul className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                <ul className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-2">
                   {tracked.slice(0, 6).map((p) => (
                     <li key={p.id} className="flex justify-between gap-2 rounded-lg border px-3 py-2 text-sm">
                       <span>{p.name}</span>
@@ -324,12 +324,12 @@ export function HomePage() {
         )}
 
         {water && !tanks.data && (
-          <p role="status" className="rounded-lg border bg-card p-5 text-sm text-muted-foreground lg:col-span-7">
+          <p role="status" className="rounded-lg border bg-card p-5 text-sm text-muted-foreground xl:col-span-12">
             {tanks.isError ? 'No se pudieron cargar los niveles de agua.' : 'Cargando niveles de agua…'}
           </p>
         )}
         {water && tanks.data && (
-          <div className={pos ? 'grid gap-4 sm:grid-cols-2 lg:col-span-7' : 'grid gap-4 sm:grid-cols-2 lg:col-span-12'}>
+          <div className="grid gap-4 sm:grid-cols-2 xl:col-span-12 2xl:gap-6">
             <LiquidCard
               title="Agua filtrada"
               subtitle="Lista para llenado de botellones y hielo"

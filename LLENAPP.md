@@ -13,6 +13,7 @@
 ---
 
 ## 2. Cuentas e Infraestructura
+- **Portada y operación (2026-12-08, revisión local)**. La página compara el plan con una tarifa de lista pública de Odoo. El panel de inicio aprovecha el ancho de pantallas grandes y el POS muestra botones de tarifa más amplios.
 - **Portada (revisión local)**. Laptop, tablet y celular aparecen superpuestos, con enlaces a las capturas completas. El pie enlaza a un resumen de términos acorde con la oferta de $15 al mes sin cargo de instalación.
 - **Portada (2026-12-07, cambio local)**. Se sustituyó la muestra flotante por laptop, tablet y celular con pantallas del sistema. La captura del panel no muestra una oferta de Plan Pro. El precio único y la activación están centrados.
 - **Detalles de entrega (2026-12-07, cambio local)**. La portada enlaza a WhatsApp arriba y al cierre y muestra la gráfica actual con ventas de ejemplo. En caja se ven las tres tarifas en cada línea. El alta manual permite guardar la cédula en la misma operación que la ficha.
@@ -76,6 +77,7 @@
 **Pendiente para producción:** restaurar una copia real con acceso seguro, autorizar el cambio del workflow programado, aprovisionar operadores y TOTP en el proyecto real, y publicar migraciones, API y web en una ventana coordinada. Las cifras de carga de CI describen cuatro plantas sintéticas. La capacidad para cientos requiere una prueba representativa.
 
 ### Hecho recientemente
+- **Ajustes de pantalla (2026-12-08)**. Se quitaron los enlaces bajo los dispositivos y la pregunta sobre internet, y se alinearon los importes y días de la gráfica semanal.
 - **Segunda revisión de la portada**. Se amplió la tablet horizontal, se centraron los bloques informativos y se reorganizaron las preguntas frecuentes y los términos de la suscripción.
 - **Revisión visual de la portada (2026-12-07)**. Se retiraron los degradados, se reescribieron los encabezados, se añadieron importes y días a la gráfica semanal y se uniformó la numeración de los pasos.
 - **Revisión del dueño (2026-12-07)**. Se unificaron los botones de la portada, se actualizó la captura del panel, se hicieron visibles las tarifas por producto y se añadió la cédula al formulario Nuevo cliente.

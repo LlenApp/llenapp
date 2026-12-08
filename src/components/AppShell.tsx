@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useState, type ReactNode } from 'react'
-import { Link, NavLink, Outlet } from 'react-router'
+import { Link, NavLink, Outlet, useMatch } from 'react-router'
 import type { LucideIcon } from 'lucide-react'
 import { AlertTriangle, ChevronRight, ExternalLink, KeyRound, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Search, ShoppingCart, Sparkles, Truck } from 'lucide-react'
 import { useAuth, ROLE_LABELS } from '@/auth/context'
@@ -71,6 +71,7 @@ export function AppShell({ nav, title }: { nav: NavItem[]; title?: string }) {
   const hasPos = hasModule('pos')
   const hasDelivery = hasModule('delivery')
   const hasWeb = hasModule('web_orders') && !!membership?.tenant_slug
+  const isDashboard = useMatch('/panel') !== null
   const isBasicPlan = !hasModule('web_orders') || !hasModule('delivery') || !hasModule('quality')
 
   const mobileNav = nav.filter((i) => i.mobile !== false)
@@ -288,7 +289,7 @@ export function AppShell({ nav, title }: { nav: NavItem[]; title?: string }) {
       </header>
 
       <main className="min-w-0 flex-1 px-4 pt-5 pb-[calc(7.5rem+env(safe-area-inset-bottom))] md:px-8 md:pt-7 md:pb-12">
-        <div className="mx-auto max-w-6xl">
+        <div className={cn('mx-auto w-full', isDashboard ? 'max-w-[120rem]' : 'max-w-6xl')}>
           <LicenseBanner />
           <RealtimeOrdersNotifier />
           <Suspense fallback={<Skeleton className="h-64" />}>

@@ -16,18 +16,11 @@ const WEEKLY_SALES_EXAMPLE = [
 const WEEKLY_SALES_TOTAL = WEEKLY_SALES_EXAMPLE.reduce((sum, entry) => sum + entry.usd, 0)
 const WEEKLY_SALES_MAX = Math.max(...WEEKLY_SALES_EXAMPLE.map(({ usd }) => usd))
 
-const PLAN_ITEMS = [
-  'Punto de venta rápido con PIN por vendedor',
-  'Tasa BCV automática y cobros mixtos ($ / Bs / USDT)',
-  'Vuelto en Bs redondeado y registrado en el turno',
-  'Inventario de tanques crudos, filtrados y hielo',
-  'Turnos de caja con cierre ciego y unidades vendidas',
-  'Notas de entrega con QR (no fiscal) y reportes Excel',
-  'Portal web propio (llenapp.com/tu-planta) con afiche QR',
-  'Recepción y verificación de Pago móvil y USDT',
-  'Despacho por chofer, manifiesto y app del repartidor',
-  'Clientes, botellones prestados y recompra por WhatsApp',
-  'Bitácora sanitaria (TDS, pH, cloro) y mantenimiento',
+const PLAN_COMPARISON = [
+  ['Tarifa de referencia', 'US$15 al mes por planta', 'US$31,10 por usuario al mes¹'],
+  ['Ventas e inventario', 'POS, caja e inventario de productos y agua', 'POS e inventario'],
+  ['Pedidos en línea', 'Portal de pedidos y reparto para plantas', 'Comercio electrónico'],
+  ['Enfoque', 'Plantas de agua. Tres precios y cierre ciego de caja', 'ERP general. Contabilidad, CRM, ventas y más'],
 ]
 
 const FAQS = [
@@ -38,10 +31,6 @@ const FAQS = [
   {
     q: '¿Qué necesito para empezar?',
     a: 'Puedes usar una computadora, una tablet o un celular con navegador e internet. Carga tus productos, asigna los PIN del personal y abre el primer turno.',
-  },
-  {
-    q: '¿Qué hago si se cae el internet durante un cobro?',
-    a: 'El POS necesita conexión para validar el PIN y registrar la venta. Cuando vuelva el servicio, revisa el historial antes de cobrar de nuevo.',
   },
   {
     q: '¿Puedo vender a distintos precios?',
@@ -81,9 +70,9 @@ const TERMS = [
 ]
 
 const DEVICES = [
-  { label: 'Laptop / PC', image: '/landing/panel.webp', alt: 'Panel con la gráfica de ventas de siete días' },
-  { label: 'Tablet', image: '/landing/pos-tablet.webp', alt: 'Punto de venta con catálogo, tarifas y carrito' },
-  { label: 'Celular', image: '/landing/portal.webp', alt: 'Portal de pedidos de la planta' },
+  { image: '/landing/panel.webp', alt: 'Panel con la gráfica de ventas de siete días' },
+  { image: '/landing/pos-tablet.webp', alt: 'Punto de venta con catálogo, tarifas y carrito' },
+  { image: '/landing/portal.webp', alt: 'Portal de pedidos de la planta' },
 ] as const
 
 /** Where the single highlighted point of a screenshot sits (percent of the image). */
@@ -529,15 +518,6 @@ export function LandingPage() {
               </div>
             </div>
           </div>
-          <figcaption className="mx-auto mt-3 flex flex-wrap justify-center gap-x-2 gap-y-2 sm:gap-x-5">
-            {DEVICES.map((device) => (
-              <a key={device.label} href={device.image} target="_blank" rel="noopener noreferrer"
-                aria-label={`Ampliar pantalla de ${device.label}`}
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-[#343943] px-3 text-xs font-semibold text-foreground hover:border-primary sm:px-4 sm:text-sm">
-                {device.label} <ArrowRight className="size-3 -rotate-45 text-muted-foreground" aria-hidden />
-              </a>
-            ))}
-          </figcaption>
         </figure>
       </section>
 
@@ -581,15 +561,12 @@ export function LandingPage() {
             <p className="mt-1 text-xs text-muted-foreground">Ejemplo en USD</p>
             <ul className="mt-5 grid grid-cols-7 gap-1.5 sm:gap-2">
               {WEEKLY_SALES_EXAMPLE.map(({ day, usd }) => (
-                <li key={day} className="grid min-w-0 grid-rows-[1fr_auto] gap-2">
-                  <div className="flex h-28 items-end">
-                    <div className="relative w-full rounded-t-sm bg-primary" style={{ height: `${usd / WEEKLY_SALES_MAX * 90}%` }}>
-                      <span className="absolute bottom-full mb-1 w-full text-center font-mono text-[10px] font-semibold tabular-nums sm:text-xs">
-                        {usd.toFixed(2).replace('.', ',')}
-                      </span>
-                    </div>
+                <li key={day} className="min-w-0 text-center">
+                  <div className="flex h-24 items-end px-0.5 sm:h-28" aria-hidden>
+                    <div className="w-full rounded-t-sm bg-primary" style={{ height: `${usd / WEEKLY_SALES_MAX * 100}%` }} />
                   </div>
-                  <span className="text-center text-[11px] text-muted-foreground">{day}</span>
+                  <div className="mt-2 text-[11px] font-semibold capitalize text-foreground sm:text-xs">{day}</div>
+                  <div className="mt-0.5 text-[10px] font-medium text-muted-foreground tabular-nums sm:text-xs">{usd.toFixed(2).replace('.', ',')}</div>
                 </li>
               ))}
             </ul>
@@ -626,21 +603,38 @@ export function LandingPage() {
         </ol>
       </section>
 
-      <section id="planes" className="mx-auto mt-28 max-w-3xl scroll-mt-24 px-6 md:mt-36 md:px-10">
-        <div className="rounded-[24px] border border-[#2B2F37] bg-[#14161A] p-7 text-center md:p-10">
-          <h2 className="font-display text-3xl font-extrabold tracking-tight">LlenApp para tu planta</h2>
+      <section id="planes" aria-labelledby="planes-titulo" className="mx-auto mt-28 max-w-5xl scroll-mt-24 px-6 md:mt-36 md:px-10">
+        <h2 id="planes-titulo" className="text-center font-display text-3xl font-extrabold tracking-tight md:text-4xl">Compara antes de elegir</h2>
+        <div className="mt-7 rounded-2xl border border-[#3A3B3E] bg-[#242528]">
+          <table aria-label="Comparación de LlenApp y Odoo Estándar" className="w-full table-fixed border-collapse text-left text-xs leading-relaxed sm:text-sm">
+            <thead className="border-b border-[#424448] text-foreground">
+              <tr>
+                <th scope="col" className="w-[29%] p-2.5 sm:p-4">Característica</th>
+                <th scope="col" className="w-[36%] p-2.5 sm:p-4">LlenApp</th>
+                <th scope="col" className="p-2.5 text-[#D0D0CC] sm:p-4">Odoo Estándar</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#3A3B3E]">
+              {PLAN_COMPARISON.map(([feature, llenapp, other]) => (
+                <tr key={feature}>
+                  <th scope="row" className="p-2.5 align-top font-semibold sm:p-4">{feature}</th>
+                  <td className="p-2.5 align-top text-[#F5F3EC] sm:p-4">{llenapp}</td>
+                  <td className="p-2.5 align-top text-[#CBCBC7] sm:p-4">{other}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="border-t border-[#3A3B3E] px-3 py-3 text-xs text-[#CBCBC7] sm:px-4">
+            ¹ Precio de lista en USD para facturación anual, antes de descuentos. Consulta del 8 de diciembre de 2026.
+            {' '}<a className="underline underline-offset-2" href="https://www.odoo.com/pricing-configurator?plan=standard">Ver tarifa publicada por Odoo</a>.
+          </p>
+        </div>
+        <div className="mx-auto mt-5 max-w-2xl rounded-[24px] border border-[#2B2F37] bg-[#14161A] p-7 text-center md:p-10">
+          <h3 className="font-display text-3xl font-extrabold tracking-tight">LlenApp para tu planta</h3>
           <p className="mt-4 font-display text-5xl font-extrabold tracking-tight tabular-nums">
             $15<span className="font-sans text-base font-medium text-muted-foreground"> / mes</span>
           </p>
           <p className="mt-2 text-sm text-muted-foreground">Sin costo de instalación.</p>
-          <ul className="mx-auto mt-6 flex max-w-lg flex-wrap justify-center gap-x-5 gap-y-3 text-sm">
-            {PLAN_ITEMS.map((item) => (
-              <li key={item} className="flex gap-2.5">
-                <Check className="mt-0.5 size-4 shrink-0 text-[#6DA4FF]" strokeWidth={2.5} aria-hidden />
-                {item}
-              </li>
-            ))}
-          </ul>
           <a
             href={wa('Hola, quiero activar LlenApp para mi planta ($15/mes).')}
             target="_blank"

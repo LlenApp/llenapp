@@ -237,6 +237,20 @@ export function PosPage() {
   )
 }
 
+function TariffSelector({ label, mode, onChange }: { label: string; mode: PriceMode; onChange: (mode: PriceMode) => void }) {
+  return (
+    <div role="group" aria-label={label} className="grid grid-cols-3 gap-1 rounded-xl border bg-muted/40 p-1">
+      {(Object.entries(PRICE_MODES) as [PriceMode, string][]).map(([value, title]) => (
+        <Button key={value} type="button" variant={mode === value ? 'default' : 'ghost'}
+          aria-pressed={mode === value} className="h-11 rounded-lg px-2 text-sm"
+          onClick={() => onChange(value)}>
+          {title}
+        </Button>
+      ))}
+    </div>
+  )
+}
+
 function SaleScreen({
   tenantId,
   companyName,
@@ -521,13 +535,9 @@ function SaleScreen({
         {/* Products */}
         <section className="min-h-0 flex-1 overflow-y-auto p-3 sm:p-4" aria-label="Productos">
           {step === 'cart' && (
-            <div className="mb-3 flex flex-wrap items-center gap-2" aria-label="Precio para nuevos productos">
-              {(Object.entries(PRICE_MODES) as [PriceMode, string][]).map(([mode, label]) => (
-                <Button key={mode} size="sm" variant={priceMode === mode ? 'default' : 'outline'}
-                  aria-pressed={priceMode === mode} onClick={() => setPriceMode(mode)}>
-                  {label}
-                </Button>
-              ))}
+            <div className="mb-3 max-w-sm">
+              <p className="mb-1.5 text-xs font-semibold text-muted-foreground">Tarifa para productos nuevos</p>
+              <TariffSelector label="Precio para nuevos productos" mode={priceMode} onChange={setPriceMode} />
             </div>
           )}
           {catalogError && (
@@ -635,30 +645,10 @@ function SaleScreen({
                 ) : (
                   <ul className="divide-y">
                     {cart.map((l) => (
-                      <li key={l.product.id} className="flex items-center gap-2.5 px-4 py-3">
-                        <div className="min-w-0 flex-1">
+                      <li key={l.product.id} className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-2.5 gap-y-2 px-4 py-3">
+                        <div className="min-w-0">
                           <p className="truncate text-[15px] font-semibold">{l.product.name}</p>
                           <p className="font-mono text-xs text-muted-foreground tabular-nums">{formatUsd(productPrice(l.product, l.mode))} c/u</p>
-                          <div className="mt-2 flex flex-wrap items-center gap-1" role="group" aria-label={`Tarifa de ${l.product.name}`}>
-                            {(Object.keys(PRICE_MODES) as PriceMode[]).map((mode) => (
-                              <Button key={mode} type="button" size="sm"
-                                variant={l.mode === mode ? 'default' : 'outline'} aria-pressed={l.mode === mode}
-                                className="h-9 px-2.5 text-xs"
-                                onClick={() => setCart((lines) => lines.map((line) =>
-                                  line.product.id === l.product.id ? { ...line, mode } : line))}>
-                                {PRICE_MODES[mode]}
-                              </Button>
-                            ))}
-                          </div>
-                          {deliveryEnabled && <label className="mt-1 flex items-center gap-1 text-xs">
-                            <input type="checkbox" checked={l.dispatch} onChange={(e) => {
-                              const dispatch = e.target.checked
-                              setCart((lines) => lines.map((line) => line.product.id === l.product.id
-                                ? { ...line, dispatch, mode: line.mode === 'wholesale' ? 'wholesale' : dispatch ? 'delivery' : 'plant' }
-                                : line))
-                            }} />
-                            Despachar {l.product.name}
-                          </label>}
                         </div>
                         <div className="flex items-center rounded-xl border bg-card">
                           <button type="button" aria-label="Uno menos" onClick={() => add(l.product, -1)} className="flex size-11 items-center justify-center rounded-l-xl text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground">
@@ -670,6 +660,20 @@ function SaleScreen({
                           </button>
                         </div>
                         <span className="w-16 text-right font-mono text-sm font-bold tabular-nums">{formatUsd(round2(productPrice(l.product, l.mode) * l.qty))}</span>
+                        <div className="col-span-3">
+                          <TariffSelector label={`Tarifa de ${l.product.name}`} mode={l.mode}
+                            onChange={(mode) => setCart((lines) => lines.map((line) =>
+                              line.product.id === l.product.id ? { ...line, mode } : line))} />
+                          {deliveryEnabled && <label className="flex min-h-9 items-center gap-2 text-sm">
+                            <input type="checkbox" className="size-4 accent-primary" checked={l.dispatch} onChange={(e) => {
+                              const dispatch = e.target.checked
+                              setCart((lines) => lines.map((line) => line.product.id === l.product.id
+                                ? { ...line, dispatch, mode: line.mode === 'wholesale' ? 'wholesale' : dispatch ? 'delivery' : 'plant' }
+                                : line))
+                            }} />
+                            Despachar {l.product.name}
+                          </label>}
+                        </div>
                       </li>
                     ))}
                   </ul>
