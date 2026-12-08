@@ -3,11 +3,18 @@ import { Link } from 'react-router'
 import { ArrowRight, Check, ChevronDown, ShieldCheck } from 'lucide-react'
 import { LlenappWordmark } from '@/components/Logo'
 import { InstallAppButton } from '@/components/InstallAppButton'
-import { formatRate } from '@/lib/format'
+import { formatRate, formatUsd } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 const WHATSAPP = 'https://wa.me/584127558246'
 const wa = (text: string) => `${WHATSAPP}?text=${encodeURIComponent(text)}`
+
+const WEEKLY_SALES_EXAMPLE = [
+  { day: 'Lun', usd: 54.5 }, { day: 'Mar', usd: 72.25 }, { day: 'Mié', usd: 61.4 },
+  { day: 'Jue', usd: 58 }, { day: 'Vie', usd: 85 }, { day: 'Sáb', usd: 64.5 }, { day: 'Dom', usd: 22 },
+]
+const WEEKLY_SALES_TOTAL = WEEKLY_SALES_EXAMPLE.reduce((sum, entry) => sum + entry.usd, 0)
+const WEEKLY_SALES_MAX = Math.max(...WEEKLY_SALES_EXAMPLE.map(({ usd }) => usd))
 
 const PLAN_ITEMS = [
   'Punto de venta rápido con PIN por vendedor',
@@ -226,7 +233,7 @@ function FillingTubes({ className }: { className?: string }) {
 
 function BrowserFrame({ url, children, className }: { url: string; children: React.ReactNode; className?: string }) {
   return (
-    <div className={cn('rounded-[18px] bg-gradient-to-b from-[#6DA4FF]/60 via-border/70 to-border/20 p-px', className)}>
+    <div className={cn('rounded-[18px] border border-[#343943]', className)}>
       <div className="overflow-hidden rounded-[17px] bg-[#14161A]">
         <div className="flex h-9 items-center gap-2 border-b border-[#22252B] px-3.5">
           <span className="size-2.5 rounded-full bg-[#2B2F37]" />
@@ -295,7 +302,7 @@ function ModuleShowcase() {
     >
       <p className="text-center font-mono text-xs tracking-[0.12em] text-[#6DA4FF]">EL SISTEMA, POR DENTRO</p>
       <h2 className="mx-auto mt-3 max-w-3xl text-center font-display text-4xl leading-[1.02] font-extrabold tracking-[-0.035em] md:text-5xl">
-        Cada parte de la planta, con su pantalla.
+        Explora las herramientas de LlenApp
       </h2>
 
       <div role="tablist" aria-label="Módulos" className="mx-auto mt-9 mb-9 flex max-w-4xl flex-wrap justify-center gap-2">
@@ -345,7 +352,6 @@ function ModuleShowcase() {
         </div>
 
         <div className="relative">
-          <div aria-hidden className="absolute inset-[8%] rounded-full bg-primary/30 blur-3xl" />
           <BrowserFrame url={m.phone ? 'llenapp.com/tu-planta · vista del cliente' : 'llenapp.com · Agua Cristalina (demo)'} className="relative shadow-[0_30px_70px_rgba(0,0,0,0.5)]">
             {/* Every screenshot stays mounted: switching is a cross-fade, never a blank frame. */}
             <div className="relative aspect-[16/10] bg-[#14161A]">
@@ -356,7 +362,7 @@ function ModuleShowcase() {
                   className={cn('absolute inset-0 transition-opacity duration-700 ease-out', i === active ? 'opacity-100' : 'pointer-events-none opacity-0')}
                 >
                   {mod.phone ? (
-                    <div className="flex h-full items-center justify-center bg-[radial-gradient(closest-side,rgba(47,125,255,0.18),transparent)] py-[3%]">
+                    <div className="flex h-full items-center justify-center bg-[#101216] py-[3%]">
                       <div className="relative h-full rounded-[28px] border border-[#2B2F37] bg-[#1B1E24] p-1.5">
                         <div className="relative h-full">
                           <img src={mod.img} alt={mod.alt} className="block h-full w-auto rounded-[22px]" loading="lazy" />
@@ -434,7 +440,6 @@ export function LandingPage() {
 
       {/* HERO */}
       <section className="relative px-5 pt-20 md:px-8 md:pt-24">
-        <div aria-hidden className="lp-glow pointer-events-none absolute top-[360px] left-1/2 h-[620px] w-[1100px] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(47,125,255,0.42),rgba(47,125,255,0.1)_60%,transparent)] blur-2xl" />
         <div className="lp-rise relative mx-auto max-w-4xl text-center">
           <p className="inline-flex h-[34px] items-center gap-2 rounded-full border border-[#2B2F37] bg-[#16191E] px-4 text-[13px] text-muted-foreground">
             <span className="size-1.5 rounded-full bg-primary" aria-hidden />
@@ -453,7 +458,7 @@ export function LandingPage() {
               href={wa('Hola, quiero activar LlenApp para mi planta.')}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex h-[54px] items-center gap-2 rounded-[14px] bg-primary px-7 text-base font-bold text-[#0F1114] shadow-[inset_0_-3px_0_#1553D6,0_10px_30px_rgba(47,125,255,0.35)] transition-transform hover:-translate-y-0.5"
+              className="inline-flex h-[54px] items-center gap-2 rounded-[14px] bg-primary px-7 text-base font-bold text-[#0F1114] shadow-sm transition-transform hover:-translate-y-0.5"
             >
               Empieza hoy <ArrowRight className="size-4" aria-hidden />
             </a>
@@ -463,25 +468,30 @@ export function LandingPage() {
           </div>
         </div>
 
-        <div className="lp-rise relative mx-auto mt-16 max-w-6xl" style={{ animationDelay: '.15s' }}>
-          <BrowserFrame url="llenapp.com/panel · Agua Cristalina (demo)">
-            <img
-              src="/landing/panel.webp"
-              alt="Panel de LlenApp: vendido hoy, pedidos, tasa BCV, ventas de 7 días y tanques de agua"
-              className="block h-auto w-full"
-              fetchPriority="high"
-            />
-          </BrowserFrame>
-
-          <div className="lp-float absolute -right-3 -bottom-12 hidden w-[200px] rounded-[30px] border border-[#2B2F37] bg-[#1B1E24] p-2 shadow-[0_30px_60px_rgba(0,0,0,0.55)] md:block lg:-right-8">
-            <img src="/landing/portal.webp" alt="Portal de pedidos en el celular del cliente" className="block h-auto w-full rounded-[22px]" />
+        <figure className="mx-auto mt-14 grid max-w-6xl grid-cols-12 items-end gap-x-3 gap-y-6 rounded-[28px] border border-[#292D35] bg-[#14161A] px-4 pt-5 pb-6 sm:gap-x-5 sm:px-7 sm:pt-8 md:mt-16 md:pb-8">
+          <div className="col-span-12 md:col-span-7">
+            <div className="mx-auto w-[94%] rounded-t-[13px] border border-[#505661] bg-[#202329] p-[5px] pt-[9px] sm:rounded-t-[17px] sm:p-[7px] sm:pt-[11px]">
+              <img src="/landing/panel.webp" alt="Panel de LlenApp en una laptop con la gráfica de ventas de siete días" className="block aspect-[8/5] w-full rounded-t-sm object-cover" fetchPriority="high" />
+            </div>
+            <div aria-hidden className="mx-auto h-2 w-full rounded-b-2xl border border-[#505661] bg-[#30343D] sm:h-3">
+              <div className="mx-auto h-1 w-1/5 rounded-b-md bg-[#4D535F]" />
+            </div>
+            <p className="mt-3 text-center text-xs font-medium text-muted-foreground">Panel de la planta</p>
           </div>
-
-          <div className="lp-float absolute top-[34%] -left-4 hidden w-[240px] rounded-[14px] border border-[#2B2F37] bg-[#1B1E24]/95 p-3.5 shadow-[0_20px_40px_rgba(0,0,0,0.5)] md:block lg:-left-8" style={{ animationDuration: '8s' }}>
-            <p className="text-xs font-bold text-success">● Venta registrada</p>
-            <p className="mt-1.5 font-bold">Nota de entrega con QR</p>
-            <p className="mt-0.5 text-xs text-muted-foreground">Vuelto registrado en el turno</p>
-          </div>        </div>
+          <div className="col-span-8 md:col-span-3">
+            <div className="overflow-hidden rounded-[14px] border border-[#505661] bg-[#202329] p-1.5 sm:rounded-[17px] sm:p-2">
+              <img src="/landing/pos-tablet.webp" alt="Punto de venta de LlenApp en una tablet" className="block aspect-[4/3] w-full rounded-lg object-cover" />
+            </div>
+            <p className="mt-3 text-center text-xs font-medium text-muted-foreground">Punto de venta</p>
+          </div>
+          <div className="col-span-4 md:col-span-2">
+            <div className="relative mx-auto max-w-[126px] overflow-hidden rounded-[17px] border border-[#505661] bg-[#202329] p-1 sm:rounded-[20px] sm:p-1.5">
+              <span aria-hidden className="absolute top-2 left-1/2 z-10 h-1 w-5 -translate-x-1/2 rounded-full bg-[#202329] sm:top-2.5" />
+              <img src="/landing/portal.webp" alt="Portal de pedidos de LlenApp en un celular" className="block aspect-[9/17] w-full rounded-[13px] object-cover object-top" />
+            </div>
+            <p className="mt-3 text-center text-xs font-medium text-muted-foreground">Portal de pedidos</p>
+          </div>
+        </figure>
       </section>
 
       {/* CAPABILITIES */}
@@ -501,7 +511,7 @@ export function LandingPage() {
       {/* BENTO */}
       <section id="planta" ref={bentoRef} data-reveal={bentoReveal} className="mx-auto mt-28 md:mt-36 max-w-6xl scroll-mt-24 px-6 md:px-10">
         <h2 className="max-w-3xl font-display text-4xl leading-[1.02] font-extrabold tracking-[-0.035em] md:text-5xl">
-          Pensado para la realidad de una planta en Venezuela.
+          Ventas, caja y equipo bajo control
         </h2>
         <div className="mt-10 grid gap-4 md:grid-cols-2">
           <article className={card}>
@@ -519,13 +529,23 @@ export function LandingPage() {
           </article>
 
           <article className={card}>
-            <p className={kicker}>VENTAS DE LA SEMANA</p>
-            <p className="mt-2.5 font-display text-3xl font-extrabold tabular-nums">$417,65</p>
-            <div className="mt-4 flex h-24 items-end gap-2" aria-hidden>
-              {[62, 100, 78, 74, 90, 84, 14].map((h, i) => (
-                <span key={i} className={cn('lp-bar flex-1 rounded-t-md rounded-b-sm', i === 6 ? 'bg-[#6DA4FF]' : 'bg-primary')} style={{ height: `${h}%`, animationDelay: `${i * 0.08}s` }} />
+            <h3 className={kicker}>VENTAS DE LA SEMANA</h3>
+            <p className="mt-2.5 font-display text-3xl font-extrabold tabular-nums">{formatUsd(WEEKLY_SALES_TOTAL)}</p>
+            <p className="mt-1 text-xs text-muted-foreground">Ejemplo en USD</p>
+            <ul className="mt-5 grid grid-cols-7 gap-1.5 sm:gap-2">
+              {WEEKLY_SALES_EXAMPLE.map(({ day, usd }) => (
+                <li key={day} className="grid min-w-0 grid-rows-[1fr_auto] gap-2">
+                  <div className="flex h-28 items-end">
+                    <div className="relative w-full rounded-t-sm bg-primary" style={{ height: `${usd / WEEKLY_SALES_MAX * 90}%` }}>
+                      <span className="absolute bottom-full mb-1 w-full text-center font-mono text-[10px] font-semibold tabular-nums sm:text-xs">
+                        {usd.toFixed(2).replace('.', ',')}
+                      </span>
+                    </div>
+                  </div>
+                  <span className="text-center text-[11px] text-muted-foreground">{day}</span>
+                </li>
               ))}
-            </div>
+            </ul>
           </article>
 
           <article className={card}>
@@ -540,31 +560,33 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* STEPS */}
-      <section className="mx-auto mt-28 md:mt-32 max-w-6xl px-6 md:px-10">
-        <div className="grid gap-8 md:grid-cols-3">
+      <section aria-labelledby="pasos-titulo" className="mx-auto mt-24 max-w-6xl px-6 md:mt-32 md:px-10">
+        <h2 id="pasos-titulo" className="text-center font-display text-3xl font-extrabold tracking-tight md:text-4xl">Pasos para empezar</h2>
+        <ol className="mt-8 grid overflow-hidden rounded-2xl border border-[#2B2F37] bg-[#14161A] md:grid-cols-3">
           {[
-            { n: '01', t: 'Cuéntanos sobre tu planta', d: 'Dinos cómo vendes, cobras y repartes para configurar LlenApp a tu manera.', c: 'border-primary text-primary' },
-            { n: '02', t: 'Activa tu cuenta', d: 'Paga el primer mes y recibe tu acceso y el enlace de pedidos de tu planta.', c: 'border-[#6DA4FF] text-[#6DA4FF]' },
-            { n: '03', t: 'Empieza a vender', d: 'Agrega tus productos, asigna los PIN y abre el primer turno.', c: 'border-foreground text-foreground' },
-          ].map((s) => (
-            <div key={s.n} className={cn('border-t-2 pt-5', s.c)}>
-              <p className="font-display text-[56px] leading-none font-extrabold">{s.n}</p>
-              <p className="mt-3 text-lg font-bold text-foreground">{s.t}</p>
-              <p className="mt-1.5 text-[15px] leading-relaxed text-muted-foreground">{s.d}</p>
-            </div>
+            { title: 'Cuéntanos sobre tu planta', description: 'Dinos cómo vendes, cobras y repartes para ayudarte a configurar LlenApp.' },
+            { title: 'Activa tu cuenta', description: 'Paga el primer mes y recibe tu acceso y el enlace de pedidos de tu planta.' },
+            { title: 'Empieza a vender', description: 'Agrega tus productos, asigna los PIN y abre el primer turno.' },
+          ].map((step, index) => (
+            <li key={step.title} className="flex items-start gap-4 border-[#2B2F37] p-5 [&+li]:border-t md:flex-col md:p-7 md:[&+li]:border-t-0 md:[&+li]:border-l">
+              <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-lg border border-[#3A3F49] bg-[#1B1E24] font-mono text-sm font-semibold text-foreground">{index + 1}</span>
+              <div>
+                <h3 className="font-display text-lg font-bold">{step.title}</h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{step.description}</p>
+              </div>
+            </li>
           ))}
-        </div>
+        </ol>
       </section>
 
       <section id="planes" className="mx-auto mt-28 max-w-3xl scroll-mt-24 px-6 md:mt-36 md:px-10">
-        <div className="rounded-[24px] border border-[#2B2F37] bg-[#14161A] p-7 md:p-8">
+        <div className="rounded-[24px] border border-[#2B2F37] bg-[#14161A] p-7 text-center md:p-10">
           <h2 className="font-display text-3xl font-extrabold tracking-tight">LlenApp para tu planta</h2>
           <p className="mt-4 font-display text-5xl font-extrabold tracking-tight tabular-nums">
             $15<span className="font-sans text-base font-medium text-muted-foreground"> / mes</span>
           </p>
           <p className="mt-2 text-sm text-muted-foreground">Sin costo de instalación.</p>
-          <ul className="mt-6 grid gap-3 text-sm sm:grid-cols-2">
+          <ul className="mx-auto mt-6 flex max-w-lg flex-wrap justify-center gap-x-5 gap-y-3 text-sm">
             {PLAN_ITEMS.map((item) => (
               <li key={item} className="flex gap-2.5">
                 <Check className="mt-0.5 size-4 shrink-0 text-[#6DA4FF]" strokeWidth={2.5} aria-hidden />
@@ -612,7 +634,6 @@ export function LandingPage() {
 
       {/* FINAL CTA */}
       <section ref={ctaRef} data-reveal={ctaReveal} className="relative mx-auto mt-28 md:mt-32 max-w-6xl px-5 pb-28 text-center md:px-8">
-        <div aria-hidden className="lp-glow pointer-events-none absolute top-0 left-1/2 h-80 w-[600px] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(47,125,255,0.35),transparent)] blur-2xl" />
         <FillingTubes className="relative mx-auto h-[104px] w-[88px] text-foreground" />
         <h2 className="relative mx-auto mt-7 max-w-3xl font-display text-5xl leading-none font-extrabold tracking-[-0.04em] md:text-[56px]">
           Llena botellones.
@@ -624,7 +645,7 @@ export function LandingPage() {
             href={wa('Hola, quiero activar LlenApp para mi planta.')}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex h-[54px] items-center gap-2 rounded-[14px] bg-primary px-7 font-bold text-[#0F1114] shadow-[inset_0_-3px_0_#1553D6,0_10px_30px_rgba(47,125,255,0.35)] transition-transform hover:-translate-y-0.5"
+            className="inline-flex h-[54px] items-center gap-2 rounded-[14px] bg-primary px-7 font-bold text-[#0F1114] shadow-sm transition-transform hover:-translate-y-0.5"
           >
             Empieza hoy <ArrowRight className="size-4" aria-hidden />
           </a>
