@@ -616,8 +616,8 @@ export function LandingPage() {
                 <th scope="col" className="w-[35%] border-l border-[#343943] px-2 py-4 sm:px-5 sm:py-6">
                   <span className="block text-xs text-muted-foreground">ERP general</span>
                   <span className="mt-1 block font-display text-base font-bold sm:text-xl">Odoo Estándar</span>
-                  <span className="mt-3 block font-display text-base font-extrabold tabular-nums sm:text-2xl">US$31,10¹</span>
-                  <span className="mt-1 block font-normal text-muted-foreground">por usuario al mes</span>
+                  <span className="mt-3 block font-display text-base font-extrabold tabular-nums sm:text-2xl">US$31,10</span>
+                  <span className="mt-1 block font-normal text-muted-foreground">por usuario al mes, con pago anual</span>
                 </th>
                 <th scope="col" className="border-t-2 border-l border-primary bg-[#20375B] px-2 py-4 text-[#F5F3EC] sm:px-5 sm:py-6">
                   <span className="block text-xs text-[#B9D5FF]">Para plantas de agua</span>
@@ -637,9 +637,6 @@ export function LandingPage() {
               ))}
             </tbody>
           </table>
-          <p className="border-t border-[#343943] px-3 py-3 text-xs text-muted-foreground sm:px-4">
-            ¹ Tarifa de lista de Odoo en USD para facturación anual, antes de descuentos. Consultada el 8 de diciembre de 2026.
-          </p>
         </div>
         <div className="mx-auto mt-5 max-w-2xl rounded-[24px] border border-[#2B2F37] bg-[#14161A] p-7 text-center md:p-10">
           <h3 className="font-display text-3xl font-extrabold tracking-tight">LlenApp para tu planta</h3>
