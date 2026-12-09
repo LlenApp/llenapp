@@ -40,6 +40,7 @@ import {
 } from '@/lib/validation'
 import { CopyLine, PayOrderCard } from './PayOrderCard'
 import { PortalCustomerAccount } from './PortalCustomerAccount'
+import { PortalPrivacyNotice } from './PortalPrivacyNotice'
 import { usePortalCustomer, type PortalProfile } from './usePortalCustomer'
 import { cn } from '@/lib/utils'
 
@@ -547,7 +548,7 @@ export function OrderPortalPage() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <Logo name={c.name} />
             {slug === 'demo-llenapp' && (
-              <p className="mt-2 text-sm font-semibold text-primary">Demo pública. Los pedidos son de prueba y no generan cobros ni entregas reales.</p>
+              <p className="mt-2 text-sm font-semibold text-primary">Demo pública. Usa datos ficticios. Los pedidos de prueba no generan cobros ni entregas reales.</p>
             )}
             <div className="flex items-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary">
@@ -741,6 +742,8 @@ export function OrderPortalPage() {
               </button>
             )}
           </div>
+
+          <PortalPrivacyNotice />
 
           {(profile || (hadSavedBuyer && !account.session)) && (
             <Button type="button" variant="outline" size="sm" onClick={switchAddress}>

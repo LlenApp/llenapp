@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { normalizeCustomerDocument } from '@/lib/plantOperations'
 import { personNameSchema, sanitizeVePhone, vePhoneSchema } from '@/lib/validation'
 import { toSpanishError } from '@/lib/errors'
+import { PortalPrivacyNotice } from './PortalPrivacyNotice'
 import { portalProfileSchema, type PortalProfile, type usePortalCustomer } from './usePortalCustomer'
 
 type Zone = { id: string; name: string }
@@ -61,6 +62,7 @@ export function PortalCustomerAccount({ account, slug, zones }: {
                 {account.session ? 'Guarda tu dirección habitual para pedidos en esta planta.' : 'Te enviamos un código a tu correo para entrar.'}
               </DialogDescription>
             </DialogHeader>
+            <PortalPrivacyNotice />
             {!account.session ? <PortalEmailLogin client={account.client} />
               : account.profile.isPending ? <p role="status">Cargando tu perfil…</p>
               : account.profile.isError ? (

@@ -1,4 +1,4 @@
-# Manual de Uso y Operación — LlenApp v1.00
+# Manual de Uso y Operación — LlenApp v1.0
 
 **Sistema administrativo, punto de venta y portal de pedidos para plantas purificadoras de agua y fábricas de hielo.**
 
@@ -12,23 +12,17 @@
 
 ---
 
-## 1. Planes y Módulos del Sistema
+## 1. Plan único y módulos
 
-| Característica | Plan Básico ($15/mes) | Plan Pro ($29/mes) |
-|---|---|---|
-| **Instalación inicial (pago único)** | $100 *(Lanzamiento: $50)* | $100 *(Lanzamiento: $50)* |
-| **Punto de Venta en línea (POS) + Teclas F1–F9** | Incluido | Incluido |
-| **Tasa BCV diaria automática y tasa manual** | Incluido | Incluido |
-| **Notas de entrega con QR (`/v/[id]`) y WhatsApp** | Incluido | Incluido |
-| **Inventario de Agua, Tanques, Cisterna y Recetas** | Incluido | Incluido |
-| **Cajas registradoras, turnos y cierre ciego** | Incluido | Incluido |
-| **Reportes y exportación a Excel (CSV)** | Incluido | Incluido |
-| **Portal web público de pedidos (`/:slug`) y rastreo** | — | Incluido |
-| **Pedidos, Despacho, Manifiesto y App Repartidor** | — | Incluido |
-| **Directorio de Clientes, Botellones y Recompra** | — | Incluido |
-| **Control de Calidad (TDS, pH, Cloro) y Mantenimiento** | — | Incluido |
+LlenApp cuesta **US$15 al mes por planta, sin cargo de instalación**.
 
-Si tu planta opera con el Plan Básico, verás en la barra lateral la tarjeta **"Pasar a Plan Pro"** para solicitar la activación de pedidos web, reparto, clientes y calidad en cualquier momento.
+| Área | Incluido |
+|---|---|
+| Mostrador | POS en línea, PIN por vendedor, atajos y tarifas Planta, Delivery y Mayor por producto. |
+| Caja | Turnos, cierre ciego, ingresos, egresos y traspasos por medio de pago. |
+| Gestión | Tasa BCV, inventario de productos y agua, notas no fiscales con QR y reportes. |
+| Pedidos | Portal de la planta, pedidos por cédula, despacho y vista del repartidor. |
+| Clientes y calidad | Directorio, control de botellones, registros de calidad y mantenimiento. |
 
 ---
 
@@ -83,7 +77,7 @@ En **`/panel/productos`** administras todo lo que vendes en mostrador y en el po
    - Activa **"Sí, se descuenta al vender"** para recargas en mostrador (ej. `19` litros por recarga) o **"Al producir"** para lotes de hielo/embotellado (`1 kg de hielo = 1 L`).
    - Marca **"Aplicar merma por recarga"** si deseas contabilizar la pérdida natural de lavado/enjuague.
 3. **Portal web y Archivo:**
-   - Marca **"Se puede pedir por la web"** para que aparezca en `llenapp.com/<tu-planta>` (Plan Pro).
+   - Marca **"Se puede pedir por la web"** para que aparezca en `llenapp.com/<tu-planta>`.
    - Si eliminas un producto que ya tiene ventas históricas, LlenApp lo archiva automáticamente para proteger tus reportes. Puedes verlo activando **"Ver archivados"** y recuperarlo en cualquier momento con el botón **"Desarchivar"**.
 
 ---
@@ -122,7 +116,7 @@ Diseñado para cobrar rápido en mostrador, incluso si falla internet:
 
 ---
 
-## 8. Operación a Domicilio — Plan Pro
+## 8. Operación a Domicilio
 
 <!-- DIAGRAM:FLOW_PRO -->
 
@@ -158,6 +152,6 @@ Diseñado para cobrar rápido en mostrador, incluso si falla internet:
 
 Exclusiva para el administrador de la plataforma LlenApp:
 - **Vista Master–Detail:** Lista de plantas con filtros (*Todas*, *Activas*, *Por revisar*, *Suspendidas*) y panel de detalle con **Score de Salud (0–100)** y **MRR estimado**.
-- **Alta en 4 pasos:** Crea una empresa nueva, su usuario dueño, asigna Plan Básico o Pro y carga opcionalmente productos iniciales de llenadero.
+- **Alta en 4 pasos:** Crea una empresa nueva, su usuario dueño, habilita los módulos del plan único y carga opcionalmente productos iniciales de llenadero.
 - **Accesos directos:** Botón **Centro de empresa** (abre `/login`) y **Portal pedidos** (abre `/:slug`).
-- **Gestión de Plan:** Cambia entre Plan Básico y Plan Pro en 1 clic, suspende/reactiva acceso o resetea datos de prueba.
+- **Licencias y módulos:** Gestiona el acceso de la planta y suspende o reactiva su licencia.
