@@ -13,6 +13,7 @@
 ---
 
 ## 2. Cuentas e Infraestructura
+- **Preparación comercial (2026-12-09)**. El portal muestra el aviso de privacidad en el registro y el pedido. El manual refleja el plan único sin instalación. El respaldo 48326416234 se verificó antes de retirar Agualivery con autorización expresa. Solo queda la demo en producción.
 - **Portada (2026-12-09)**. Se retiró la nota al pie de la tarifa de Odoo. La modalidad anual se indica junto al precio.
 - **Publicación del plan único (2026-12-09)**. PR #31 unido, respaldo 48266113804 verificado, siete migraciones aplicadas, create-staff v6 y demo-llenapp activos. Cloudflare publicó web 4e8497da y Control 3a721644. El correo de prueba se validó y se ajustó la longitud a seis dígitos.
 - **Logo oficial (2026-12-08)**. Consulta la carpeta LlenApp del escritorio, en `marca/logos`, al preparar elementos de marca. El logotipo siempre incluye el isotipo de los dos tubos. En la web utiliza el componente oficial. En esta entrega se corrigieron la comparativa y el contrato.
@@ -83,6 +84,7 @@
 
 ### Hecho recientemente
 - **Portada (2026-12-09)**. Se retiró la nota al pie de la tarifa de Odoo. La modalidad anual se indica junto al precio.
+- **Revisión del portal y manual (2026-12-09)**. La demo pide usar datos ficticios y el manual enumera los módulos de US$15 al mes. El piloto local verificó OTP, pedido por cédula, cobro, despacho y cierre ciego con diferencia cero.
 - **Publicación verificada (2026-12-09)**. La portada abre la demo en producción y permite añadir al carrito. Supabase registró las siete migraciones con versiones 20261209140558, 20261209140629, 20261209140637, 20261209140647, 20261209140754, 20261209140801 y 20261209140813, en el orden del PR #31. Antes del próximo db push, reconciliar el historial con los archivos del repositorio.
 - **Activación del plan único (2026-12-08)**. Se retiró la oferta de subir de plan, se alineó el alta de plantas y se actualizó el contrato.
 - **Ajustes de la comparativa y del POS (2026-12-08)**. Se ampliaron los datos de ambos planes, se añadieron signos de dólar en la gráfica semanal y se compactó el selector de tarifa junto a cada cantidad del carrito.
