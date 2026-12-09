@@ -13,6 +13,8 @@
 ---
 
 ## 2. Cuentas e Infraestructura
+- **Portada (2026-12-09)**. Se retiró la nota al pie de la tarifa de Odoo. La modalidad anual se indica junto al precio.
+- **Publicación del plan único (2026-12-09)**. PR #31 unido, respaldo 48266113804 verificado, siete migraciones aplicadas, create-staff v6 y demo-llenapp activos. Cloudflare publicó web 4e8497da y Control 3a721644. El correo de prueba se validó y se ajustó la longitud a seis dígitos.
 - **Logo oficial (2026-12-08)**. Consulta la carpeta LlenApp del escritorio, en `marca/logos`, al preparar elementos de marca. El logotipo siempre incluye el isotipo de los dos tubos. En la web utiliza el componente oficial. En esta entrega se corrigieron la comparativa y el contrato.
 - **Plan único y demo (2026-12-08)**. Control habilita los módulos del plan de US$15 al mes sin instalación. La demo pública usa la empresa aislada demo-llenapp, con catálogo ficticio y sin datos de cobro reales.
 - **Comparativa de planes (2026-12-08)**. LlenApp aparece a la derecha, con columna azul y sin enlaces al proveedor comparado.
@@ -80,6 +82,8 @@
 **Pendiente para producción:** restaurar una copia real con acceso seguro, autorizar el cambio del workflow programado, aprovisionar operadores y TOTP en el proyecto real, y publicar migraciones, API y web en una ventana coordinada. Las cifras de carga de CI describen cuatro plantas sintéticas. La capacidad para cientos requiere una prueba representativa.
 
 ### Hecho recientemente
+- **Portada (2026-12-09)**. Se retiró la nota al pie de la tarifa de Odoo. La modalidad anual se indica junto al precio.
+- **Publicación verificada (2026-12-09)**. La portada abre la demo en producción y permite añadir al carrito. Supabase registró las siete migraciones con versiones 20261209140558, 20261209140629, 20261209140637, 20261209140647, 20261209140754, 20261209140801 y 20261209140813, en el orden del PR #31. Antes del próximo db push, reconciliar el historial con los archivos del repositorio.
 - **Activación del plan único (2026-12-08)**. Se retiró la oferta de subir de plan, se alineó el alta de plantas y se actualizó el contrato.
 - **Ajustes de la comparativa y del POS (2026-12-08)**. Se ampliaron los datos de ambos planes, se añadieron signos de dólar en la gráfica semanal y se compactó el selector de tarifa junto a cada cantidad del carrito.
 - **Ajustes de pantalla (2026-12-08)**. Se quitaron los enlaces bajo los dispositivos y la pregunta sobre internet, y se alinearon los importes y días de la gráfica semanal.
