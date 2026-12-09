@@ -4,9 +4,8 @@ import { z } from 'zod'
 import { Button } from '@/components/ui/button'
 import { Logo } from '@/components/Logo'
 import { supabase } from '@/lib/supabase'
-import { isNetworkError, toSpanishError } from '@/lib/errors'
+import { toSpanishError } from '@/lib/errors'
 import { cn } from '@/lib/utils'
-import { rememberPin, unlockOffline } from './pinCache'
 
 export type PosSession = { token: string; sellerId: string; sellerName: string; expiresAt: string }
 
@@ -32,118 +31,97 @@ export function PinLock({
   companyName,
   onUnlock,
   onSignOut,
+  revoking,
+  lockError,
+  onRetryLock,
 }: {
   tenantId: string
   companyName: string
   onUnlock: (s: PosSession) => void
   onSignOut: () => void
+  revoking: boolean
+  lockError: string | null
+  onRetryLock: () => void
 }) {
   const [pin, setPin] = useState('')
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
 
-  // Without internet the PIN is checked on this device (sellers who unlocked it before).
-  const submitOffline = useCallback(
-    async (value: string) => {
-      const result = await unlockOffline(tenantId, value)
-      if (result.ok) return onUnlock(result.session)
-      if (result.reason === 'none') {
-        setMessage('Sin internet solo pueden entrar quienes ya usaron este equipo en las últimas 12 horas.')
-      } else if (result.reason === 'locked') {
-        setMessage('Demasiados intentos. Espera 5 minutos.')
-      } else {
-        setMessage(
-          result.remaining
-            ? `PIN incorrecto. Te quedan ${result.remaining} ${result.remaining === 1 ? 'intento' : 'intentos'}.`
-            : 'PIN incorrecto.',
-        )
-      }
-    },
-    [tenantId, onUnlock],
-  )
-
-  const submit = useCallback(
-    async (value: string) => {
-      setBusy(true)
-      setMessage(null)
-      const clear = () => {
-        setBusy(false)
-        pinRef.current = ''
-        setPin('')
-      }
-      if (!navigator.onLine) {
-        await submitOffline(value)
-        return clear()
-      }
-      const { data, error } = await supabase
-        .rpc('pos_unlock', { p_tenant_id: tenantId, p_pin: value })
-        .abortSignal(AbortSignal.timeout(10_000))
-      if (error) {
-        if (isNetworkError(error)) await submitOffline(value)
-        else setMessage(toSpanishError(error))
-        return clear()
-      }
-      const result = unlockSchema.parse(data)
-      if (result.ok) {
-        const session = {
-          token: result.token,
-          sellerId: result.seller_id,
-          sellerName: result.seller_name,
-          expiresAt: result.expires_at,
-        }
-        await rememberPin(tenantId, session, value).catch(() => undefined)
-        clear()
-        return onUnlock(session)
-      }
-      clear()
-      if (result.error === 'invalid_pin') {
-        setMessage(
-          result.remaining && result.remaining > 0
-            ? `PIN incorrecto. Te quedan ${result.remaining} ${result.remaining === 1 ? 'intento' : 'intentos'}.`
-            : 'PIN incorrecto.',
-        )
-      } else {
-        setMessage(result.message)
-      }
-    },
-    [tenantId, onUnlock, submitOffline],
-  )
-
-  // The side effect (submit) stays outside the state updater: React may run
-  // updaters twice in development, which would send the PIN twice.
-  // A ref keeps fast typing correct even before React re-renders.
+  // Keep rapid key presses in sync before React re-renders.
   const pinRef = useRef('')
   const setBoth = useCallback((value: string) => {
     pinRef.current = value
     setPin(value)
   }, [])
 
+  const submit = useCallback(
+    async (value: string) => {
+      setBusy(true)
+      setMessage(null)
+      try {
+        const { data, error } = await supabase
+          .rpc('pos_unlock', { p_tenant_id: tenantId, p_pin: value })
+          .abortSignal(AbortSignal.timeout(10_000))
+        if (error) throw error
+        const parsed = unlockSchema.safeParse(data)
+        if (!parsed.success) {
+          setMessage('El servidor no pudo confirmar el PIN. Intenta de nuevo.')
+          return
+        }
+        const result = parsed.data
+        if (result.ok) {
+          onUnlock({
+            token: result.token,
+            sellerId: result.seller_id,
+            sellerName: result.seller_name,
+            expiresAt: result.expires_at,
+          })
+        } else if (result.error === 'invalid_pin') {
+          setMessage(
+            result.remaining && result.remaining > 0
+              ? `PIN incorrecto. Te quedan ${result.remaining} ${result.remaining === 1 ? 'intento' : 'intentos'}.`
+              : 'PIN incorrecto.',
+          )
+        } else {
+          setMessage(result.message)
+        }
+      } catch (error) {
+        setMessage(toSpanishError(error))
+      } finally {
+        setBoth('')
+        setBusy(false)
+      }
+    },
+    [tenantId, onUnlock, setBoth],
+  )
+
   const press = useCallback(
     (digit: string) => {
-      if (busy || pinRef.current.length >= 4) return
+      if (busy || revoking || lockError || pinRef.current.length >= 4) return
       const next = pinRef.current + digit
       setBoth(next)
       if (next.length === 4) void submit(next)
     },
-    [busy, submit, setBoth],
+    [busy, revoking, lockError, submit, setBoth],
   )
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
+      if (busy || revoking || lockError) return
       if (/^[0-9]$/.test(e.key)) press(e.key)
       else if (e.key === 'Backspace') setBoth(pinRef.current.slice(0, -1))
       else if (e.key === 'Escape') setBoth('')
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [press, setBoth])
+  }, [busy, revoking, lockError, press, setBoth])
 
   return (
     <div className="flex min-h-svh flex-col">
       <header className="border-b bg-card safe-top">
         <div className="flex h-14 items-center justify-between px-5">
           <Logo name={companyName} />
-          <Button variant="ghost" size="sm" onClick={onSignOut}>
+          <Button variant="ghost" size="sm" onClick={onSignOut} disabled={busy || revoking}>
             <LogOut aria-hidden />
             Cerrar estación
           </Button>
@@ -167,17 +145,20 @@ export function PinLock({
           </div>
 
           <p className="mt-4 h-5 text-sm text-destructive" role="alert">
-            {busy ? <Loader2 className="mx-auto size-4 animate-spin text-muted-foreground" aria-label="Verificando" /> : message}
+            {busy ? <Loader2 className="mx-auto size-4 animate-spin text-muted-foreground" aria-label="Verificando" /> : lockError ?? message}
           </p>
 
+          {lockError && (
+            <Button className="mt-4" onClick={onRetryLock} disabled={revoking}>Reintentar bloqueo</Button>
+          )}
           <div className="mt-4 grid grid-cols-3 gap-2.5">
             {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((d) => (
-              <Button key={d} variant="outline" size="pos" className="h-15 rounded-2xl border-border/80 font-display text-xl font-bold" onClick={() => press(d)}>
+              <Button key={d} variant="outline" size="pos" className="h-15 rounded-2xl border-border/80 font-display text-xl font-bold" disabled={busy || revoking || !!lockError} onClick={() => press(d)}>
                 {d}
               </Button>
             ))}
             <span />
-            <Button variant="outline" size="pos" className="h-15 rounded-2xl border-border/80 font-display text-xl font-bold" onClick={() => press('0')}>
+            <Button variant="outline" size="pos" className="h-15 rounded-2xl border-border/80 font-display text-xl font-bold" disabled={busy || revoking || !!lockError} onClick={() => press('0')}>
               0
             </Button>
             <Button

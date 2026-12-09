@@ -62,7 +62,7 @@ insert into public.delivery_slots (tenant_id, name) values (pg_temp.id('a'), 'Ma
 
 select ok((select count(*) from public.products where tenant_id = pg_temp.id('a')) > 0, 'the water template loaded products');
 select ok(private.module_enabled(pg_temp.id('a'), 'web_orders'), 'plan pro turns on pro modules');
-select ok(not private.module_enabled(pg_temp.id('b'), 'web_orders'), 'plan base keeps pro modules off');
+select is((select count(*) from public.modules m where m.tier in ('base', 'pro') and private.module_enabled(pg_temp.id('b'), m.code)), (select count(*) from public.modules where tier in ('base', 'pro')), 'legacy base input provisions every module of the single plan');
 
 select pg_temp.as_server();
 select throws_ok($$ select public.control_create_tenant('Otra', 'planta-uno', pg_temp.id('owner'), 'base') $$, '23505', null, 'the web address must be unique');

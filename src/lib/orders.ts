@@ -132,9 +132,9 @@ export type PaymentReport = {
   created_at: string
 }
 
-/** Paid status from the order's reports (delivered orders count as paid). */
-export function paymentStatusOf(status: string, reports: { status: string }[]): PaymentStatus {
-  if (status === 'delivered' || reports.some((r) => r.status === 'accepted')) return 'paid'
+/** Paid status includes orders already charged at the POS. */
+export function paymentStatusOf(status: string, reports: { status: string }[], saleId?: string | null): PaymentStatus {
+  if (saleId || status === 'delivered' || reports.some((r) => r.status === 'accepted')) return 'paid'
   if (reports.some((r) => r.status === 'pending')) return 'reported'
   return 'unpaid'
 }
@@ -182,7 +182,7 @@ export function useOrdersList(tenantId: string, enabled = true) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('orders')
-        .select('id, number, status, channel, contact_name, phone, delivery_date, total_usd, created_at, payment_hint, zone:delivery_zones(name), slot:delivery_slots(name), order_payment_reports(status)')
+        .select('id, number, status, channel, contact_name, phone, delivery_date, total_usd, created_at, payment_hint, sale_id, zone:delivery_zones(name), slot:delivery_slots(name), order_payment_reports(status)')
         .eq('tenant_id', tenantId)
         .order('created_at', { ascending: false })
         .limit(400)
@@ -191,7 +191,7 @@ export function useOrdersList(tenantId: string, enabled = true) {
         ...o,
         number: Number(o.number),
         total_usd: Number(o.total_usd),
-        payment: paymentStatusOf(o.status, o.order_payment_reports),
+        payment: paymentStatusOf(o.status, o.order_payment_reports, o.sale_id),
       }))
     },
   })

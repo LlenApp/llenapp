@@ -22,13 +22,16 @@ import { supabase } from '@/lib/supabase'
 import { toSpanishError } from '@/lib/errors'
 import { personNameSchema, sanitizePersonName, sanitizeVePhone, vePhoneSchema } from '@/lib/validation'
 import { cn } from '@/lib/utils'
+import { normalizeCustomerDocument } from '@/lib/plantOperations'
 import { useZonesSlots } from './StaffOrderDialog'
+import { CustomerPortalLinks } from './CustomerPortalLinks'
 
 const num = z.coerce.number()
 const customerSchema = z.object({
   id: z.string(),
   name: z.string(),
   phone: z.string(),
+  identity_document: z.string().nullable().optional(),
   address: z.string().nullable(),
   zone_id: z.string().nullable(),
   notes: z.string().nullable(),
@@ -414,6 +417,7 @@ const detailSchema = z.object({
     id: z.string(),
     name: z.string(),
     phone: z.string(),
+    identity_document: z.string().nullable().optional(),
     address: z.string().nullable(),
     zone_id: z.string().nullable(),
     notes: z.string().nullable(),
@@ -429,6 +433,40 @@ const detailSchema = z.object({
   })),
   sales: z.array(z.object({ id: z.string(), number: num, status: z.string(), total_usd: num, created_at: z.string() })),
 })
+
+function CustomerDocument({ customer }: { customer: Pick<Customer, 'id' | 'identity_document'> }) {
+  const queryClient = useQueryClient()
+  const [document, setDocument] = useState(customer.identity_document ?? '')
+  const normalized = normalizeCustomerDocument(document)
+  const invalid = document.trim() !== '' && !normalized
+  const save = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.rpc('save_customer_document', { p_customer_id: customer.id, p_document: normalized })
+      if (error) throw error
+      return normalized
+    },
+    onSuccess: (value) => {
+      setDocument(value)
+      queryClient.invalidateQueries({ queryKey: ['customer-detail', customer.id] })
+    },
+  })
+  return (
+    <form className="my-4 flex max-w-xs flex-wrap items-end gap-2" onSubmit={(event) => {
+      event.preventDefault()
+      if (!invalid && !save.isPending) save.mutate()
+    }}>
+      <Field id="customer-document" label="Cédula" error={invalid ? 'Escribe una cédula válida.' : undefined}>
+        <Input id="customer-document" value={document} placeholder="V-12345678" autoComplete="off"
+          onChange={(event) => { save.reset(); setDocument(event.target.value) }} />
+      </Field>
+      <Button variant="outline" type="submit" disabled={invalid || save.isPending || normalized === (customer.identity_document ?? '')}>
+        Guardar cédula
+      </Button>
+      {save.isError && <ErrorText>{toSpanishError(save.error)}</ErrorText>}
+      {save.isSuccess && <p role="status" className="text-sm text-muted-foreground">Cédula actualizada.</p>}
+    </form>
+  )
+}
 
 export function CustomerDetailPage() {
   const { customerId = '' } = useParams()
@@ -468,6 +506,9 @@ export function CustomerDetailPage() {
       <Link to="/panel/clientes" className="mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeft className="size-4" aria-hidden /> Clientes
       </Link>
+
+      <CustomerDocument key={c.id} customer={c} />
+      <CustomerPortalLinks customerId={c.id} tenantId={tenantId} />
 
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
@@ -548,13 +589,14 @@ export function CustomerDetailPage() {
 function AddCustomerDialog({ tenantId, onClose }: { tenantId: string; onClose: () => void }) {
   const queryClient = useQueryClient()
   const zs = useZonesSlots(tenantId)
-  const [f, setF] = useState({ name: '', phone: '', address: '', zone: '', notes: '' })
+  const [f, setF] = useState({ name: '', phone: '', document: '', address: '', zone: '', notes: '' })
   const [error, setError] = useState<string | null>(null)
   const save = useMutation({
-    mutationFn: async () => {
-      const { data, error } = await supabase.rpc('create_customer', {
+    mutationFn: async (document: string | null) => {
+      const { data, error } = await supabase.rpc('create_customer_with_document', {
         p_tenant_id: tenantId,
         p_phone: f.phone,
+        p_document: document,
         p_name: f.name.trim(),
         p_address: f.address.trim() || undefined,
         p_zone_id: f.zone || undefined,
@@ -575,8 +617,10 @@ function AddCustomerDialog({ tenantId, onClose }: { tenantId: string; onClose: (
     if (!nameCheck.success) return setError(nameCheck.error.issues[0]?.message ?? 'Nombre inválido.')
     const phoneCheck = vePhoneSchema.safeParse(f.phone)
     if (!phoneCheck.success) return setError(phoneCheck.error.issues[0]?.message ?? 'Celular inválido.')
+    const document = normalizeCustomerDocument(f.document)
+    if (f.document.trim() && !document) return setError('Escribe una cédula válida, por ejemplo V-12345678.')
     setError(null)
-    save.mutate()
+    save.mutate(document)
   }
 
   return (
@@ -591,6 +635,10 @@ function AddCustomerDialog({ tenantId, onClose }: { tenantId: string; onClose: (
             <Field id="nc-name" label="Nombre"><Input id="nc-name" value={f.name} onChange={(e) => setF({ ...f, name: sanitizePersonName(e.target.value) })} maxLength={80} autoFocus /></Field>
             <Field id="nc-phone" label="Celular"><Input id="nc-phone" type="tel" inputMode="numeric" className="font-mono tabular-nums" placeholder="04121234567" value={f.phone} onChange={(e) => setF({ ...f, phone: sanitizeVePhone(e.target.value) })} /></Field>
           </div>
+          <Field id="nc-document" label="Cédula (opcional)">
+            <Input id="nc-document" value={f.document} placeholder="V-12345678" autoComplete="off"
+              onChange={(e) => setF({ ...f, document: e.target.value })} />
+          </Field>
           <Field id="nc-address" label="Dirección"><Input id="nc-address" value={f.address} onChange={(e) => setF({ ...f, address: e.target.value })} maxLength={200} /></Field>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field id="nc-zone" label="Zona">

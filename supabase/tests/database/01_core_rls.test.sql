@@ -281,8 +281,8 @@ select pg_temp.logout();
 -- ---------------------------------------------------------------------
 select ok(
   private.module_enabled(pg_temp.id('tenant_a'), 'pos')
-  and not private.module_enabled(pg_temp.id('tenant_a'), 'web_orders'),
-  'New companies get base modules only'
+  and private.module_enabled(pg_temp.id('tenant_a'), 'web_orders'),
+  'New companies get POS and web orders in the single plan'
 );
 
 select set_config('role', 'service_role', true);

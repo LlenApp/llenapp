@@ -109,16 +109,21 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"cash_adjustments": {
+                  Row: { id: string; tenant_id: string; shift_id: string; source_method: string | null; source_amount: number | null; destination_method: string | null; destination_amount: number | null; reason: string; created_by: string; created_at: string }
+                  Insert: never
+                  Update: never
+                  Relationships: []
                 },"customers": {
                   Row: {
-                    "address": string | null,"bottles_held": number,"created_at": string,"id": string,"last_order_at": string | null,"name": string,"notes": string | null,"orders_count": number,"phone": string,"reminded_at": string | null,"reminder_days": number | null,"tenant_id": string,"updated_at": string,"zone_id": string | null
+                    "identity_document": string | null,"address": string | null,"bottles_held": number,"created_at": string,"id": string,"last_order_at": string | null,"name": string,"notes": string | null,"orders_count": number,"phone": string,"reminded_at": string | null,"reminder_days": number | null,"tenant_id": string,"updated_at": string,"zone_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "address"?: string | null,"bottles_held"?: number,"created_at"?: string,"id"?: string,"last_order_at"?: string | null,"name": string,"notes"?: string | null,"orders_count"?: number,"phone": string,"reminded_at"?: string | null,"reminder_days"?: number | null,"tenant_id": string,"updated_at"?: string,"zone_id"?: string | null
+                    "identity_document"?: string | null,"address"?: string | null,"bottles_held"?: number,"created_at"?: string,"id"?: string,"last_order_at"?: string | null,"name": string,"notes"?: string | null,"orders_count"?: number,"phone": string,"reminded_at"?: string | null,"reminder_days"?: number | null,"tenant_id": string,"updated_at"?: string,"zone_id"?: string | null
                   }
                   Update: {
-                    "address"?: string | null,"bottles_held"?: number,"created_at"?: string,"id"?: string,"last_order_at"?: string | null,"name"?: string,"notes"?: string | null,"orders_count"?: number,"phone"?: string,"reminded_at"?: string | null,"reminder_days"?: number | null,"tenant_id"?: string,"updated_at"?: string,"zone_id"?: string | null
+                    "identity_document"?: string | null,"address"?: string | null,"bottles_held"?: number,"created_at"?: string,"id"?: string,"last_order_at"?: string | null,"name"?: string,"notes"?: string | null,"orders_count"?: number,"phone"?: string,"reminded_at"?: string | null,"reminder_days"?: number | null,"tenant_id"?: string,"updated_at"?: string,"zone_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -277,14 +282,14 @@ isOneToOne: false
                   ]
                 },"order_items": {
                   Row: {
-                    "id": number,"order_id": string,"product_id": string,"product_name": string,"qty": number,"tenant_id": string,"unit_price_usd": number
+                    "price_mode": string,"fulfillment": string,"id": number,"order_id": string,"product_id": string,"product_name": string,"qty": number,"tenant_id": string,"unit_price_usd": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "id"?: never,"order_id": string,"product_id": string,"product_name": string,"qty": number,"tenant_id": string,"unit_price_usd": number
+                    "price_mode"?: string,"fulfillment"?: string,"id"?: never,"order_id": string,"product_id": string,"product_name": string,"qty": number,"tenant_id": string,"unit_price_usd": number
                   }
                   Update: {
-                    "id"?: never,"order_id"?: string,"product_id"?: string,"product_name"?: string,"qty"?: number,"tenant_id"?: string,"unit_price_usd"?: number
+                    "price_mode"?: string,"fulfillment"?: string,"id"?: never,"order_id"?: string,"product_id"?: string,"product_name"?: string,"qty"?: number,"tenant_id"?: string,"unit_price_usd"?: number
                   }
                   Relationships: [
                     {
@@ -439,14 +444,14 @@ isOneToOne: false
                   ]
                 },"products": {
                   Row: {
-                    "created_at": string,"id": string,"is_active": boolean,"name": string,"price_usd": number,"shortcut": number | null,"sort_order": number,"stock_mode": string,"stock_qty": number,"tenant_id": string,"unit_label": string,"updated_at": string,"web_enabled": boolean
+                    "delivery_price_usd": number | null,"wholesale_price_usd": number | null,"created_at": string,"id": string,"is_active": boolean,"name": string,"price_usd": number,"shortcut": number | null,"sort_order": number,"stock_mode": string,"stock_qty": number,"tenant_id": string,"unit_label": string,"updated_at": string,"web_enabled": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: string,"is_active"?: boolean,"name": string,"price_usd": number,"shortcut"?: number | null,"sort_order"?: number,"stock_mode"?: string,"stock_qty"?: number,"tenant_id": string,"unit_label"?: string,"updated_at"?: string,"web_enabled"?: boolean
+                    "delivery_price_usd"?: number | null,"wholesale_price_usd"?: number | null,"created_at"?: string,"id"?: string,"is_active"?: boolean,"name": string,"price_usd": number,"shortcut"?: number | null,"sort_order"?: number,"stock_mode"?: string,"stock_qty"?: number,"tenant_id": string,"unit_label"?: string,"updated_at"?: string,"web_enabled"?: boolean
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"is_active"?: boolean,"name"?: string,"price_usd"?: number,"shortcut"?: number | null,"sort_order"?: number,"stock_mode"?: string,"stock_qty"?: number,"tenant_id"?: string,"unit_label"?: string,"updated_at"?: string,"web_enabled"?: boolean
+                    "delivery_price_usd"?: number | null,"wholesale_price_usd"?: number | null,"created_at"?: string,"id"?: string,"is_active"?: boolean,"name"?: string,"price_usd"?: number,"shortcut"?: number | null,"sort_order"?: number,"stock_mode"?: string,"stock_qty"?: number,"tenant_id"?: string,"unit_label"?: string,"updated_at"?: string,"web_enabled"?: boolean
                   }
                   Relationships: [
                     {
@@ -511,14 +516,14 @@ isOneToOne: false
                   Relationships: []
                 },"sale_items": {
                   Row: {
-                    "id": number,"line_total_usd": number,"liters": number,"product_id": string,"product_name": string,"qty": number,"sale_id": string,"tenant_id": string,"unit_price_usd": number
+                    "fulfillment": string,"price_mode": string,"id": number,"line_total_usd": number,"liters": number,"product_id": string,"product_name": string,"qty": number,"sale_id": string,"tenant_id": string,"unit_price_usd": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "id"?: never,"line_total_usd": number,"liters"?: number,"product_id": string,"product_name": string,"qty": number,"sale_id": string,"tenant_id": string,"unit_price_usd": number
+                    "fulfillment"?: string,"price_mode"?: string,"id"?: never,"line_total_usd": number,"liters"?: number,"product_id": string,"product_name": string,"qty": number,"sale_id": string,"tenant_id": string,"unit_price_usd": number
                   }
                   Update: {
-                    "id"?: never,"line_total_usd"?: number,"liters"?: number,"product_id"?: string,"product_name"?: string,"qty"?: number,"sale_id"?: string,"tenant_id"?: string,"unit_price_usd"?: number
+                    "fulfillment"?: string,"price_mode"?: string,"id"?: never,"line_total_usd"?: number,"liters"?: number,"product_id"?: string,"product_name"?: string,"qty"?: number,"sale_id"?: string,"tenant_id"?: string,"unit_price_usd"?: number
                   }
                   Relationships: [
                     {
@@ -782,6 +787,8 @@ isOneToOne: false
 "control_db_health":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"create_customer_with_document":
+{ Args: { p_address?: string; p_document: string | null; p_name: string; p_notes?: string; p_phone: string; p_tenant_id: string; p_zone_id?: string }; Returns: string },
 "create_customer":
 { Args: { "p_address"?: string,"p_name": string,"p_notes"?: string,"p_phone": string,"p_tenant_id": string,"p_zone_id"?: string }; Returns: string
                            },
@@ -791,6 +798,8 @@ isOneToOne: false
 "create_sale":
 { Args: { "p_change_usd"?: number,"p_change_ves"?: number,"p_customer_name"?: string,"p_customer_phone"?: string,"p_items": Json,"p_payments": Json,"p_pos_token"?: string,"p_register_id"?: string,"p_sale_id": string,"p_tenant_id": string }; Returns: Json
                            },
+"create_staff_order_for_customer":
+{ Args: { p_tenant_id: string; p_customer_id: string; p_name: string; p_address: string; p_zone_id: string | null; p_slot_id: string | null; p_delivery_date: string; p_items: Json; p_payment_hint?: string; p_notes?: string }; Returns: Json },
 "create_staff_order":
 { Args: { "p_address": string,"p_delivery_date": string,"p_items": Json,"p_name": string,"p_notes"?: string,"p_payment_hint"?: string,"p_phone": string,"p_slot_id"?: string | null,"p_tenant_id": string,"p_zone_id"?: string | null }; Returns: Json
                            },
@@ -824,6 +833,12 @@ isOneToOne: false
 "get_current_rate":
 { Args: { "p_tenant_id": string }; Returns: Json
                            },
+"confirm_customer_portal_link":
+{ Args: { p_customer_id: string; p_user_id: string }; Returns: undefined },
+"find_order_customer_by_document":
+{ Args: { p_tenant_id: string; p_document: string }; Returns: Json },
+"get_customer_portal_links":
+{ Args: { p_customer_id: string }; Returns: Json },
 "get_customer_detail":
 { Args: { "p_customer_id": string }; Returns: Json
                            },
@@ -848,6 +863,10 @@ isOneToOne: false
 "get_sales_report":
 { Args: { "p_from": string,"p_tenant_id": string,"p_to": string }; Returns: Json
                            },
+"get_portal_customer_profile":
+{ Args: { p_slug: string }; Returns: Json },
+"save_portal_customer_profile":
+{ Args: { p_slug: string; p_name: string; p_phone: string; p_document: string; p_address: string; p_zone_id: string | null }; Returns: Json },
 "get_web_catalog":
 { Args: { "p_slug": string }; Returns: Json
                            },
@@ -917,6 +936,11 @@ isOneToOne: false
 "set_manual_rate":
 { Args: { "p_rate_ves": number,"p_tenant_id": string }; Returns: undefined
                            },
+"record_cash_adjustment":
+{ Args: { p_id: string; p_shift_id: string; p_source_method: string | null; p_source_amount: number | null; p_destination_method: string | null; p_destination_amount: number | null; p_reason: string }; Returns: string },
+"save_customer_document":
+{ Args: { "p_customer_id": string,"p_document": string }; Returns: undefined
+                           },
 "set_member_pin":
 { Args: { "p_pin": string,"p_tenant_id": string,"p_user_id": string }; Returns: undefined
                            },
@@ -928,9 +952,6 @@ isOneToOne: false
                            },
 "submit_payment_report":
 { Args: { "p_amount": number,"p_method": string,"p_order_id": string,"p_proof_path": string,"p_reference": string,"p_signature": string }; Returns: number
-                           },
-"sync_offline_sale":
-{ Args: { "p_change_usd": number,"p_change_ves": number,"p_customer_name"?: string,"p_customer_phone"?: string,"p_items": Json,"p_payments": Json,"p_pos_token"?: string,"p_rate_date": string,"p_rate_ves": number,"p_register_id"?: string,"p_sale_id": string,"p_shift_id"?: string,"p_sold_at": string,"p_tenant_id": string }; Returns: Json
                            },
 "update_customer":
 { Args: { "p_address"?: string | null,"p_bottles_held"?: number | null,"p_customer_id": string,"p_is_active"?: boolean,"p_name": string,"p_notes"?: string | null,"p_phone": string,"p_reminder_days"?: number | null,"p_zone_id"?: string | null }; Returns: undefined

@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useState, type ReactNode } from 'react'
-import { Link, NavLink, Outlet } from 'react-router'
+import { Link, NavLink, Outlet, useMatch } from 'react-router'
 import type { LucideIcon } from 'lucide-react'
-import { AlertTriangle, ChevronRight, ExternalLink, KeyRound, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Search, ShoppingCart, Sparkles, Truck } from 'lucide-react'
+import { AlertTriangle, ChevronRight, ExternalLink, KeyRound, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Search, ShoppingCart, Truck } from 'lucide-react'
 import { useAuth, ROLE_LABELS } from '@/auth/context'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -71,7 +71,7 @@ export function AppShell({ nav, title }: { nav: NavItem[]; title?: string }) {
   const hasPos = hasModule('pos')
   const hasDelivery = hasModule('delivery')
   const hasWeb = hasModule('web_orders') && !!membership?.tenant_slug
-  const isBasicPlan = !hasModule('web_orders') || !hasModule('delivery') || !hasModule('quality')
+  const isDashboard = useMatch('/panel') !== null
 
   const mobileNav = nav.filter((i) => i.mobile !== false)
   const overflow = nav.length > mobileNav.length
@@ -207,22 +207,6 @@ export function AppShell({ nav, title }: { nav: NavItem[]; title?: string }) {
         </nav>
 
         <div className={cn('space-y-2 border-t border-border/70', collapsed ? 'p-2' : 'p-3')}>
-          {!collapsed && isBasicPlan && membership?.role === 'owner' && (
-            <div className="rounded-xl border bg-background p-3">
-              <p className="flex items-center gap-1.5 text-xs font-extrabold text-foreground">
-                <Sparkles className="size-3.5 text-primary" aria-hidden /> Pasar a Plan Pro
-              </p>
-              <p className="mt-1 text-[11px] leading-snug text-muted-foreground">
-                Activa portal web, despacho, app chofer y bitácora sanitaria.
-              </p>
-              <Button asChild size="sm" className="mt-2.5 h-8 w-full rounded-full text-xs font-bold">
-                <a href={`mailto:ventas@llenapp.com?subject=Subir%20a%20Plan%20Pro%20-%20${encodeURIComponent(membership.tenant_name)}`}>
-                  Actualizar plan
-                </a>
-              </Button>
-            </div>
-          )}
-
           {!collapsed && (
             <>
               <InstallAppButton className="w-full rounded-xl" size="sm" />
@@ -288,7 +272,7 @@ export function AppShell({ nav, title }: { nav: NavItem[]; title?: string }) {
       </header>
 
       <main className="min-w-0 flex-1 px-4 pt-5 pb-[calc(7.5rem+env(safe-area-inset-bottom))] md:px-8 md:pt-7 md:pb-12">
-        <div className="mx-auto max-w-6xl">
+        <div className={cn('mx-auto w-full', isDashboard ? 'max-w-[120rem]' : 'max-w-6xl')}>
           <LicenseBanner />
           <RealtimeOrdersNotifier />
           <Suspense fallback={<Skeleton className="h-64" />}>

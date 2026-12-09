@@ -31,6 +31,8 @@ const productSchema = z
   .object({
     name: z.string().trim().min(2, 'Mínimo 2 letras.').max(60, 'Máximo 60 caracteres.'),
     price_usd: numberText(0, 99999, 'Precio en dólares, por ejemplo 1,50'),
+    delivery_price_usd: z.union([z.literal('').transform(() => null), numberText(0, 99999, 'Precio de delivery inválido')]),
+    wholesale_price_usd: z.union([z.literal('').transform(() => null), numberText(0, 99999, 'Precio al mayor inválido')]),
     shortcut: z.string().transform((v) => (v ? Number(v) : null)),
     stock_mode: z.enum(['none', 'units']),
     unit_label: z.string().trim().min(1).max(10),
@@ -60,6 +62,8 @@ function toForm(p: Product | null): FormValues {
   return {
     name: p?.name ?? '',
     price_usd: p ? String(p.price_usd).replace('.', ',') : '',
+    delivery_price_usd: p?.delivery_price_usd == null ? '' : String(p.delivery_price_usd).replace('.', ','),
+    wholesale_price_usd: p?.wholesale_price_usd == null ? '' : String(p.wholesale_price_usd).replace('.', ','),
     shortcut: p?.shortcut ? String(p.shortcut) : '',
     stock_mode: p?.stock_mode ?? 'none',
     unit_label: p?.unit_label ?? 'und',
@@ -242,6 +246,8 @@ function ProductDialog({
       const row = {
         name: v.name,
         price_usd: v.price_usd,
+        delivery_price_usd: v.delivery_price_usd,
+        wholesale_price_usd: v.wholesale_price_usd,
         shortcut: v.is_active ? v.shortcut : null,
         stock_mode: v.stock_mode,
         unit_label: v.unit_label,
@@ -324,7 +330,7 @@ function ProductDialog({
             <Input id="p-name" value={form.name} onChange={(e) => set('name', e.target.value)} aria-invalid={!!errors.name} />
           </Field>
           <div className="grid grid-cols-2 gap-3">
-            <Field id="p-price" label="Precio ($)" error={errors.price_usd}>
+            <Field id="p-price" label="Precio en planta ($)" error={errors.price_usd}>
               <Input
                 id="p-price"
                 inputMode="decimal"
@@ -344,6 +350,16 @@ function ProductDialog({
                   </option>
                 ))}
               </Select>
+            </Field>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <Field id="p-delivery-price" label="Delivery ($)" error={errors.delivery_price_usd}>
+              <Input id="p-delivery-price" inputMode="decimal" placeholder="Precio de planta" value={form.delivery_price_usd}
+                onChange={(e) => set('delivery_price_usd', e.target.value)} />
+            </Field>
+            <Field id="p-wholesale-price" label="Al mayor ($)" error={errors.wholesale_price_usd}>
+              <Input id="p-wholesale-price" inputMode="decimal" placeholder="Precio de planta" value={form.wholesale_price_usd}
+                onChange={(e) => set('wholesale_price_usd', e.target.value)} />
             </Field>
           </div>
           <div className="grid grid-cols-2 gap-3">

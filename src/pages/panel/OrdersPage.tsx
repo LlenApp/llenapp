@@ -217,7 +217,7 @@ function useOrderDetail(orderId: string) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('orders')
-        .select('id, tenant_id, number, status, channel, customer_id, contact_name, phone, address, notes, payment_hint, delivery_date, total_usd, driver_id, sale_id, created_at, confirmed_at, dispatched_at, delivered_at, cancelled_at, cancel_reason, bottles_delivered, bottles_collected, zone:delivery_zones(name), slot:delivery_slots(name), order_items(id, product_name, qty, unit_price_usd), order_payment_reports(id, method, amount, currency, reference, proof_path, status, review_note, created_at)')
+        .select('id, tenant_id, number, status, channel, customer_id, contact_name, phone, address, notes, payment_hint, delivery_date, total_usd, driver_id, sale_id, created_at, confirmed_at, dispatched_at, delivered_at, cancelled_at, cancel_reason, bottles_delivered, bottles_collected, zone:delivery_zones(name), slot:delivery_slots(name), order_items(id, product_name, qty, unit_price_usd, fulfillment, price_mode), order_payment_reports(id, method, amount, currency, reference, proof_path, status, review_note, created_at)')
         .eq('id', orderId)
         .maybeSingle()
       if (error) throw error
@@ -276,7 +276,7 @@ export function OrderDetailPage() {
     )
   }
 
-  const payment = paymentStatusOf(o.status, o.order_payment_reports)
+  const payment = paymentStatusOf(o.status, o.order_payment_reports, o.sale_id)
   const isOpen = o.status === 'new' || o.status === 'confirmed' || o.status === 'dispatched'
   const driverName = (id: string | null) => drivers.data?.find((d) => d.id === id)?.name ?? ''
   const totalVes = rate.data ? round2(o.total_usd * rate.data.rate_ves) : null
@@ -363,7 +363,7 @@ export function OrderDetailPage() {
             <ul className="divide-y text-sm">
               {o.order_items.map((i) => (
                 <li key={i.id} className="flex justify-between px-4 py-2.5">
-                  <span>{formatQty(i.qty)} × {i.product_name}</span>
+                  <span>{formatQty(i.qty)} × {i.product_name} · {i.fulfillment === 'pickup' ? 'Retiro' : 'Despacho'}</span>
                   <span className="tabular-nums">{formatUsd(round2(i.qty * i.unit_price_usd))}</span>
                 </li>
               ))}
@@ -410,10 +410,10 @@ export function OrderDetailPage() {
                   {registers.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
                 </Select>
               )}
-              <Button className="w-full" disabled={!canCharge || !rate.data} onClick={() => setCharging(true)}>
+              <Button className="w-full" disabled={!o.sale_id && (!canCharge || !rate.data)} onClick={() => setCharging(true)}>
                 <Receipt aria-hidden /> {payment === 'paid' ? 'Entregar (ya pagó)' : 'Cobrar y entregar'}
               </Button>
-              {!canCharge && (
+              {!canCharge && !o.sale_id && (
                 <div className="space-y-2 rounded-md border bg-background/60 p-2.5 text-xs text-muted-foreground">
                   <p>
                     Para cobrar aquí abre primero un turno en {register?.name ?? 'una caja activa'}.
@@ -464,10 +464,10 @@ export function OrderDetailPage() {
         </div>
       </div>
 
-      {charging && rate.data && (
+      {charging && (o.sale_id || rate.data) && (
         <DeliverOrderDialog
           order={o}
-          rate={rate.data.rate_ves}
+          rate={rate.data?.rate_ves ?? 0}
           registerId={cashOn ? register?.id ?? null : null}
           tenantId={tenantId}
           accepted={acceptedPayments(o.order_payment_reports)}

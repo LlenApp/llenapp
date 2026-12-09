@@ -57,6 +57,6 @@ solo suyos, y un problema en un cliente no afecta a los demás.
 - [ ] Tanques medidos y tasa del día cargada.
 - [ ] Estación (laptop) creada y PIN de cada vendedor probado.
 - [ ] Un turno de caja abierto y cerrado de prueba.
-- [ ] Si es plan Pro: productos marcados "se puede pedir por la web" y un pedido de prueba
+- [ ] Productos marcados "se puede pedir por la web" y un pedido de prueba
       desde `/pedir/<empresa>`.
 - [ ] El primer respaldo llegó al Drive del cliente.

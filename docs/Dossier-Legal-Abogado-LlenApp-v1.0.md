@@ -10,20 +10,15 @@
 
 1.1. **Objeto:** Mediante la suscripción a **LlenApp**, **EL PROVEEDOR** concede a **EL CLIENTE** un derecho de acceso y uso limitado sobre una plataforma tecnológica en la nube (*Software as a Service* — SaaS y Aplicación Web Progresiva — PWA) diseñada para la gestión operativa interna de plantas purificadoras, llenaderos de agua potable y fábricas de hielo en la República Bolivariana de Venezuela.
 
-1.2. **A qué se suscribe EL CLIENTE:** La suscripción comprende únicamente el acceso remoto a la aplicación web según el plan elegido (**Plan Básico** o **Plan Pro**), el almacenamiento aislado de su información operativa, las actualizaciones funcionales continuas del sistema y las copias de seguridad automatizadas descritas en la Cláusula Sexta. No incluye suministro de hardware, impresoras térmicas, conexión a internet ni asesoría contable o tributaria.
+1.2. **A qué se suscribe EL CLIENTE:** La suscripción comprende únicamente el acceso remoto a la aplicación web según el plan único, el almacenamiento aislado de su información operativa, las actualizaciones funcionales continuas del sistema y las copias de seguridad automatizadas descritas en la Cláusula Sexta. No incluye suministro de hardware, impresoras térmicas, conexión a internet ni asesoría contable o tributaria.
 
 ---
 
 ## CLÁUSULA SEGUNDA. Planes de Suscripción y Alcance del Servicio
 
-2.1. **Instalación y Puesta en Marcha:** La activación de una nueva cuenta empresarial requiere un pago único de instalación de **$100,00 USD** *(tarifa promocional de lanzamiento: **$50,00 USD**)*, que cubre el alta en plataforma, configuración inicial de parámetros base y habilitación de accesos.
+2.1. **Activación.** La activación y la configuración inicial de la cuenta se realizan sin costo de instalación.
 
-2.2. **Planes Mensuales:** **EL CLIENTE** se suscribe bajo una de las dos modalidades vigentes:
-
-| Modalidad | Canon Mensual | Módulos y Capacidades Incluidas |
-|---|---|---|
-| **Plan Básico** | **$15,00 USD / mes** | Gestión de empresa y personal; Punto de Venta con PIN de 4 dígitos por vendedor, teclas rápidas `F1`–`F9`, modo *offline*, tasa BCV diaria/manual, cobros mixtos y notas internas con QR; control de tanques, cisterna, filtración y recetas de agua con merma; cajas registradoras con cierre ciego; reportes y exportación CSV/Excel. |
-| **Plan Pro** | **$29,00 USD / mes** | Todos los módulos del Plan Básico, más: Portal público de pedidos sin contraseña (`llenapp.com/<tu-planta>`) y rastreo en vivo; bandeja de pedidos, tablero de despacho, manifiesto imprimible y vista móvil para repartidores; directorio de clientes, control de botellones prestados y recordatorios vía WhatsApp; bitácora de calidad (TDS, pH, cloro) y mantenimiento preventivo. |
+2.2. **Suscripción mensual.** La planta paga **US$15 al mes** por el plan único. La suscripción incluye el punto de venta en línea con PIN por vendedor, tarifas de planta, delivery y mayor, inventario de productos y agua, control de caja con cierre ciego, reportes, portal de pedidos, despacho, directorio de clientes y bitácora de calidad y mantenimiento.
 
 ---
 
@@ -69,7 +64,7 @@
 
 ## CLÁUSULA SÉPTIMA. Términos del Portal Público y Pagos de Consumidores
 
-7.1. **Portal Público de Pedidos:** En el Plan Pro, **EL CLIENTE** habilita un enlace público sin contraseña para que sus consumidores finales realicen pedidos y reporten referencias de Pago Móvil. **EL CLIENTE** actúa como responsable primario del tratamiento de los datos de sus consumidores (nombre, teléfono, dirección); **EL PROVEEDOR** actúa únicamente como encargado técnico del alojamiento.
+7.1. **Portal Público de Pedidos:** **EL CLIENTE** habilita un enlace público sin contraseña para que sus consumidores finales realicen pedidos como invitados o con un perfil de correo verificado y reporten referencias de Pago Móvil. **EL CLIENTE** actúa como responsable primario del tratamiento de los datos de sus consumidores (nombre, teléfono, dirección y, al guardar un perfil, cédula y correo verificado); **EL PROVEEDOR** actúa únicamente como encargado técnico del alojamiento.
 
 7.2. **No Intermediación Financiera:** **LlenApp no es pasarela de pagos, entidad bancaria ni custodio de fondos.** El sistema únicamente registra referencias reportadas para verificación manual directa por parte de **EL CLIENTE** en su banco. Los mensajes hacia WhatsApp utilizan enlaces directos operados manualmente por el usuario.
 
@@ -77,7 +72,7 @@
 
 ## CLÁUSULA OCTAVA. Limitación de Responsabilidad Operativa y Sanitaria
 
-8.1. **Tasa de Cambio y Modo Offline:** La sincronización diaria de la tasa BCV se ofrece como referencia informativa automatizada, pudiendo **EL CLIENTE** fijar una tasa manual antes de vender. En modo *offline*, las ventas se almacenan localmente en el navegador del dispositivo hasta su sincronización; **EL PROVEEDOR** no responde por pérdida de datos locales ocasionada por borrado de caché o falla física del equipo del operador.
+8.1. **Tasa de cambio y conexión a internet.** La sincronización diaria de la tasa BCV se ofrece como referencia informativa automatizada. **EL CLIENTE** puede fijar una tasa manual antes de vender. El POS requiere conexión a internet para validar el PIN y registrar las ventas.
 
 8.2. **Control de Calidad y Salubridad:** La bitácora de calidad (TDS, pH, cloro y mantenimiento) es una herramienta de registro interno. **LlenApp no certifica la potabilidad del agua ni sustituye análisis de laboratorio o permisos sanitarios ante el MPPS/SACS**, siendo la salubridad del producto responsabilidad exclusiva de **EL CLIENTE**.
 

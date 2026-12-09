@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { formatDateTime, formatQty, formatRate, formatUsd, formatVes, PAYMENT_LABELS } from '@/lib/format'
 import { LlenappWordmark } from '@/components/Logo'
 import { cn } from '@/lib/utils'
+import { PRICE_MODES } from '@/lib/plantOperations'
 
 const num = z.coerce.number()
 
@@ -30,7 +31,11 @@ export const noteSchema = z.object({
   change_usd: num,
   change_ves: num,
   voided_at: z.string().nullable(),
-  items: z.array(z.object({ name: z.string(), qty: num, unit_price_usd: num, line_total_usd: num })),
+  items: z.array(z.object({
+    name: z.string(), qty: num, unit_price_usd: num, line_total_usd: num,
+    price_mode: z.enum(['plant', 'delivery', 'wholesale']).optional(),
+    fulfillment: z.enum(['pickup', 'delivery']).optional(),
+  })),
   payments: z.array(z.object({ method: z.string(), currency: z.enum(['USD', 'VES']), amount: num })),
   signature: z.string().optional(),
 })
@@ -47,7 +52,7 @@ export const noteNumber = (n: number) => String(n).padStart(6, '0')
 export function noteWhatsAppText(note: Note, link: string) {
   const lines = [
     `*${note.company.name}* — Nota de entrega N° ${noteNumber(note.number)}`,
-    ...note.items.map((i) => `${formatQty(i.qty)} x ${i.name}: ${formatUsd(i.line_total_usd)}`),
+    ...note.items.map((i) => `${formatQty(i.qty)} x ${i.name}${i.fulfillment === 'delivery' ? ' (despacho)' : ''}: ${formatUsd(i.line_total_usd)}`),
     `Total: ${formatUsd(note.total_usd)} (${formatVes(note.total_ves)})`,
     `Ver nota: ${link}`,
     'Documento no fiscal.',
@@ -122,6 +127,8 @@ export function DeliveryNote({ note, link, className }: { note: Note; link?: str
             <tr key={idx} className="align-top">
               <td className="py-0.5 pr-2">
                 {formatQty(i.qty)} × {i.name}
+                {i.price_mode && i.price_mode !== 'plant' && <small> · {PRICE_MODES[i.price_mode]}</small>}
+                {i.fulfillment === 'delivery' && <small> · despacho</small>}
               </td>
               <td className="py-0.5 text-right font-mono whitespace-nowrap">{formatUsd(i.line_total_usd)}</td>
             </tr>

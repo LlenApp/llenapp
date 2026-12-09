@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, type ComponentType } from 'react'
+import { lazy, Suspense, type ComponentType } from 'react'
 import { createBrowserRouter, Link, Navigate, RouterProvider, useParams } from 'react-router'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
@@ -10,7 +10,6 @@ import { useAuth } from '@/auth/context'
 import { HomeRedirect, RequireAuth, RequireRole } from '@/auth/guards'
 import { AppShell, MorePage, type NavItem } from '@/components/AppShell'
 import { FullPageLoading } from '@/components/FullPageLoading'
-import { OfflineBanner } from '@/components/OfflineBanner'
 import { ContextMenuGuard } from '@/components/ContextMenuGuard'
 import { LoginPage } from '@/pages/LoginPage'
 import { ResetPasswordPage } from '@/pages/ResetPasswordPage'
@@ -72,7 +71,7 @@ const WaterPage = page(panel, 'WaterPage')
 // Mutations fail at once and show the network error.
 const queryClient = new QueryClient({
   defaultOptions: {
-    queries: { retry: 1, refetchOnWindowFocus: false, networkMode: 'offlineFirst' },
+    queries: { retry: 1, refetchOnWindowFocus: false },
     mutations: { networkMode: 'always' },
   },
 })
@@ -117,7 +116,7 @@ function DirectPortalRoute() {
   if (!/^[a-z0-9]([a-z0-9-]{1,38}[a-z0-9])$/.test(normalized) || RESERVED_SLUGS.has(normalized)) {
     return <NotFoundPage />
   }
-  return <OrderPortalPage />
+  return <OrderPortalPage key={normalized} />
 }
 
 /** Owner/admin sections, grouped and filtered by the modules the company has. */
@@ -226,27 +225,11 @@ const router = createBrowserRouter([
   { path: '*', element: <NotFoundPage /> },
 ])
 
-/** Pre-downloads POS and Panel chunks in background once signed in so offline mode works immediately. */
-function AppPrefetch() {
-  const { status } = useAuth()
-  useEffect(() => {
-    if (status !== 'signed-in' || !navigator.onLine) return
-    const timer = setTimeout(() => {
-      void import('@/pages/pos/PosPage')
-      void import('@/pages/panel/bundle')
-    }, 1200)
-    return () => clearTimeout(timer)
-  }, [status])
-  return null
-}
-
 export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <ContextMenuGuard />
       <AuthProvider>
-        <AppPrefetch />
-        <OfflineBanner />
         <Suspense fallback={<FullPageLoading />}>
           <RouterProvider router={router} />
         </Suspense>

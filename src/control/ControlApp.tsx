@@ -77,7 +77,6 @@ type MemberRow = {
   last_sign_in_at: string | null
 }
 
-const PRO_MODULES = ['web_orders', 'delivery', 'customers', 'quality']
 
 function computeHealth(t: ControlTenant): { score: number; label: string; dotClass: string; badgeVariant: 'success' | 'warning' | 'destructive' } {
   let score = 20
@@ -286,8 +285,7 @@ function ControlDashboard({ creds, onSignOut }: { creds: ControlCredentials; onS
   const suspendedCount = tenants.filter((t) => t.license.status === 'suspended').length
   const estimatedMrr = tenants
     .filter((t) => t.license.status !== 'suspended')
-    // Same monthly prices published on llenapp.com: Básico $15, Pro $29.
-    .reduce((s, t) => s + (PRO_MODULES.some((m) => t.modules.includes(m)) ? 29 : 15), 0)
+    .length * 15
 
   const q = search.trim().toLowerCase()
   const filteredTenants = tenants.filter((t) => {
@@ -388,7 +386,7 @@ function ControlDashboard({ creds, onSignOut }: { creds: ControlCredentials; onS
                 <div>
                   <p className="text-[11px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">MRR est.</p>
                   <p className="mt-1.5 font-display text-2xl font-extrabold text-primary tabular-nums md:text-3xl">{formatUsd(estimatedMrr)}</p>
-                  <p className="mt-0.5 text-[11px] text-muted-foreground">Básico $15 · Pro $29</p>
+                  <p className="mt-0.5 text-[11px] text-muted-foreground">Plan único · US$15 por planta</p>
                 </div>
               </div>
 
@@ -809,19 +807,6 @@ function TenantExpanded({
   const base = creds.clientOrigin.replace(/\/+$/, '')
   const maxDayUsd = Math.max(1, ...(stats.data?.days.map((d) => Number(d.usd)) ?? [1]))
 
-  const applyPlan = useMutation({
-    mutationFn: async (plan: 'base' | 'pro') => {
-      for (const code of PRO_MODULES) {
-        const shouldEnable = plan === 'pro'
-        const isEnabled = tenant.modules.includes(code)
-        if (isEnabled !== shouldEnable) {
-          await callControl(creds, { action: 'set_module', tenant_id: tenant.id, module_code: code, enabled: shouldEnable })
-        }
-      }
-    },
-    onSuccess: onChanged,
-  })
-
   return (
     <div className="space-y-5 px-5 py-5">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
@@ -885,29 +870,7 @@ function TenantExpanded({
       {/* Módulos */}
       <div>
         <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-xs font-semibold tracking-[0.06em] text-muted-foreground uppercase">Módulos contratados</h3>
-          <div className="flex items-center gap-1.5">
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              className="h-7 rounded-full px-2.5 text-[11px]"
-              disabled={applyPlan.isPending}
-              onClick={() => applyPlan.mutate('base')}
-            >
-              Aplicar Básico
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              className="h-7 rounded-full border-primary/50 px-2.5 text-[11px] text-primary"
-              disabled={applyPlan.isPending}
-              onClick={() => applyPlan.mutate('pro')}
-            >
-              Aplicar Pro
-            </Button>
-          </div>
+          <h3 className="text-xs font-semibold tracking-[0.06em] text-muted-foreground uppercase">Módulos del plan único</h3>
         </div>
         <div className="flex flex-wrap gap-2">
           {modules.map((m) => {

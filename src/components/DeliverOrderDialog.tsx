@@ -17,6 +17,7 @@ export type DeliverableOrder = {
   contact_name: string
   phone: string
   total_usd: number
+  sale_id?: string | null
 }
 
 export type AcceptedPayment = { method: string; amount: number; currency: string; reference: string | null }
@@ -69,7 +70,7 @@ export function DeliverOrderDialog({
       setError(toSpanishError(rpcError))
       return
     }
-    const { data } = await supabase.rpc('get_sale_note', { p_sale_id: order.id })
+    const { data } = await supabase.rpc('get_sale_note', { p_sale_id: order.sale_id ?? order.id })
     setBusy(false)
     const parsed = noteSchema.safeParse(data)
     if (parsed.success && parsed.data.signature) {
@@ -101,7 +102,7 @@ export function DeliverOrderDialog({
       <DialogContent className="max-h-[92svh] overflow-y-auto p-0">
         <DialogHeader className="px-6 pt-6">
           <DialogTitle>Entregar #{String(order.number).padStart(4, '0')} · {order.contact_name}</DialogTitle>
-          <DialogDescription>Se cobra con los precios y la tasa de hoy.</DialogDescription>
+          <DialogDescription>{order.sale_id ? 'Cobrado en planta. Confirma la entrega.' : 'Se cobra con los precios del pedido y la tasa de hoy.'}</DialogDescription>
         </DialogHeader>
 
         {step === 'bottles' && (
@@ -115,7 +116,14 @@ export function DeliverOrderDialog({
               </Field>
             </div>
 
-            {prepaid ? (
+            {order.sale_id ? (
+              <>
+                <ErrorText>{error}</ErrorText>
+                <Button className="w-full" disabled={busy} onClick={() => void deliver({
+                  payments: [], changeUsd: 0, changeVes: 0,
+                })}>Confirmar entrega</Button>
+              </>
+            ) : prepaid ? (
               <div className="space-y-2 rounded-md border border-primary/30 bg-accent p-3">
                 <p className="flex items-center gap-2 text-sm font-medium text-accent-foreground"><Check className="size-4" aria-hidden /> Ya pagó (comprobante aceptado)</p>
                 {accepted.map((a, i) => (

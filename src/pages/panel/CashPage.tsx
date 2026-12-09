@@ -17,6 +17,7 @@ import { supabase } from '@/lib/supabase'
 import { toSpanishError } from '@/lib/errors'
 import { cn } from '@/lib/utils'
 import { CashMovementDialog, CloseShiftDialog } from '@/pages/pos/ShiftControls'
+import { CashAdjustmentDialog, CashAdjustments } from './CashAdjustmentDialog'
 
 type ShiftRow = {
   id: string
@@ -168,6 +169,7 @@ export function CashPage() {
   const [openingFor, setOpeningFor] = useState<{ id: string; name: string } | null>(null)
   const [movementFor, setMovementFor] = useState<string | null>(null)
   const [closingShift, setClosingShift] = useState<ShiftRow | null>(null)
+  const [adjustingShift, setAdjustingShift] = useState<string | null>(null)
   const [showInactive, setShowInactive] = useState(false)
 
   const data = useQuery({
@@ -254,6 +256,10 @@ export function CashPage() {
                         <Button size="sm" variant="outline" onClick={() => setMovementFor(open.id)}>
                           <ArrowLeftRight aria-hidden /> Movimiento
                         </Button>
+                        <Button size="sm" variant="outline" onClick={() => setAdjustingShift(open.id)}>Ajuste financiero</Button>
+                        {hasModule('pos') && <Button size="sm" variant="outline" asChild>
+                          <Link to={`/panel/pagos?turno=${open.id}`}>Revisar pagos del turno</Link>
+                        </Button>}
                         <Button size="sm" variant="outline" onClick={() => setClosingShift(open)}>
                           <Lock aria-hidden /> Cerrar turno
                         </Button>
@@ -367,6 +373,7 @@ export function CashPage() {
           }}
         />
       )}
+      {adjustingShift && <CashAdjustmentDialog shiftId={adjustingShift} onClose={() => setAdjustingShift(null)} />}
       {movementFor && (
         <CashMovementDialog
           shiftId={movementFor}
@@ -480,6 +487,7 @@ function ShiftDetail({
   person: (id: string | null) => string
   onClose: () => void
 }) {
+  const { hasModule } = useAuth()
   const movements = useQuery({
     queryKey: ['cash-movements', shift.id],
     queryFn: async () => {
@@ -540,6 +548,11 @@ function ShiftDetail({
         {shift.notes && <p className="text-sm">Nota: {shift.notes}</p>}
 
         <ShiftUnits shiftId={shift.id} />
+        <CashAdjustments shiftId={shift.id} />
+
+        {hasModule('pos') && <Button size="sm" variant="outline" asChild>
+          <Link to={`/panel/pagos?turno=${shift.id}`}>Revisar pagos del turno</Link>
+        </Button>}
 
         <div>
           <h3 className="mb-1 text-sm font-semibold">Movimientos de caja</h3>

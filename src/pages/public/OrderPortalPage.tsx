@@ -39,6 +39,8 @@ import {
   vePhoneSchema,
 } from '@/lib/validation'
 import { CopyLine, PayOrderCard } from './PayOrderCard'
+import { PortalCustomerAccount } from './PortalCustomerAccount'
+import { usePortalCustomer, type PortalProfile } from './usePortalCustomer'
 import { cn } from '@/lib/utils'
 
 const num = z.coerce.number()
@@ -125,6 +127,7 @@ function StepBadge({ step, done }: { step: number; done: boolean }) {
 /** Public ordering page: no account, the customer is identified by phone. */
 export function OrderPortalPage() {
   const { slug = '' } = useParams()
+  const account = usePortalCustomer(slug)
   const catalog = useQuery({
     queryKey: ['catalog', slug],
     queryFn: async () => {
@@ -147,6 +150,7 @@ export function OrderPortalPage() {
     const saved = readSavedBuyer(slug)
     return Boolean(saved.phone || saved.name || saved.address)
   })
+  const [alternateAddress, setAlternateAddress] = useState(false)
   const [errors, setErrors] = useState<Errors>({})
   const [placed, setPlaced] = useState<PublicOrder | null>(null)
   const [reported, setReported] = useState(false)
@@ -156,6 +160,17 @@ export function OrderPortalPage() {
   const [payFile, setPayFile] = useState<File | null>(null)
   const [payError, setPayError] = useState<string | null>(null)
   const [reportError, setReportError] = useState<string | null>(null)
+  const profile = account.session ? account.profile.data ?? null : null
+  const [appliedProfile, setAppliedProfile] = useState<PortalProfile | null>(null)
+  if (profile !== appliedProfile) {
+    setAppliedProfile(profile)
+    setForm((f) => ({
+      ...f, name: profile?.name ?? '', phone: sanitizeVePhone(profile?.phone ?? ''),
+      address: profile?.address ?? '', zone: profile?.zone_id ?? '', otherZone: '',
+    }))
+    setAlternateAddress(false)
+    setErrors({})
+  }
 
   function clearError(k: keyof Errors) {
     setErrors((prev) => {
@@ -245,7 +260,8 @@ export function OrderPortalPage() {
       const cleanName = sanitizePersonName(form.name).trim()
       const extraSector = isOtherZone && form.otherZone.trim() ? `Sector: ${form.otherZone.trim()}` : ''
       const combinedNotes = [extraSector, form.notes.trim()].filter(Boolean).join(' · ')
-      const { data, error } = await supabase.rpc('place_web_order', {
+      const portalOrder = !!account.session
+      const { data, error } = await (portalOrder ? account.client : supabase).rpc('place_web_order', {
         p_slug: slug,
         p_phone: cleanPhone,
         p_name: cleanName,
@@ -290,19 +306,24 @@ export function OrderPortalPage() {
           }
         }
       }
-      return { placedOrder, reportedOk, reportFailure }
+      return { placedOrder, reportedOk, reportFailure, portalOrder }
     },
-    onSuccess: ({ placedOrder: res, reportedOk, reportFailure }) => {
+    onSuccess: ({ placedOrder: res, reportedOk, reportFailure, portalOrder }) => {
       setReported(reportedOk)
       setReportError(reportFailure ? `Tu pedido quedó registrado, pero el comprobante no se envió: ${reportFailure} Intenta de nuevo abajo.` : null)
       setPayRef('')
       setPayFile(null)
-      writeSavedBuyer(slug, {
-        phone: sanitizeVePhone(form.phone),
-        name: sanitizePersonName(form.name).trim(),
-        address: form.address.trim(),
-        zone: isOtherZone ? '' : effectiveZone,
-      })
+      if (!portalOrder) {
+        const phone = sanitizeVePhone(form.phone)
+        const saved = readSavedBuyer(slug)
+        const keepSavedAddress = alternateAddress && saved.phone === phone
+        writeSavedBuyer(slug, {
+          phone,
+          name: sanitizePersonName(form.name).trim(),
+          address: keepSavedAddress ? saved.address : form.address.trim(),
+          zone: keepSavedAddress ? saved.zone : (isOtherZone ? '' : effectiveZone),
+        })
+      }
       setPlaced(res)
       window.scrollTo({ top: 0, behavior: 'smooth' })
     },
@@ -362,9 +383,23 @@ export function OrderPortalPage() {
 
   function resetBuyer() {
     clearSavedBuyer(slug)
-    setForm((f) => ({ ...f, phone: '', name: '', address: '', zone: '' }))
+    setForm((f) => ({ ...f, phone: '', name: '', address: '', zone: '', otherZone: '' }))
     setHadSavedBuyer(false)
+    setAlternateAddress(false)
     setErrors({})
+  }
+
+  function switchAddress() {
+    const saved = profile ? { address: profile.address, zone: profile.zone_id ?? '' } : readSavedBuyer(slug)
+    setForm((f) => ({
+      ...f,
+      address: alternateAddress ? saved.address : '',
+      zone: alternateAddress ? saved.zone : '',
+      otherZone: '',
+    }))
+    clearError('address')
+    clearError('zone')
+    setAlternateAddress(!alternateAddress)
   }
 
   if (catalog.isPending) {
@@ -511,6 +546,9 @@ export function OrderPortalPage() {
         <div className="p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <Logo name={c.name} />
+            {slug === 'demo-llenapp' && (
+              <p className="mt-2 text-sm font-semibold text-primary">Demo pública. Los pedidos son de prueba y no generan cobros ni entregas reales.</p>
+            )}
             <div className="flex items-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary">
                 <span className="size-1.5 rounded-full bg-primary" aria-hidden />
@@ -533,7 +571,7 @@ export function OrderPortalPage() {
               <Truck className="size-3.5 text-primary" aria-hidden /> Entrega directa a tu puerta
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-md bg-secondary px-2.5 py-1">
-              <Sparkles className="size-3.5 text-primary" aria-hidden /> Sin registro ni contraseñas
+              <Sparkles className="size-3.5 text-primary" aria-hidden /> También puedes pedir como invitado
             </span>
           </div>
         </div>
@@ -552,6 +590,8 @@ export function OrderPortalPage() {
           </div>
         </div>
       </header>
+
+      <PortalCustomerAccount account={account} slug={slug} zones={c.zones} />
 
       <form id="order-form" onSubmit={onSubmit} noValidate className="space-y-5">
         {/* Step 1: Products */}
@@ -685,10 +725,12 @@ export function OrderPortalPage() {
               <StepBadge step={2} done={step2Done} />
               <div>
                 <h2 className="text-base font-extrabold leading-tight">¿A dónde te lo llevamos?</h2>
-                <p className="text-xs text-muted-foreground">Tus datos quedan guardados en este dispositivo</p>
+                <p className="text-xs text-muted-foreground">
+                  {account.session ? 'La dirección del pedido se puede cambiar sin modificar tu perfil.' : 'Como invitado, tus datos quedan guardados en este dispositivo.'}
+                </p>
               </div>
             </div>
-            {hadSavedBuyer && (
+            {hadSavedBuyer && !account.session && (
               <button
                 type="button"
                 onClick={resetBuyer}
@@ -699,6 +741,12 @@ export function OrderPortalPage() {
               </button>
             )}
           </div>
+
+          {(profile || (hadSavedBuyer && !account.session)) && (
+            <Button type="button" variant="outline" size="sm" onClick={switchAddress}>
+              {alternateAddress ? 'Usar dirección guardada' : 'Usar otra dirección para este pedido'}
+            </Button>
+          )}
 
           <div className="grid gap-4 sm:grid-cols-2">
             <Field
@@ -727,6 +775,7 @@ export function OrderPortalPage() {
                   className="pl-10 font-mono tracking-wide tabular-nums"
                   placeholder="04121234567"
                   value={form.phone}
+                  readOnly={!!profile}
                   onChange={(e) => handlePhoneChange(e.target.value)}
                   onBlur={() => validateFieldOnBlur('phone')}
                   aria-invalid={!!errors.phone}

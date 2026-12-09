@@ -24,14 +24,19 @@ export function DriverPage() {
   const cashOn = hasModule('cash')
   const { registers, register, choose, loading } = useRegister(tenantId, cashOn)
   const shift = useShift(tenantId, cashOn ? register?.id : undefined)
+  const [deliverOnly, setDeliverOnly] = useState(false)
 
   if (!allowed || !hasModule('delivery')) return <Navigate to="/" replace />
 
   if (cashOn && (loading || (register && shift.isPending))) {
     return <div className="p-6"><Skeleton className="h-48" /></div>
   }
-  if (cashOn && register && !shift.data) {
+  if (cashOn && register && !shift.data && !deliverOnly) {
     return (
+      <>
+      <div className="border-b px-5 py-2 text-right">
+        <Button variant="outline" size="sm" onClick={() => setDeliverOnly(true)}>Ver pedidos sin abrir turno</Button>
+      </div>
       <OpenShiftScreen
         tenantId={tenantId}
         companyName={`${membership!.tenant_name} · Reparto`}
@@ -42,13 +47,21 @@ export function DriverPage() {
         sellerName={user?.full_name ?? ''}
         onSignOut={signOut}
       />
+      </>
     )
   }
 
-  return <DriverOrders tenantId={tenantId} registerId={cashOn ? register?.id ?? null : null} shift={shift.data ?? null} />
+  return <DriverOrders tenantId={tenantId} registerId={cashOn ? register?.id ?? null : null} shift={shift.data ?? null}
+    requiresShift={cashOn} onOpenShift={register ? () => setDeliverOnly(false) : undefined} />
 }
 
-function DriverOrders({ tenantId, registerId, shift }: { tenantId: string; registerId: string | null; shift: import('@/pages/pos/ShiftControls').Shift | null }) {
+function DriverOrders({ tenantId, registerId, shift, requiresShift, onOpenShift }: {
+  tenantId: string
+  registerId: string | null
+  shift: import('@/pages/pos/ShiftControls').Shift | null
+  requiresShift: boolean
+  onOpenShift?: () => void
+}) {
   const { membership, user, signOut } = useAuth()
   const queryClient = useQueryClient()
   const rate = useCurrentRate(tenantId)
@@ -67,7 +80,8 @@ function DriverOrders({ tenantId, registerId, shift }: { tenantId: string; regis
     queryFn: async () => {
       const { data, error } = await supabase
         .from('orders')
-        .select('id, number, status, channel, contact_name, phone, address, zone_id, slot_id, delivery_date, payment_hint, notes, total_usd, driver_id, created_at, bottles_delivered, bottles_collected, order_items(product_name, qty), zone:delivery_zones(name), slot:delivery_slots(name), order_payment_reports(method, amount, currency, reference, status)')
+        .select('id, number, status, channel, contact_name, phone, address, zone_id, slot_id, delivery_date, payment_hint, notes, total_usd, driver_id, sale_id, created_at, bottles_delivered, bottles_collected, order_items(product_name, qty, fulfillment), zone:delivery_zones(name), slot:delivery_slots(name), order_payment_reports(method, amount, currency, reference, status)')
+        .eq('order_items.fulfillment', 'delivery')
         .eq('tenant_id', tenantId)
         .eq('driver_id', user!.user_id)
         .lte('delivery_date', today)
@@ -122,6 +136,7 @@ function DriverOrders({ tenantId, registerId, shift }: { tenantId: string; regis
             {shift && (
               <Button variant="outline" size="sm" onClick={() => setClosing(true)}>Cerrar turno</Button>
             )}
+            {!shift && requiresShift && onOpenShift && <Button variant="outline" size="sm" onClick={onOpenShift}>Abrir turno</Button>}
             <Button variant="ghost" size="icon-sm" onClick={signOut} aria-label="Salir"><LogOut /></Button>
           </div>
         </div>
@@ -136,7 +151,7 @@ function DriverOrders({ tenantId, registerId, shift }: { tenantId: string; regis
         <ErrorText>{orders.isError ? toSpanishError(orders.error) : dispatch.isError ? toSpanishError(dispatch.error) : null}</ErrorText>
 
         {pending.map((o) => {
-          const payState = paymentStatusOf(o.status, o.order_payment_reports)
+          const payState = paymentStatusOf(o.status, o.order_payment_reports, o.sale_id)
           return (
             <article key={o.id} className="rounded-2xl border bg-card p-4">
               <div className="flex items-start justify-between gap-2">
@@ -193,8 +208,9 @@ function DriverOrders({ tenantId, registerId, shift }: { tenantId: string; regis
                     <Truck className="size-4" aria-hidden /> Salir a entregar
                   </Button>
                 ) : (
-                  <Button className="h-11 font-bold" onClick={() => setDelivering(o)}>
-                    Entregar y cobrar
+                  <Button className="h-11 font-bold" disabled={!o.sale_id && requiresShift && !shift}
+                    onClick={() => setDelivering(o)}>
+                    {o.sale_id ? 'Confirmar entrega' : 'Entregar y cobrar'}
                   </Button>
                 )}
               </div>
@@ -217,8 +233,8 @@ function DriverOrders({ tenantId, registerId, shift }: { tenantId: string; regis
         )}
       </main>
 
-      {delivering && rate.data && (
-        <DeliverOrderDialog order={delivering} rate={rate.data.rate_ves} registerId={registerId} tenantId={tenantId}
+      {delivering && (delivering.sale_id || rate.data) && (
+        <DeliverOrderDialog order={delivering} rate={rate.data?.rate_ves ?? 0} registerId={registerId} tenantId={tenantId}
           accepted={acceptedPayments(delivering.order_payment_reports)} onClose={() => setDelivering(null)} />
       )}
       {closing && shift && (

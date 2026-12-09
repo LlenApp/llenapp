@@ -163,3 +163,31 @@ de Supabase nuevo se usa `psql` en ese orden. Si llega ese día, pídeme ayuda y
 
 Supabase **pausa** los proyectos gratis tras 7 días sin actividad. Con la planta vendiendo a diario
 no debería pasar. Si se pausa, se reactiva desde el panel sin perder datos.
+
+
+## Transición del POS a operación en línea
+
+El sistema se entregará por primera vez con los datos operativos en cero. Las colas antiguas son descartables y el cliente nuevo las elimina al abrirse en cada navegador. Al volver a abrir la aplicación también se retira la caché anterior.
+
+La migración retira `sync_offline_sale` y conserva los registros que ya existen en la base. El reinicio de datos operativos para la entrega se realiza por separado al cierre de los demás cambios.
+
+## Registro del portal de pedidos
+
+El portal usa códigos de correo de Supabase Auth. La configuración local de `supabase/config.toml` habilita el registro por email con confirmación y usa `supabase/templates/portal-otp.html` tanto para registro como para ingreso. Los mensajes locales se consultan en Mailpit, desde la URL que devuelve `supabase status`.
+
+Para una publicación autorizada, configura el envío SMTP de Auth y las dos plantillas de código en el proyecto alojado. El cliente usa el código de seis dígitos de `{{ .Token }}`. Verifica el correo con una cuenta de prueba antes de compartir el portal con clientes. El perfil se limita a la cuenta verificada y a la planta. Solo el correo se verifica durante el registro.
+
+## Entrega con datos operativos en cero
+
+Esta entrega usa el reinicio por planta de Control. La migración `20261208004403_prepare_delivery_reset.sql` prepara el procedimiento y agrega los perfiles del portal y los ajustes de caja al resumen de eliminación.
+
+1. Identifica la planta por UUID y slug y confirma cuáles son las plantas de prueba. Conserva cuentas, personal, módulos y licencias. Los clientes del portal deberán completar nuevamente su ficha de esa planta con su correo verificado.
+2. Antes del reinicio definitivo, pausa la recepción y el registro de operaciones de esa planta. Verifica un respaldo restaurable de la base y archiva los comprobantes de `payment-proofs` bajo el prefijo exacto `<tenant_id>/`, incluidos los archivos sin una referencia vigente.
+3. En la ventana autorizada, aplica las migraciones pendientes y usa la operación de reinicio de la planta confirmada en Control. El reinicio conserva la empresa y recompone la caja principal, las zonas, los turnos de entrega, las plantillas y los valores operativos iniciales. Guarda el resumen de filas eliminadas. La eliminación de archivos se hace aparte por la API de Storage, solo sobre los objetos archivados de ese prefijo.
+4. Verifica que la planta tenga cero ventas, cobros, pedidos, clientes, perfiles del portal, existencias, tasas propias, movimientos y ajustes de caja, y cero turnos abiertos. La numeración de ventas y pedidos vuelve a uno. La caja principal, la configuración inicial, el personal y los accesos deben seguir disponibles. Comprueba también que las otras plantas conservan sus datos.
+5. Configura el catálogo y los datos reales de la planta y abre el primer turno cuando empiece la operación.
+
+
+## Demo pública de pedidos
+
+Después de aplicar la migración del plan único, ejecuta `supabase/demo/public_portal_demo.sql` en el entorno autorizado antes de activar el enlace de la portada. La operación crea una empresa ficticia independiente y puede repetirse sin duplicar el catálogo. Comprueba `/demo-llenapp` con una sesión de visitante y confirma que el catálogo y el aviso de prueba son visibles.

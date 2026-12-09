@@ -49,6 +49,7 @@ export type OrderRow = {
   bottles_collected: number | null
   order_items: { product_name: string; qty: number }[]
   order_payment_reports: { status: string }[]
+  sale_id: string | null
 }
 
 const COLUMNS = ['new', 'confirmed', 'dispatched', 'delivered'] as const
@@ -85,7 +86,8 @@ export function useOrders(tenantId: string, date: string) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('orders')
-        .select('id, number, status, channel, contact_name, phone, address, zone_id, slot_id, delivery_date, payment_hint, notes, total_usd, driver_id, created_at, bottles_delivered, bottles_collected, order_items(product_name, qty), order_payment_reports(status)')
+        .select('id, number, status, channel, contact_name, phone, address, zone_id, slot_id, delivery_date, payment_hint, notes, total_usd, driver_id, sale_id, created_at, bottles_delivered, bottles_collected, order_items(product_name, qty, fulfillment), order_payment_reports(status)')
+        .eq('order_items.fulfillment', 'delivery')
         .eq('tenant_id', tenantId)
         .eq('delivery_date', date)
         .order('number')
@@ -197,8 +199,8 @@ export function DispatchPage() {
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1">
           <span className="font-mono text-sm font-bold tabular-nums">{formatUsd(o.total_usd)}</span>
-          {o.status !== 'cancelled' && o.status !== 'delivered' && paymentStatusOf(o.status, o.order_payment_reports) !== 'unpaid' && (
-            <PaymentBadge status={paymentStatusOf(o.status, o.order_payment_reports)} />
+          {o.status !== 'cancelled' && o.status !== 'delivered' && paymentStatusOf(o.status, o.order_payment_reports, o.sale_id) !== 'unpaid' && (
+            <PaymentBadge status={paymentStatusOf(o.status, o.order_payment_reports, o.sale_id)} />
           )}
         </div>
       </div>

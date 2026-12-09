@@ -1,4 +1,4 @@
-import { createClient, type Session } from '@supabase/supabase-js'
+import { createClient } from '@supabase/supabase-js'
 import type { Database } from './database.types'
 
 const rawUrl = import.meta.env.VITE_SUPABASE_URL
@@ -22,18 +22,11 @@ export const supabase = createClient<Database>(url, anonKey, {
   auth: { persistSession: true, autoRefreshToken: true, storageKey: authStorageKey },
 })
 
-/**
- * The session saved on this device, even if its access token expired.
- * Used only when there is no internet to renew it: the app can open and the
- * POS keeps selling; every server call renews it when the connection returns.
- */
-export function readStoredSession(): Session | null {
-  try {
-    const raw = localStorage.getItem(authStorageKey)
-    if (!raw) return null
-    const session = JSON.parse(raw) as Session
-    return session?.refresh_token && session.user?.id ? session : null
-  } catch {
-    return null
-  }
+let portalClient: typeof supabase | undefined
+
+/** A customer login on this browser does not replace a plant's staff session. */
+export function getPortalSupabase() {
+  return portalClient ??= createClient<Database>(url, anonKey, {
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: `${authStorageKey}-portal` },
+  })
 }
