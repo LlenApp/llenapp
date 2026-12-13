@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { Link } from 'react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ExternalLink, Plus, ShoppingCart } from 'lucide-react'
@@ -28,6 +29,22 @@ export function HomePage() {
     },
   })
   const firstName = user?.full_name?.split(' ')[0]
+
+  useEffect(() => {
+    if (!pos || !home.isSuccess || !('requestIdleCallback' in window)) return
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
+    if (connection?.saveData) return
+
+    // Warm only code after the dashboard paints. Data is fetched on user intent.
+    let idle: number | undefined
+    const frame = window.requestAnimationFrame(() => {
+      idle = window.requestIdleCallback(() => { void loadPosPage().catch(() => undefined) })
+    })
+    return () => {
+      window.cancelAnimationFrame(frame)
+      if (idle !== undefined) window.cancelIdleCallback(idle)
+    }
+  }, [home.isSuccess, pos])
 
   function preparePos() {
     void loadPosPage().catch(() => undefined)
