@@ -13,6 +13,7 @@
 ---
 
 ## 2. Cuentas e Infraestructura
+- **Rendimiento del Panel y POS (local)**. Cada dominio del Panel carga bajo demanda. El POS obtiene cajas y turnos, tasa y catálogo con get_pos_bootstrap mientras espera el PIN. La migración está pendiente de revisión y publicación. SDUI corresponde a la etapa siguiente.
 - **Liberación de correos (2026-12-13)**. Supabase registró el archivo local 20261213182826 como versión remota 20261213212450, tras verificar el respaldo 49165671341. La prueba en producción se revirtió y confirmó la reutilización del correo exclusivo, la conservación del dueño compartido, la demo con cuatro productos y el MRR en cero.
 - **Logo del correo**. La plantilla de bienvenida y recuperación usa el logotipo oficial con los tubos alineados a la base del texto, en una imagen transparente para clientes de correo.
 - **Correo de alta de planta**. Control solicita el envío de bienvenida después de crear la empresa. El dueño define su contraseña desde un enlace de un solo uso y puede recuperar el acceso con la misma plantilla. La configuración alojada de Auth se aplica antes de publicar el frontend de Control.
@@ -90,6 +91,7 @@
 **Pendiente para producción:** restaurar una copia real con acceso seguro, autorizar el cambio del workflow programado, aprovisionar operadores y TOTP en el proyecto real, y publicar migraciones, API y web en una ventana coordinada. Las cifras de carga de CI describen cuatro plantas sintéticas. La capacidad para cientos requiere una prueba representativa.
 
 ### Hecho recientemente
+- **Rendimiento del Panel y POS (local)**. Cada dominio del Panel carga bajo demanda. El POS obtiene cajas y turnos, tasa y catálogo con get_pos_bootstrap mientras espera el PIN. La migración está pendiente de revisión y publicación. SDUI corresponde a la etapa siguiente.
 - **Liberación de correos (2026-12-13)**. Supabase registró el archivo local 20261213182826 como versión remota 20261213212450, tras verificar el respaldo 49165671341. La prueba en producción se revirtió y confirmó la reutilización del correo exclusivo, la conservación del dueño compartido, la demo con cuatro productos y el MRR en cero.
 - **Logo del correo**. La plantilla de bienvenida y recuperación usa el logotipo oficial con los tubos alineados a la base del texto, en una imagen transparente para clientes de correo.
 - **Correo de alta de planta**. Control solicita el envío de bienvenida después de crear la empresa. El dueño define su contraseña desde un enlace de un solo uso y puede recuperar el acceso con la misma plantilla. La configuración alojada de Auth se aplica antes de publicar el frontend de Control.

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { ArrowLeftRight, CircleDot, Droplets, FlaskConical, LayoutDashboard, Lock, LogOut, Minus, Package, Plus, ShoppingCart, Snowflake, Trash2, Truck, Vault, type LucideIcon } from 'lucide-react'
 import { Link } from 'react-router'
@@ -10,7 +10,8 @@ import { Logo } from '@/components/Logo'
 import { WarningBox } from '@/components/Field'
 import { submitOnlineSale, type SaleRequest, type ConfirmedSale, type SaleNote } from './onlineSale'
 import { formatQty, formatRate, formatTime, formatUsd, formatVes, round2 } from '@/lib/format'
-import { useCurrentRate, useProducts, type Product } from '@/lib/queries'
+import type { Product } from '@/lib/queries'
+import { usePosBootstrap } from './posBootstrap'
 import { supabase } from '@/lib/supabase'
 import { toSpanishError } from '@/lib/errors'
 import { cn } from '@/lib/utils'
@@ -22,7 +23,9 @@ import { isValidVePhone, sanitizeVePhone } from '@/lib/validation'
 import { PinLock, type PosSession } from './PinLock'
 import { PaymentPanel, type PaymentResult } from './PaymentPanel'
 import { NoteScreen } from './NoteScreen'
-import { CashMovementDialog, CloseShiftDialog, OpenShiftScreen, useRegister, useShift, type Shift } from './ShiftControls'
+import { CashMovementDialog, CloseShiftDialog, OpenShiftScreen, useRegisterPreference, type Shift } from './ShiftControls'
+
+const EMPTY_PRODUCTS: Product[] = []
 
 type CartLine = { product: Product; qty: number; mode: PriceMode; dispatch: boolean }
 type SaleRecovery = {
@@ -111,8 +114,10 @@ export function PosPage() {
 
   // Cash control: when the module is on, sales need an open shift on this device's register.
   const cashOn = hasModule('cash')
-  const { registers, register, choose, loading: registersLoading, error: registersError, refetch: refetchRegisters } = useRegister(tenantId, cashOn)
-  const shift = useShift(tenantId, cashOn ? register?.id : undefined)
+  const bootstrap = usePosBootstrap(tenantId)
+  const registers = cashOn ? bootstrap.data?.registers ?? [] : []
+  const { register, choose } = useRegisterPreference(registers)
+  const shift = register?.shift ?? null
 
   if (isStation && !session) {
     return (
@@ -142,18 +147,18 @@ export function PosPage() {
   }
 
   if (cashOn && !recovery) {
-    if (registersLoading || (register && shift.isPending)) {
+    if (bootstrap.isPending) {
       return (
         <div className="flex min-h-svh items-center justify-center" aria-busy="true">
           <Skeleton className="h-48 w-full max-w-sm" />
         </div>
       )
     }
-    if (registersError || shift.error) {
+    if (bootstrap.error) {
       return (
         <div className="mx-auto flex min-h-svh max-w-sm flex-col justify-center gap-4 p-6">
-          <WarningBox>{toSpanishError(registersError ?? shift.error)}</WarningBox>
-          <Button onClick={() => void (registersError ? refetchRegisters() : shift.refetch())}>Reintentar</Button>
+          <WarningBox>{toSpanishError(bootstrap.error)}</WarningBox>
+          <Button onClick={() => void bootstrap.refetch()}>Reintentar</Button>
           <Button variant="ghost" onClick={isStation ? lock : closeStation}>{isStation ? 'Bloquear' : 'Salir'}</Button>
         </div>
       )
@@ -200,7 +205,7 @@ export function PosPage() {
         </div>
       )
     }
-    if (!shift.data) {
+    if (!shift) {
       return (
         <OpenShiftScreen
           tenantId={tenantId}
@@ -225,14 +230,15 @@ export function PosPage() {
       posToken={posToken}
       registerId={cashOn ? register?.id ?? null : null}
       registerName={cashOn && registers.length > 1 ? register?.name ?? null : null}
-      shift={cashOn ? shift.data ?? null : null}
+      shift={shift}
+      bootstrap={bootstrap}
       onLock={isStation ? lock : undefined}
       onSignOut={closeStation}
       onSessionExpired={lock}
       sellerId={sellerId}
       recovery={recovery}
       setRecovery={setRecovery}
-      canRetryCharge={!cashOn || (!!shift.data && !shift.error && !registersError && shift.data.id === recovery?.shiftId)}
+      canRetryCharge={!cashOn || (!!shift && !bootstrap.error && shift.id === recovery?.shiftId)}
     />
   )
 }
@@ -272,6 +278,7 @@ function SaleScreen({
   registerId,
   registerName,
   shift,
+  bootstrap,
   onLock,
   onSignOut,
   onSessionExpired,
@@ -287,6 +294,7 @@ function SaleScreen({
   registerId: string | null
   registerName: string | null
   shift: Shift | null
+  bootstrap: ReturnType<typeof usePosBootstrap>
   onLock?: () => void
   onSignOut: () => void
   onSessionExpired: () => void
@@ -301,8 +309,6 @@ function SaleScreen({
   const canDeliver = !posToken && hasModule('delivery') && membership?.role !== 'station' &&
     (membership?.role === 'owner' || membership?.role === 'admin' || !!membership?.can_dispatch)
   const [cashDialog, setCashDialog] = useState<'close' | 'movement' | null>(null)
-  const rate = useCurrentRate(tenantId)
-  const products = useProducts(tenantId, false)
   const [cart, setCart] = useState<CartLine[]>([])
   const [priceMode, setPriceMode] = useState<PriceMode>('plant')
   const [dispatchAddress, setDispatchAddress] = useState('')
@@ -325,9 +331,9 @@ function SaleScreen({
   const confirmed = recovery?.confirmed ?? null
   const submitting = useRef(false)
 
-  const effectiveRate = rate.data ?? null
-  const active = useMemo(() => products.data?.filter((p) => p.is_active) ?? [], [products.data])
-  const catalogError = products.error ?? rate.error
+  const effectiveRate = bootstrap.data?.rate ?? null
+  const active = bootstrap.data?.products ?? EMPTY_PRODUCTS
+  const catalogError = bootstrap.error
   const totalUsd = round2(cart.reduce((sum, l) => sum + round2(productPrice(l.product, l.mode) * l.qty), 0))
   const rateValue = effectiveRate?.rate_ves ?? 0
 
@@ -405,6 +411,7 @@ function SaleScreen({
         setDone(outcome.receipt)
         setStep('done')
         queryClient.invalidateQueries({ queryKey: ['products', tenantId] })
+        queryClient.invalidateQueries({ queryKey: ['pos-bootstrap', tenantId] })
         for (const key of ['orders', 'orders-list', 'dispatch-orders']) {
           queryClient.invalidateQueries({ queryKey: [key, tenantId] })
         }
@@ -419,7 +426,7 @@ function SaleScreen({
       } else {
         const message = toSpanishError(outcome.error)
         if (/expiró|Ingresa tu PIN/.test(message)) onSessionExpired()
-        if (/turno de caja abierto/.test(message)) queryClient.invalidateQueries({ queryKey: ['shift', tenantId] })
+        if (/turno de caja abierto/.test(message)) void bootstrap.refetch()
         setError(message)
       }
     } finally {
@@ -518,6 +525,7 @@ function SaleScreen({
             setCashDialog(null)
             newSale()
             queryClient.invalidateQueries({ queryKey: ['shift', tenantId] })
+            queryClient.invalidateQueries({ queryKey: ['pos-bootstrap', tenantId] })
           }}
         />
       )}
@@ -537,7 +545,7 @@ function SaleScreen({
     )
   }
 
-  const noRate = !effectiveRate && rate.isSuccess
+  const noRate = !effectiveRate && bootstrap.isSuccess
 
   return (
     <div className="flex h-svh flex-col">
@@ -556,7 +564,7 @@ function SaleScreen({
           {catalogError && (
             <div className="mb-3 space-y-2">
               <WarningBox>{toSpanishError(catalogError)}</WarningBox>
-              <Button variant="outline" onClick={() => void Promise.all([products.refetch(), rate.refetch()])}>Reintentar consulta</Button>
+              <Button variant="outline" onClick={() => void bootstrap.refetch()}>Reintentar consulta</Button>
             </div>
           )}
           {noRate && (
@@ -565,7 +573,7 @@ function SaleScreen({
             </div>
           )}
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 2xl:grid-cols-4">
-            {products.isPending &&
+            {bootstrap.isPending &&
               Array.from({ length: 9 }, (_, i) => <Skeleton key={i} className="h-32" />)}
             {active.map((p) => {
               const inCart = cart.find((l) => l.product.id === p.id)?.qty ?? 0

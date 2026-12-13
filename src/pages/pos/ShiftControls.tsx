@@ -2,7 +2,6 @@ import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { LayoutDashboard, Loader2, LogOut } from 'lucide-react'
-import { z } from 'zod'
 import { useAuth } from '@/auth/context'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -13,23 +12,14 @@ import { Logo } from '@/components/Logo'
 import { parseAmount } from '@/lib/format'
 import { supabase } from '@/lib/supabase'
 import { toSpanishError } from '@/lib/errors'
+import { shiftSchema } from './posBootstrap'
 
 const REGISTER_KEY = 'pos-register'
 
 export type Shift = { id: string; opened_at: string; opened_by: string; opening_usd: number; opening_ves: number }
 
-const shiftSchema = z
-  .object({
-    id: z.string(),
-    opened_at: z.string(),
-    opened_by: z.string(),
-    opening_usd: z.coerce.number(),
-    opening_ves: z.coerce.number(),
-  })
-  .nullable()
-
-/** Registers of the company and the one this device uses (remembered per device). */
-export function useRegister(tenantId: string, enabled: boolean) {
+/** The device preference can be reused with a combined or standalone register query. */
+export function useRegisterPreference<T extends { id: string }>(list: T[]) {
   const [chosen, setChosen] = useState<string | null>(() => {
     try {
       return localStorage.getItem(REGISTER_KEY)
@@ -38,6 +28,22 @@ export function useRegister(tenantId: string, enabled: boolean) {
     }
   })
 
+  const register = list.find((r) => r.id === chosen) ?? list[0] ?? null
+
+  const choose = (id: string) => {
+    setChosen(id)
+    try {
+      localStorage.setItem(REGISTER_KEY, id)
+    } catch {
+      // preference only
+    }
+  }
+
+  return { register, choose }
+}
+
+/** Standalone register list used outside the POS. */
+export function useRegister(tenantId: string, enabled: boolean) {
   const registers = useQuery({
     queryKey: ['registers', tenantId],
     enabled,
@@ -55,17 +61,7 @@ export function useRegister(tenantId: string, enabled: boolean) {
   })
 
   const list = registers.data ?? []
-  const register = list.find((r) => r.id === chosen) ?? list[0] ?? null
-
-  const choose = (id: string) => {
-    setChosen(id)
-    try {
-      localStorage.setItem(REGISTER_KEY, id)
-    } catch {
-      // preference only
-    }
-  }
-
+  const { register, choose } = useRegisterPreference(list)
   return { registers: list, register, choose, loading: registers.isPending && enabled, error: registers.error, refetch: registers.refetch }
 }
 
@@ -132,6 +128,7 @@ export function OpenShiftScreen({
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['shift', tenantId] })
+      queryClient.invalidateQueries({ queryKey: ['pos-bootstrap', tenantId] })
       queryClient.invalidateQueries({ queryKey: ['cash', tenantId] })
     },
   })

@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { z } from 'zod'
 import { supabase } from './supabase'
 
-const rateSchema = z
+export const rateSchema = z
   .object({
     rate_ves: z.coerce.number(),
     rate_date: z.string(),
