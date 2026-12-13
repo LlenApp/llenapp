@@ -14,6 +14,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { ContextMenuGuard } from '@/components/ContextMenuGuard'
 import { LoginPage } from '@/pages/LoginPage'
 import { ResetPasswordPage } from '@/pages/ResetPasswordPage'
+import { loadPosPage, usePosBootstrap } from '@/pages/pos/posBootstrap'
 import { NoAccessPage, NotFoundPage } from '@/pages/StatusPages'
 
 /**
@@ -44,7 +45,7 @@ const PublicNotePage = page(() => import('@/pages/PublicNotePage'), 'PublicNoteP
 const OrderPortalPage = page(() => import('@/pages/public/OrderPortalPage'), 'OrderPortalPage')
 const OrderTrackPage = page(() => import('@/pages/public/OrderTrackPage'), 'OrderTrackPage')
 const DriverPage = page(() => import('@/pages/delivery/DriverPage'), 'DriverPage')
-const PosPage = page(() => import('@/pages/pos/PosPage'), 'PosPage')
+const PosPage = lazy(() => loadPosPage().then(({ PosPage }) => ({ default: PosPage })))
 
 function panelPage<T extends Record<string, unknown>>(load: () => Promise<T>, name: keyof T) {
   const Screen = page(load, name)
@@ -176,6 +177,17 @@ function StaffQuality() {
   )
 }
 
+function PosRoute() {
+  const { membership } = useAuth()
+  const bootstrap = usePosBootstrap(membership!.tenant_id)
+
+  return (
+    <Suspense fallback={<FullPageLoading />}>
+      <PosPage bootstrap={bootstrap} />
+    </Suspense>
+  )
+}
+
 const appRoutes: RouteObject[] = [
   { path: '/', element: <RootEntry /> },
   { path: '/login', element: <LoginPage /> },
@@ -222,7 +234,7 @@ const appRoutes: RouteObject[] = [
       {
         element: <RequireRole roles={['owner', 'admin', 'seller', 'station']} />,
         children: [
-          { path: '/pos', element: <RequireModule module="pos"><PosPage /></RequireModule> },
+          { path: '/pos', element: <RequireModule module="pos"><PosRoute /></RequireModule> },
           { path: '/reparto', element: <DriverPage /> },
           { path: '/calidad', element: <RequireModule module="quality"><StaffQuality /></RequireModule> },
         ],

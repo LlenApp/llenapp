@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { ArrowLeftRight, CircleDot, Droplets, FlaskConical, LayoutDashboard, Lock, LogOut, Minus, Package, Plus, ShoppingCart, Snowflake, Trash2, Truck, Vault, type LucideIcon } from 'lucide-react'
 import { Link } from 'react-router'
@@ -11,19 +11,22 @@ import { WarningBox } from '@/components/Field'
 import { submitOnlineSale, type SaleRequest, type ConfirmedSale, type SaleNote } from './onlineSale'
 import { formatQty, formatRate, formatTime, formatUsd, formatVes, round2 } from '@/lib/format'
 import type { Product } from '@/lib/queries'
-import { usePosBootstrap } from './posBootstrap'
+import type { usePosBootstrap } from './posBootstrap'
 import { supabase } from '@/lib/supabase'
 import { toSpanishError } from '@/lib/errors'
 import { cn } from '@/lib/utils'
 import { PRICE_MODES, productPrice, type PriceMode } from '@/lib/plantOperations'
 import { Select } from '@/components/Field'
 import { Input } from '@/components/ui/input'
-import { useZonesSlots } from '@/pages/panel/StaffOrderDialog'
+import { useZonesSlots } from '@/lib/deliveryOptions'
 import { isValidVePhone, sanitizeVePhone } from '@/lib/validation'
 import { PinLock, type PosSession } from './PinLock'
-import { PaymentPanel, type PaymentResult } from './PaymentPanel'
+import type { PaymentResult } from './PaymentPanel'
 import { NoteScreen } from './NoteScreen'
 import { CashMovementDialog, CloseShiftDialog, OpenShiftScreen, useRegisterPreference, type Shift } from './ShiftControls'
+
+const loadPaymentPanel = () => import('./PaymentPanel')
+const PaymentPanel = lazy(() => loadPaymentPanel().then(({ PaymentPanel }) => ({ default: PaymentPanel })))
 
 const EMPTY_PRODUCTS: Product[] = []
 
@@ -46,7 +49,7 @@ function productIcon(name: string): LucideIcon {
 
 const IDLE_LOCK_MS = 3 * 60_000
 
-export function PosPage() {
+export function PosPage({ bootstrap }: { bootstrap: ReturnType<typeof usePosBootstrap> }) {
   const { membership, user, signOut, hasModule } = useAuth()
   const tenantId = membership!.tenant_id
   const isStation = membership!.role === 'station'
@@ -114,7 +117,6 @@ export function PosPage() {
 
   // Cash control: when the module is on, sales need an open shift on this device's register.
   const cashOn = hasModule('cash')
-  const bootstrap = usePosBootstrap(tenantId)
   const registers = cashOn ? bootstrap.data?.registers ?? [] : []
   const { register, choose } = useRegisterPreference(registers)
   const shift = register?.shift ?? null
@@ -310,6 +312,10 @@ function SaleScreen({
     (membership?.role === 'owner' || membership?.role === 'admin' || !!membership?.can_dispatch)
   const [cashDialog, setCashDialog] = useState<'close' | 'movement' | null>(null)
   const [cart, setCart] = useState<CartLine[]>([])
+  const hasItems = cart.length > 0
+  useEffect(() => {
+    if (hasItems) void loadPaymentPanel().catch(() => undefined)
+  }, [hasItems])
   const [priceMode, setPriceMode] = useState<PriceMode>('plant')
   const [dispatchAddress, setDispatchAddress] = useState('')
   const [dispatchPhone, setDispatchPhone] = useState('')
@@ -643,14 +649,16 @@ function SaleScreen({
               </Button>
             </div>
           ) : step === 'pay' && rateValue > 0 ? (
-            <PaymentPanel
-              totalUsd={totalUsd}
-              rate={rateValue}
-              busy={busy || !!catalogError}
-              error={error ?? (catalogError ? toSpanishError(catalogError) : null)}
-              onConfirm={confirmPayment}
-              onCancel={() => { if (!submitting.current) setStep('cart') }}
-            />
+            <Suspense fallback={<Skeleton className="m-4 h-32" />}>
+              <PaymentPanel
+                totalUsd={totalUsd}
+                rate={rateValue}
+                busy={busy || !!catalogError}
+                error={error ?? (catalogError ? toSpanishError(catalogError) : null)}
+                onConfirm={confirmPayment}
+                onCancel={() => { if (!submitting.current) setStep('cart') }}
+              />
+            </Suspense>
           ) : (
             <>
               <div className="min-h-0 flex-1 overflow-y-auto">

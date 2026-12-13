@@ -1,6 +1,6 @@
 import { Fragment, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Loader2, Minus, Plus } from 'lucide-react'
 import { z } from 'zod'
 import { useAuth } from '@/auth/context'
@@ -13,23 +13,10 @@ import { formatUsd, PAYMENT_LABELS, round2, todayInCaracas } from '@/lib/format'
 import { useProducts } from '@/lib/queries'
 import { supabase } from '@/lib/supabase'
 import { toSpanishError } from '@/lib/errors'
+import { useZonesSlots } from '@/lib/deliveryOptions'
 import { personNameSchema, sanitizePersonName, sanitizeVePhone, vePhoneSchema } from '@/lib/validation'
 
-export function useZonesSlots(tenantId: string, enabled = true) {
-  return useQuery({
-    queryKey: ['zones-slots', tenantId],
-    enabled,
-    queryFn: async () => {
-      const [zones, slots] = await Promise.all([
-        supabase.from('delivery_zones').select('id, name, is_active, sort_order').eq('tenant_id', tenantId).order('sort_order').order('name'),
-        supabase.from('delivery_slots').select('id, name, is_active, sort_order').eq('tenant_id', tenantId).order('sort_order').order('name'),
-      ])
-      if (zones.error) throw zones.error
-      if (slots.error) throw slots.error
-      return { zones: zones.data, slots: slots.data }
-    },
-  })
-}
+export { useZonesSlots }
 
 const schema = z.object({
   phone: vePhoneSchema,

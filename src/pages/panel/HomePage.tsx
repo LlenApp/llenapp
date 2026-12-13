@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ExternalLink, Plus, ShoppingCart } from 'lucide-react'
 import { useAuth, ROLE_LABELS } from '@/auth/context'
 import { PageHeader } from '@/components/AppShell'
@@ -9,10 +9,12 @@ import { portalUrl } from '@/lib/orders'
 import { supabase } from '@/lib/supabase'
 import { homeSchema } from './homeSdui'
 import { SDUIRenderer } from './SDUIRenderer'
+import { loadPosPage, posBootstrapOptions } from '@/pages/pos/posBootstrap'
 
 export function HomePage() {
   const { user, membership, hasModule } = useAuth()
   const tenantId = membership!.tenant_id
+  const queryClient = useQueryClient()
   const pos = hasModule('pos')
   const delivery = hasModule('delivery')
   const webOrders = hasModule('web_orders')
@@ -26,6 +28,11 @@ export function HomePage() {
     },
   })
   const firstName = user?.full_name?.split(' ')[0]
+
+  function preparePos() {
+    void loadPosPage().catch(() => undefined)
+    void queryClient.prefetchQuery(posBootstrapOptions(tenantId))
+  }
 
   return (
     <>
@@ -50,7 +57,7 @@ export function HomePage() {
             )}
             {pos && (
               <Button asChild size="sm">
-                <Link to="/pos">
+                <Link to="/pos" onPointerEnter={preparePos} onPointerDown={preparePos} onFocus={preparePos}>
                   <ShoppingCart aria-hidden /> Vender en POS
                 </Link>
               </Button>

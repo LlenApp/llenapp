@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { queryOptions, useQuery } from '@tanstack/react-query'
 import { z } from 'zod'
 import { rateSchema } from '@/lib/rateSchema'
 import { supabase } from '@/lib/supabase'
@@ -34,9 +34,10 @@ const bootstrapSchema = z.object({
   products: z.array(productSchema),
 })
 
-export function usePosBootstrap(tenantId: string) {
-  return useQuery({
+export function posBootstrapOptions(tenantId: string) {
+  return queryOptions({
     queryKey: ['pos-bootstrap', tenantId],
+    staleTime: 5_000,
     refetchInterval: 10 * 60_000,
     queryFn: async ({ signal }) => {
       const { data, error } = await supabase.rpc('get_pos_bootstrap', { p_tenant_id: tenantId }).abortSignal(signal)
@@ -45,3 +46,9 @@ export function usePosBootstrap(tenantId: string) {
     },
   })
 }
+
+export function usePosBootstrap(tenantId: string) {
+  return useQuery(posBootstrapOptions(tenantId))
+}
+
+export const loadPosPage = () => import('./PosPage')
