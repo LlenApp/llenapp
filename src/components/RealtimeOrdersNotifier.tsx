@@ -50,7 +50,7 @@ export function RealtimeOrdersNotifier() {
         { event: 'INSERT', schema: 'public', table: 'orders', filter: `tenant_id=eq.${tenantId}` },
         (payload) => {
           const row = payload.new as { number?: number; contact_name?: string; channel?: string }
-          for (const key of ['orders', 'orders-list', 'orders-today-count']) {
+          for (const key of ['orders', 'orders-list', 'panel-home-sdui']) {
             queryClient.invalidateQueries({ queryKey: [key, tenantId] })
           }
           if (row.channel === 'web') {
@@ -66,7 +66,7 @@ export function RealtimeOrdersNotifier() {
         'postgres_changes',
         { event: 'INSERT', schema: 'public', table: 'order_payment_reports', filter: `tenant_id=eq.${tenantId}` },
         () => {
-          for (const key of ['orders-list', 'payments-to-review']) {
+          for (const key of ['orders-list', 'payments-to-review', 'panel-home-sdui']) {
             queryClient.invalidateQueries({ queryKey: [key, tenantId] })
           }
           playChime()

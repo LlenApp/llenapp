@@ -10,9 +10,11 @@ import { useAuth } from '@/auth/context'
 import { HomeRedirect, RequireAuth, RequireRole } from '@/auth/guards'
 import { AppShell, MorePage, type NavItem } from '@/components/AppShell'
 import { FullPageLoading } from '@/components/FullPageLoading'
+import { Skeleton } from '@/components/ui/skeleton'
 import { ContextMenuGuard } from '@/components/ContextMenuGuard'
 import { LoginPage } from '@/pages/LoginPage'
 import { ResetPasswordPage } from '@/pages/ResetPasswordPage'
+import { loadPosPage, usePosBootstrap } from '@/pages/pos/posBootstrap'
 import { NoAccessPage, NotFoundPage } from '@/pages/StatusPages'
 
 /**
@@ -43,33 +45,39 @@ const PublicNotePage = page(() => import('@/pages/PublicNotePage'), 'PublicNoteP
 const OrderPortalPage = page(() => import('@/pages/public/OrderPortalPage'), 'OrderPortalPage')
 const OrderTrackPage = page(() => import('@/pages/public/OrderTrackPage'), 'OrderTrackPage')
 const DriverPage = page(() => import('@/pages/delivery/DriverPage'), 'DriverPage')
-const PosPage = page(() => import('@/pages/pos/PosPage'), 'PosPage')
+const PosPage = lazy(() => loadPosPage().then(({ PosPage }) => ({ default: PosPage })))
 
-// All owner/admin panel screens share one lazy chunk so switching tabs never fails on stale sub-chunks.
-const panel = () => import('@/pages/panel/bundle')
-const CustomersPage = page(panel, 'CustomersPage')
-const CustomerDetailPage = page(panel, 'CustomerDetailPage')
-const OrdersPage = page(panel, 'OrdersPage')
-const OrderDetailPage = page(panel, 'OrderDetailPage')
-const DispatchPage = page(panel, 'DispatchPage')
-const ManifestPage = page(panel, 'ManifestPage')
-const QualityPage = page(panel, 'QualityPage')
-const AuditPage = page(panel, 'AuditPage')
-const CashPage = page(panel, 'CashPage')
-const CompanyPage = page(panel, 'CompanyPage')
-const PaymentsPage = page(panel, 'PaymentsPage')
-const ReportsPage = page(panel, 'ReportsPage')
-const HomePage = page(panel, 'HomePage')
-const ProductsPage = page(panel, 'ProductsPage')
-const RatePage = page(panel, 'RatePage')
-const SalesPage = page(panel, 'SalesPage')
-const SaleDetailPage = page(panel, 'SaleDetailPage')
-const TeamPage = page(panel, 'TeamPage')
-const WaterPage = page(panel, 'WaterPage')
+function panelPage<T extends Record<string, unknown>>(load: () => Promise<T>, name: keyof T) {
+  const Screen = page(load, name)
+  return function PanelScreen() {
+    return (
+      <Suspense fallback={<div role="status" aria-label="Cargando pantalla" className="space-y-4 py-4"><Skeleton className="h-7 w-40" /><Skeleton className="h-24 w-full" /></div>}>
+        <Screen />
+      </Suspense>
+    )
+  }
+}
 
-// Without internet, queries still try once and fail fast, so screens can fall
-// back to what this device saved (instead of waiting forever "paused").
-// Mutations fail at once and show the network error.
+const AuditPage = panelPage(() => import('@/pages/panel/AuditPage'), 'AuditPage')
+const CashPage = panelPage(() => import('@/pages/panel/CashPage'), 'CashPage')
+const CompanyPage = panelPage(() => import('@/pages/panel/CompanyPage'), 'CompanyPage')
+const CustomerDetailPage = panelPage(() => import('@/pages/panel/CustomersPage'), 'CustomerDetailPage')
+const CustomersPage = panelPage(() => import('@/pages/panel/CustomersPage'), 'CustomersPage')
+const DispatchPage = panelPage(() => import('@/pages/panel/DispatchPage'), 'DispatchPage')
+const HomePage = panelPage(() => import('@/pages/panel/HomePage'), 'HomePage')
+const ManifestPage = panelPage(() => import('@/pages/panel/ManifestPage'), 'ManifestPage')
+const OrderDetailPage = panelPage(() => import('@/pages/panel/OrdersPage'), 'OrderDetailPage')
+const OrdersPage = panelPage(() => import('@/pages/panel/OrdersPage'), 'OrdersPage')
+const PaymentsPage = panelPage(() => import('@/pages/panel/PaymentsPage'), 'PaymentsPage')
+const ProductsPage = panelPage(() => import('@/pages/panel/ProductsPage'), 'ProductsPage')
+const QualityPage = panelPage(() => import('@/pages/panel/QualityPage'), 'QualityPage')
+const RatePage = panelPage(() => import('@/pages/panel/RatePage'), 'RatePage')
+const ReportsPage = panelPage(() => import('@/pages/panel/ReportsPage'), 'ReportsPage')
+const SaleDetailPage = panelPage(() => import('@/pages/panel/SalesPage'), 'SaleDetailPage')
+const SalesPage = panelPage(() => import('@/pages/panel/SalesPage'), 'SalesPage')
+const TeamPage = panelPage(() => import('@/pages/panel/TeamPage'), 'TeamPage')
+const WaterPage = panelPage(() => import('@/pages/panel/WaterPage'), 'WaterPage')
+
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: { retry: 1, refetchOnWindowFocus: false },
@@ -169,6 +177,17 @@ function StaffQuality() {
   )
 }
 
+function PosRoute() {
+  const { membership } = useAuth()
+  const bootstrap = usePosBootstrap(membership!.tenant_id)
+
+  return (
+    <Suspense fallback={<FullPageLoading />}>
+      <PosPage bootstrap={bootstrap} />
+    </Suspense>
+  )
+}
+
 const appRoutes: RouteObject[] = [
   { path: '/', element: <RootEntry /> },
   { path: '/login', element: <LoginPage /> },
@@ -215,7 +234,7 @@ const appRoutes: RouteObject[] = [
       {
         element: <RequireRole roles={['owner', 'admin', 'seller', 'station']} />,
         children: [
-          { path: '/pos', element: <RequireModule module="pos"><PosPage /></RequireModule> },
+          { path: '/pos', element: <RequireModule module="pos"><PosRoute /></RequireModule> },
           { path: '/reparto', element: <DriverPage /> },
           { path: '/calidad', element: <RequireModule module="quality"><StaffQuality /></RequireModule> },
         ],

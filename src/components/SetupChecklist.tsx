@@ -1,9 +1,5 @@
 import { Link } from 'react-router'
-import { useQuery } from '@tanstack/react-query'
 import { CheckCircle2, ChevronRight, Circle } from 'lucide-react'
-import { useAuth } from '@/auth/context'
-import { useCurrentRate, useProducts, useTanks, useTenantSettings } from '@/lib/queries'
-import { supabase } from '@/lib/supabase'
 import { cn } from '@/lib/utils'
 
 type StepItem = {
@@ -18,122 +14,68 @@ type StepItem = {
  * Guided setup card shown on HomePage until the company has everything it
  * needs to sell in POS and receive orders on the web.
  */
-export function SetupChecklist() {
-  const { membership, hasModule } = useAuth()
-  const tenantId = membership!.tenant_id
-  const pos = hasModule('pos')
-  const water = hasModule('water_inventory')
-  const cash = hasModule('cash')
-  const delivery = hasModule('delivery')
-  const webOrders = hasModule('web_orders')
+export type SetupStatus = Partial<Record<'rate' | 'tanks' | 'products' | 'cash' | 'delivery' | 'payments', boolean>>
 
-  const rate = useCurrentRate(pos ? tenantId : undefined)
-  const tanks = useTanks(water ? tenantId : undefined)
-  const products = useProducts(pos ? tenantId : undefined, water)
-  const settings = useTenantSettings(webOrders ? tenantId : undefined)
-
-  const registers = useQuery({
-    queryKey: ['setup-registers', tenantId],
-    enabled: cash,
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('cash_registers')
-        .select('id, is_active')
-        .eq('tenant_id', tenantId)
-      if (error) throw error
-      return data
-    },
-  })
-
-  const zonesSlots = useQuery({
-    queryKey: ['setup-zones-slots', tenantId],
-    enabled: delivery,
-    queryFn: async () => {
-      const [z, s] = await Promise.all([
-        supabase.from('delivery_zones').select('id').eq('tenant_id', tenantId).eq('is_active', true),
-        supabase.from('delivery_slots').select('id').eq('tenant_id', tenantId).eq('is_active', true),
-      ])
-      if (z.error) throw z.error
-      if (s.error) throw s.error
-      return { zones: z.data.length, slots: s.data.length }
-    },
-  })
-
-  const loading =
-    (pos && (rate.isPending || products.isPending)) ||
-    (water && tanks.isPending) ||
-    (cash && registers.isPending) ||
-    (delivery && zonesSlots.isPending) ||
-    (webOrders && settings.isPending)
-
-  if (loading) return null
-
+export function SetupChecklist({ status, water, webOrders }: { status: SetupStatus; water: boolean; webOrders: boolean }) {
   const steps: StepItem[] = []
 
-  if (pos) {
+  if (status.rate !== undefined) {
     steps.push({
       key: 'rate',
       label: 'Cargar tasa del día',
       hint: 'Automática por BCV o fijada a mano',
       to: '/panel/tasa',
-      done: !!rate.data,
+      done: status.rate,
     })
   }
 
-  if (water) {
-    const hasFilteredTank = (tanks.data ?? []).some((t) => t.is_active && t.water_type === 'filtered')
+  if (status.tanks !== undefined) {
     steps.push({
       key: 'tanks',
       label: 'Configurar tanques de agua filtrada',
       hint: 'Para descontar litros automáticamente al vender',
       to: '/panel/agua',
-      done: hasFilteredTank,
+      done: status.tanks,
     })
   }
 
-  if (pos) {
-    const activeProds = (products.data ?? []).filter((p) => p.is_active)
-    const hasRecipeIfWater = !water || activeProds.some((p) => p.recipe !== null)
+  if (status.products !== undefined) {
     steps.push({
       key: 'products',
       label: water ? 'Activar productos y su receta en litros' : 'Activar catálogo de productos',
       hint: webOrders ? 'Marca también cuáles se piden por la web' : 'Precios en USD y atajos F1–F9',
       to: '/panel/productos',
-      done: activeProds.length > 0 && hasRecipeIfWater,
+      done: status.products,
     })
   }
 
-  if (cash) {
-    const hasRegister = (registers.data ?? []).some((r) => r.is_active)
+  if (status.cash !== undefined) {
     steps.push({
       key: 'cash',
       label: 'Crear al menos una caja activa',
       hint: 'Requerido para abrir turnos y cobrar en el POS',
       to: '/panel/caja',
-      done: hasRegister,
+      done: status.cash,
     })
   }
 
-  if (delivery) {
-    const ok = (zonesSlots.data?.zones ?? 0) > 0 && (zonesSlots.data?.slots ?? 0) > 0
+  if (status.delivery !== undefined) {
     steps.push({
       key: 'delivery',
       label: 'Definir zonas y turnos de entrega',
       hint: 'Ej: Mañana y Tarde · indispensable para recibir pedidos web',
       to: '/panel/empresa',
-      done: ok,
+      done: status.delivery,
     })
   }
 
-  if (webOrders) {
-    const pay = (settings.data?.payments ?? {}) as Record<string, string>
-    const hasPaymentInfo = !!(pay.mobile_bank && pay.mobile_phone && pay.mobile_id) || !!pay.binance
+  if (status.payments !== undefined) {
     steps.push({
       key: 'payments',
       label: 'Cargar datos de Pago móvil o Binance',
       hint: 'Para que tus clientes paguen y suban el comprobante desde el portal',
       to: '/panel/empresa',
-      done: hasPaymentInfo,
+      done: status.payments,
     })
   }
 
