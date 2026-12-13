@@ -13,6 +13,7 @@
 ---
 
 ## 2. Cuentas e Infraestructura
+- **Alta de Agualivery (2026-12-13)**. Tras verificar el respaldo cifrado 49154226891, se retiró la cuenta anterior y se creó la planta con Miguel Bolivar como dueño. La demo y el operador de Control conservaron su acceso. Los cambios de código de la demo siguen locales.
 - **Demo interactiva y borrado de empresas (2026-12-13, local)**. La demo de planta y portal simula operaciones en memoria. Control excluye las demos conocidas del MRR. El borrado definitivo contempla los dueños exclusivos y conserva cuentas con vínculos vigentes. La cuenta asociada a Agualivery permanece por su vínculo de administración.
 - **Logo de los PDF**. El manual y el acuerdo usan el SVG oficial del escritorio y Bricolage Grotesque 800. Las letras comparten línea base con los tubos. La comparación de páginas confirmó cambios visuales solo en el logotipo.
 - **Limpieza de Storage (2026-12-09)**. Se borró el último comprobante de Agualivery desde Supabase Storage, con el respaldo cifrado 48326416234 ya verificado. La consulta posterior confirmó cero objetos de Agualivery.
@@ -86,6 +87,7 @@
 **Pendiente para producción:** restaurar una copia real con acceso seguro, autorizar el cambio del workflow programado, aprovisionar operadores y TOTP en el proyecto real, y publicar migraciones, API y web en una ventana coordinada. Las cifras de carga de CI describen cuatro plantas sintéticas. La capacidad para cientos requiere una prueba representativa.
 
 ### Hecho recientemente
+- **Alta de Agualivery (2026-12-13)**. Tras verificar el respaldo cifrado 49154226891, se retiró la cuenta anterior y se creó la planta con Miguel Bolivar como dueño. La demo y el operador de Control conservaron su acceso. Los cambios de código de la demo siguen locales.
 - **Demo interactiva y borrado de empresas (2026-12-13, local)**. La demo de planta y portal simula operaciones en memoria. Control excluye las demos conocidas del MRR. El borrado definitivo contempla los dueños exclusivos y conserva cuentas con vínculos vigentes. La cuenta asociada a Agualivery permanece por su vínculo de administración.
 - **Logo de los PDF**. El manual y el acuerdo usan el SVG oficial del escritorio y Bricolage Grotesque 800. Las letras comparten línea base con los tubos. La comparación de páginas confirmó cambios visuales solo en el logotipo.
 - **Verificación de entrega (2026-12-09)**. La portada abrió la demo y el carrito sumó una recarga sin enviar un pedido. El manual y el dossier legal mantienen el plan único de US$15 al mes sin instalación.
