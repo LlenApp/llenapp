@@ -13,6 +13,7 @@
 ---
 
 ## 2. Cuentas e Infraestructura
+- **Logo del correo**. La plantilla de bienvenida y recuperación usa el logotipo oficial con los tubos alineados a la base del texto, en una imagen transparente para clientes de correo.
 - **Correo de alta de planta**. Control solicita el envío de bienvenida después de crear la empresa. El dueño define su contraseña desde un enlace de un solo uso y puede recuperar el acceso con la misma plantilla. La configuración alojada de Auth se aplica antes de publicar el frontend de Control.
 - **Alta de Agualivery (2026-12-13)**. Tras verificar el respaldo cifrado 49154226891, se retiró la cuenta anterior y se creó la planta con Miguel Bolivar como dueño. La demo y el operador de Control conservaron su acceso. Los cambios de código de la demo siguen locales.
 - **Demo interactiva y borrado de empresas (2026-12-13, local)**. La demo de planta y portal simula operaciones en memoria. Control excluye las demos conocidas del MRR. El borrado definitivo contempla los dueños exclusivos y conserva cuentas con vínculos vigentes. La cuenta asociada a Agualivery permanece por su vínculo de administración.
@@ -88,6 +89,7 @@
 **Pendiente para producción:** restaurar una copia real con acceso seguro, autorizar el cambio del workflow programado, aprovisionar operadores y TOTP en el proyecto real, y publicar migraciones, API y web en una ventana coordinada. Las cifras de carga de CI describen cuatro plantas sintéticas. La capacidad para cientos requiere una prueba representativa.
 
 ### Hecho recientemente
+- **Logo del correo**. La plantilla de bienvenida y recuperación usa el logotipo oficial con los tubos alineados a la base del texto, en una imagen transparente para clientes de correo.
 - **Correo de alta de planta**. Control solicita el envío de bienvenida después de crear la empresa. El dueño define su contraseña desde un enlace de un solo uso y puede recuperar el acceso con la misma plantilla. La configuración alojada de Auth se aplica antes de publicar el frontend de Control.
 - **Alta de Agualivery (2026-12-13)**. Tras verificar el respaldo cifrado 49154226891, se retiró la cuenta anterior y se creó la planta con Miguel Bolivar como dueño. La demo y el operador de Control conservaron su acceso. Los cambios de código de la demo siguen locales.
 - **Demo interactiva y borrado de empresas (2026-12-13, local)**. La demo de planta y portal simula operaciones en memoria. Control excluye las demos conocidas del MRR. El borrado definitivo contempla los dueños exclusivos y conserva cuentas con vínculos vigentes. La cuenta asociada a Agualivery permanece por su vínculo de administración.
