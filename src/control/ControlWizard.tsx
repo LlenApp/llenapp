@@ -38,7 +38,6 @@ const companySchema = z.object({
 const ownerSchema = z.object({
   full_name: z.string().trim().min(2, 'Escribe el nombre del dueño'),
   email: z.string().trim().email('Correo no válido'),
-  password: z.string().min(8, 'Mínimo 8 caracteres'),
 })
 
 const STEPS = ['Empresa', 'Dueño', 'Plan', 'Listo'] as const
@@ -55,23 +54,32 @@ export function ControlWizard({
   const [step, setStep] = useState(0)
   const [company, setCompany] = useState({ name: '', slug: '', legal_name: '', tax_id: '', phone: '', address: '' })
   const [slugTouched, setSlugTouched] = useState(false)
-  const [owner, setOwner] = useState({ full_name: '', email: '', password: '' })
+  const [owner, setOwner] = useState({ full_name: '', email: '' })
   const [template, setTemplate] = useState(true)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [copied, setCopied] = useState(false)
+  const base = creds.clientOrigin.replace(/\/+$/, '')
+
+  const welcome = useMutation({
+    mutationFn: async (email: string) => {
+      const { error } = await creds.client.auth.resetPasswordForEmail(email, { redirectTo: `${base}/recuperar?bienvenida=1` })
+      if (error) throw error
+    },
+  })
 
   const create = useMutation({
     mutationFn: () =>
       callControl<{ tenant_id: string }>(creds, {
         action: 'create_tenant',
         company: Object.fromEntries(Object.entries(company).filter(([, v]) => v.trim() !== '')),
-        owner,
+        owner: { full_name: owner.full_name.trim(), email: owner.email.trim(), password: crypto.randomUUID() },
         plan: 'pro',
         template: template ? 'water_plant' : 'none',
       }),
     onSuccess: () => {
       setStep(3)
       onDone()
+      welcome.mutate(owner.email.trim())
     },
   })
 
@@ -88,8 +96,7 @@ export function ControlWizard({
     else setStep(step + 1)
   }
 
-  const base = creds.clientOrigin.replace(/\/+$/, '')
-  const summary = `Acceso a Llenapp · ${company.name}\nEntrar al panel: ${base}/login\nUsuario: ${owner.email}\nContraseña temporal: la que te enviamos aparte (cámbiala al entrar).\nEnlace de pedidos para tus clientes: ${base}/${company.slug}`
+  const summary = `Acceso a Llenapp · ${company.name}\nEntrar al panel: ${base}/login\nUsuario: ${owner.email}\nDefine tu contraseña con el enlace enviado a tu correo. Si no lo encuentras, puedes solicitar otro desde «Olvidé mi contraseña».\nEnlace de pedidos para tus clientes: ${base}/${company.slug}`
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -159,9 +166,7 @@ export function ControlWizard({
             <Field id="ob-email" label="Correo del dueño" error={errors.email}>
               <Input id="ob-email" type="email" autoComplete="off" value={owner.email} onChange={(e) => setOwner((o) => ({ ...o, email: e.target.value }))} />
             </Field>
-            <Field id="ob-pass" label="Contraseña temporal" error={errors.password} hint="Envíala aparte; el dueño puede cambiarla en su panel.">
-              <Input id="ob-pass" type="password" autoComplete="new-password" value={owner.password} onChange={(e) => setOwner((o) => ({ ...o, password: e.target.value }))} />
-            </Field>
+            <p className="text-sm text-muted-foreground">Al crear la planta, el dueño recibirá un enlace para elegir su contraseña.</p>
           </div>
         )}
 
@@ -188,7 +193,15 @@ export function ControlWizard({
 
         {step === 3 && (
           <div className="space-y-3">
-            <p className="text-sm">Empresa lista. Comparte este acceso con el dueño:</p>
+            <p className="text-sm font-medium">Empresa lista</p>
+            {welcome.isPending && <p role="status" className="text-sm text-muted-foreground">Enviando el correo de bienvenida…</p>}
+            {welcome.isSuccess && <p role="status" className="text-sm">Solicitud de envío aceptada para {owner.email.trim()}.</p>}
+            {welcome.isError && (
+              <div className="space-y-2">
+                <p role="alert" className="text-sm text-destructive">La empresa quedó creada. No pudimos enviar el correo de bienvenida.</p>
+                <Button variant="outline" onClick={() => welcome.mutate(owner.email.trim())}>Reintentar envío</Button>
+              </div>
+            )}
             <pre className="rounded-md border bg-secondary/40 p-3 text-xs whitespace-pre-wrap">{summary}</pre>
             <Button variant="outline" onClick={() => navigator.clipboard.writeText(summary).then(() => setCopied(true))}>
               <Copy aria-hidden /> {copied ? 'Copiado' : 'Copiar mensaje'}
@@ -206,7 +219,7 @@ export function ControlWizard({
               {step === 2 ? 'Crear empresa' : 'Siguiente'}
             </Button>
           ) : (
-            <Button onClick={onClose}>Cerrar</Button>
+            <Button onClick={onClose} disabled={welcome.isPending}>Cerrar</Button>
           )}
         </div>
       </DialogContent>

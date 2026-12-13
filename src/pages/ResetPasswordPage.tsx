@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import { Loader2 } from 'lucide-react'
 import { useAuth } from '@/auth/context'
 import { supabase } from '@/lib/supabase'
@@ -12,11 +12,26 @@ import { Label } from '@/components/ui/label'
 export function ResetPasswordPage() {
   const { status } = useAuth()
   const navigate = useNavigate()
+  const [params] = useSearchParams()
+  const token = params.get('token_hash')
+  const welcome = params.get('bienvenida') === '1'
+  const [verified, setVerified] = useState(false)
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState(false)
+
+  async function verifyLink() {
+    if (!token) return
+    setBusy(true)
+    setError(null)
+    const { error: verifyError } = await supabase.auth.verifyOtp({ token_hash: token, type: 'recovery' })
+    setBusy(false)
+    if (verifyError) return setError('Este enlace expiró o ya fue utilizado. Solicita uno nuevo desde Iniciar sesión.')
+    setVerified(true)
+    navigate(welcome ? '/recuperar?bienvenida=1' : '/recuperar', { replace: true })
+  }
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
@@ -37,7 +52,14 @@ export function ResetPasswordPage() {
         <Logo name="Llenapp" className="mb-8" />
         <div className="space-y-4 rounded-lg border bg-card p-6 shadow-e1">
           <h1 className="text-lg font-extrabold tracking-tight">Nueva contraseña</h1>
-          {status === 'loading' ? (
+          {token && !verified ? (
+            <div className="space-y-3">
+              <p className="text-sm text-muted-foreground">{welcome ? 'Activa tu acceso de dueño para definir tu contraseña.' : 'Confirma el enlace para definir una nueva contraseña.'}</p>
+              {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+              <Button onClick={verifyLink} disabled={busy}>{busy ? 'Verificando…' : 'Continuar'}</Button>
+              {error && <Link className="block text-sm underline" to="/login">Ir a iniciar sesión</Link>}
+            </div>
+          ) : status === 'loading' ? (
             <p className="text-sm text-muted-foreground">Verificando enlace…</p>
           ) : status === 'signed-out' ? (
             <div className="space-y-3">
