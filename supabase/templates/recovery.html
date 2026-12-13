@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Configura tu contraseña de LlenApp</title>
+</head>
+<body style="margin:0;background:#f5f3ec;color:#14161a;font-family:Arial,sans-serif">
+  {{ $welcome := eq .RedirectTo (printf "%s/recuperar?bienvenida=1" .SiteURL) }}
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+    <tr><td align="center" style="padding:24px 12px">
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background:#fff;border:1px solid #dedcd4;border-radius:16px">
+        <tr><td style="padding:28px 28px 0">
+          <table role="presentation" cellspacing="0" cellpadding="0"><tr>
+            <td style="padding-right:10px"><img src="https://llenapp.com/icon-192.png" width="36" height="36" alt="" style="display:block;border:0"></td>
+            <td style="font-size:23px;font-weight:800;letter-spacing:-.4px">LlenApp</td>
+          </tr></table>
+        </td></tr>
+        <tr><td style="padding:12px 28px 28px;font-size:16px;line-height:1.55">
+          {{ if $welcome }}
+          <h1 style="font-size:28px;line-height:1.15;margin:16px 0">Te damos la bienvenida a LlenApp</h1>
+          <p>Hola{{ with index .Data "full_name" }} {{ . }}{{ end }},</p>
+          <p>Gracias por elegir LlenApp para gestionar tu planta. Tu cuenta de dueño está lista para que configures los datos de tu empresa y empieces a operar.</p>
+          {{ else }}
+          <h1 style="font-size:28px;line-height:1.15;margin:16px 0">Crea una nueva contraseña</h1>
+          <p>Recibimos una solicitud para restablecer tu acceso a LlenApp.</p>
+          {{ end }}
+          <p style="padding:12px 14px;background:#f5f3ec;border-radius:8px"><strong>Tu usuario</strong><br>{{ .Email }}</p>
+          <p><a href="{{ .SiteURL }}/recuperar?token_hash={{ .TokenHash }}{{ if $welcome }}&amp;bienvenida=1{{ end }}" style="display:inline-block;padding:13px 18px;background:#1553d6;color:#fff;border-radius:8px;text-decoration:none;font-weight:700">{{ if $welcome }}Configurar mi acceso{{ else }}Restablecer contraseña{{ end }}</a></p>
+          {{ if $welcome }}
+          <h2 style="font-size:18px;margin:24px 0 8px">Tus primeros pasos</h2>
+          <ol style="margin:0 0 18px;padding-left:22px">
+            <li>Completa los datos y horarios de tu planta.</li>
+            <li>Carga tus productos y sus tarifas de planta, delivery y mayor.</li>
+            <li>Configura la caja y prueba el portal antes de compartirlo con tus clientes.</li>
+          </ol>
+          <p>Después de elegir tu contraseña puedes volver a entrar desde <a href="https://llenapp.com/login" style="color:#1553d6">llenapp.com/login</a>.</p>
+          {{ end }}
+          <p style="font-size:14px;color:#484b53">El enlace vence y se usa una sola vez. Si necesitas ayuda, escríbenos a <a href="mailto:ayuda@llenapp.com" style="color:#1553d6">ayuda@llenapp.com</a>. Si este correo llegó por error, puedes ignorarlo.</p>
+          <p style="margin-bottom:0;font-weight:700">Equipo de LlenApp</p>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>

@@ -1,5 +1,5 @@
 import { lazy, Suspense, type ComponentType } from 'react'
-import { createBrowserRouter, Link, Navigate, RouterProvider, useParams } from 'react-router'
+import { createBrowserRouter, Link, Navigate, Outlet, RouterProvider, useParams, type RouteObject } from 'react-router'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
   ArrowLeft, BarChart3, Building2, ClipboardList, Contact, DollarSign, Droplets, FlaskConical, History, Home, Package, Receipt,
@@ -37,6 +37,7 @@ function page<T extends Record<string, unknown>>(load: () => Promise<T>, name: k
   )
 }
 
+const DemoPage = page(() => import('@/pages/public/DemoPage'), 'DemoPage')
 const LandingPage = page(() => import('@/pages/LandingPage'), 'LandingPage')
 const PublicNotePage = page(() => import('@/pages/PublicNotePage'), 'PublicNotePage')
 const OrderPortalPage = page(() => import('@/pages/public/OrderPortalPage'), 'OrderPortalPage')
@@ -168,7 +169,7 @@ function StaffQuality() {
   )
 }
 
-const router = createBrowserRouter([
+const appRoutes: RouteObject[] = [
   { path: '/', element: <RootEntry /> },
   { path: '/login', element: <LoginPage /> },
   { path: '/recuperar', element: <ResetPasswordPage /> },
@@ -223,17 +224,21 @@ const router = createBrowserRouter([
   },
   { path: '/:slug', element: <DirectPortalRoute /> },
   { path: '*', element: <NotFoundPage /> },
+]
+
+const router = createBrowserRouter([
+  { path: '/demo', element: <DemoPage /> },
+  { path: '/demo-llenapp', element: <Navigate to="/demo?vista=portal" replace /> },
+  { element: <AuthProvider><Outlet /></AuthProvider>, children: appRoutes },
 ])
 
 export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <ContextMenuGuard />
-      <AuthProvider>
-        <Suspense fallback={<FullPageLoading />}>
-          <RouterProvider router={router} />
-        </Suspense>
-      </AuthProvider>
+      <Suspense fallback={<FullPageLoading />}>
+        <RouterProvider router={router} />
+      </Suspense>
     </QueryClientProvider>
   )
 }

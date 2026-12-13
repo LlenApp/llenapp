@@ -284,7 +284,7 @@ function ControlDashboard({ creds, onSignOut }: { creds: ControlCredentials; onS
   const warningCount = tenants.filter((t) => t.license.status === 'warning').length
   const suspendedCount = tenants.filter((t) => t.license.status === 'suspended').length
   const estimatedMrr = tenants
-    .filter((t) => t.license.status !== 'suspended')
+    .filter((t) => t.slug !== 'demo-llenapp' && t.slug !== 'demo1' && t.license.status !== 'suspended')
     .length * 15
 
   const q = search.trim().toLowerCase()

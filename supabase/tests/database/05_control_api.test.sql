@@ -4,7 +4,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(30);
+select plan(34);
 
 create function pg_temp.new_user(p_email text) returns uuid language plpgsql as $$
 declare v_id uuid := gen_random_uuid();
@@ -131,10 +131,15 @@ select is((select count(*)::int from public.products where tenant_id = pg_temp.i
 select is((select count(*)::int from public.tenant_members where tenant_id = pg_temp.id('a')), 2, 'reset keeps the people');
 select ok((select count(*) from public.tenant_modules where tenant_id = pg_temp.id('b')) > 0, 'other companies are untouched');
 
+insert into public.platform_admins (user_id) values (pg_temp.id('owner'));
 select pg_temp.as_server();
-select public.control_delete_tenant(pg_temp.id('b'));
+select is((public.control_delete_tenant(pg_temp.id('b')) ->> 'owner_accounts_released')::int, 1, 'permanent delete releases the exclusive owner');
+select is((public.control_delete_tenant(pg_temp.id('a')) ->> 'owner_accounts_preserved')::int, 1, 'permanent delete preserves a shared owner');
 select pg_temp.logout();
 select ok(not exists (select 1 from public.tenants where id = pg_temp.id('b')), 'delete removes the company');
+
+select ok(not exists (select 1 from auth.users where id = pg_temp.id('b_owner')), 'the exclusive owner login is gone');
+select lives_ok($$ select pg_temp.new_user('bown@c.test') $$, 'the former owner email can register again');
 
 -- The purge flag does not unlock anything for app users.
 select pg_temp.login(pg_temp.id('owner'));

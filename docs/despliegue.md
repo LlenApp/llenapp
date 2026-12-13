@@ -95,6 +95,24 @@ El sistema compila **dos sitios estáticos independientes** desde este mismo rep
    - Custom domain: `control.llenapp.com`
 3. Opcional recomendado (gratis): en Cloudflare **Zero Trust → Access → Applications**, protege `control.llenapp.com` con una política de correo (One-Time PIN a tu email) para doble capa de seguridad.
 
+### Correo de bienvenida para el dueño de una planta
+
+El asistente de alta solicita el correo después de que se crea la planta. Si el
+envío falla, Control permite reintentarlo sin volver a crear la empresa.
+
+1. En **Authentication → URL Configuration**, comprueba que el **Site URL** sea
+   `https://llenapp.com`. Conserva las URL actuales y añade
+   `https://llenapp.com/recuperar?bienvenida=1` a las redirecciones permitidas.
+2. En **Authentication → Email Templates → Reset password**, usa el asunto
+   **Configura tu contraseña de LlenApp** y copia el HTML desde
+   `supabase/templates/recovery.html`. La misma plantilla muestra la bienvenida
+   o la recuperación normal según la redirección. Conserva el SMTP existente.
+3. Publica primero el sitio web con la ruta `/recuperar` actualizada y después
+   Control. Prueba el alta con una cuenta de prueba y comprueba que el enlace se
+   use una sola vez. Comprueba también la recuperación desde la pantalla de acceso.
+
+---
+
 ## 4. Tasa BCV automática
 
 El flujo `.github/workflows/bcv-rate.yml` lee la tasa oficial del BCV a las 7:00 a. m. y 6:00 p. m.

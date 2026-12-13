@@ -13,6 +13,11 @@
 ---
 
 ## 2. Cuentas e Infraestructura
+- **Correo de alta de planta**. Control solicita el envío de bienvenida después de crear la empresa. El dueño define su contraseña desde un enlace de un solo uso y puede recuperar el acceso con la misma plantilla. La configuración alojada de Auth se aplica antes de publicar el frontend de Control.
+- **Alta de Agualivery (2026-12-13)**. Tras verificar el respaldo cifrado 49154226891, se retiró la cuenta anterior y se creó la planta con Miguel Bolivar como dueño. La demo y el operador de Control conservaron su acceso. Los cambios de código de la demo siguen locales.
+- **Demo interactiva y borrado de empresas (2026-12-13, local)**. La demo de planta y portal simula operaciones en memoria. Control excluye las demos conocidas del MRR. El borrado definitivo contempla los dueños exclusivos y conserva cuentas con vínculos vigentes. La cuenta asociada a Agualivery permanece por su vínculo de administración.
+- **Logo de los PDF**. El manual y el acuerdo usan el SVG oficial del escritorio y Bricolage Grotesque 800. Las letras comparten línea base con los tubos. La comparación de páginas confirmó cambios visuales solo en el logotipo.
+- **Limpieza de Storage (2026-12-09)**. Se borró el último comprobante de Agualivery desde Supabase Storage, con el respaldo cifrado 48326416234 ya verificado. La consulta posterior confirmó cero objetos de Agualivery.
 - **Preparación comercial (2026-12-09)**. El portal muestra el aviso de privacidad en el registro y el pedido. El manual refleja el plan único sin instalación. El respaldo 48326416234 se verificó antes de retirar Agualivery con autorización expresa. Solo queda la demo en producción.
 - **Portada (2026-12-09)**. Se retiró la nota al pie de la tarifa de Odoo. La modalidad anual se indica junto al precio.
 - **Publicación del plan único (2026-12-09)**. PR #31 unido, respaldo 48266113804 verificado, siete migraciones aplicadas, create-staff v6 y demo-llenapp activos. Cloudflare publicó web 4e8497da y Control 3a721644. El correo de prueba se validó y se ajustó la longitud a seis dígitos.
@@ -83,6 +88,11 @@
 **Pendiente para producción:** restaurar una copia real con acceso seguro, autorizar el cambio del workflow programado, aprovisionar operadores y TOTP en el proyecto real, y publicar migraciones, API y web en una ventana coordinada. Las cifras de carga de CI describen cuatro plantas sintéticas. La capacidad para cientos requiere una prueba representativa.
 
 ### Hecho recientemente
+- **Correo de alta de planta**. Control solicita el envío de bienvenida después de crear la empresa. El dueño define su contraseña desde un enlace de un solo uso y puede recuperar el acceso con la misma plantilla. La configuración alojada de Auth se aplica antes de publicar el frontend de Control.
+- **Alta de Agualivery (2026-12-13)**. Tras verificar el respaldo cifrado 49154226891, se retiró la cuenta anterior y se creó la planta con Miguel Bolivar como dueño. La demo y el operador de Control conservaron su acceso. Los cambios de código de la demo siguen locales.
+- **Demo interactiva y borrado de empresas (2026-12-13, local)**. La demo de planta y portal simula operaciones en memoria. Control excluye las demos conocidas del MRR. El borrado definitivo contempla los dueños exclusivos y conserva cuentas con vínculos vigentes. La cuenta asociada a Agualivery permanece por su vínculo de administración.
+- **Logo de los PDF**. El manual y el acuerdo usan el SVG oficial del escritorio y Bricolage Grotesque 800. Las letras comparten línea base con los tubos. La comparación de páginas confirmó cambios visuales solo en el logotipo.
+- **Verificación de entrega (2026-12-09)**. La portada abrió la demo y el carrito sumó una recarga sin enviar un pedido. El manual y el dossier legal mantienen el plan único de US$15 al mes sin instalación.
 - **Portada (2026-12-09)**. Se retiró la nota al pie de la tarifa de Odoo. La modalidad anual se indica junto al precio.
 - **Revisión del portal y manual (2026-12-09)**. La demo pide usar datos ficticios y el manual enumera los módulos de US$15 al mes. El piloto local verificó OTP, pedido por cédula, cobro, despacho y cierre ciego con diferencia cero.
 - **Publicación verificada (2026-12-09)**. La portada abre la demo en producción y permite añadir al carrito. Supabase registró las siete migraciones con versiones 20261209140558, 20261209140629, 20261209140637, 20261209140647, 20261209140754, 20261209140801 y 20261209140813, en el orden del PR #31. Antes del próximo db push, reconciliar el historial con los archivos del repositorio.
