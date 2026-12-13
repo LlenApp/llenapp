@@ -830,6 +830,8 @@ isOneToOne: false
 "delete_quality_check":
 { Args: { "p_check_id": number }; Returns: undefined
                            },
+"get_panel_home_sdui":
+{ Args: { "p_tenant_id": string }; Returns: Json },
 "get_pos_bootstrap":
 { Args: { "p_tenant_id": string }; Returns: Json },
 "get_current_rate":

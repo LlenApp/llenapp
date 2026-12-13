@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { z } from 'zod'
-import { rateSchema } from '@/lib/queries'
+import { rateSchema } from '@/lib/rateSchema'
 import { supabase } from '@/lib/supabase'
 
 export const shiftSchema = z

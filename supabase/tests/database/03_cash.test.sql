@@ -5,7 +5,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(46);
+select plan(54);
 
 -- ---------------------------------------------------------------------
 -- Helpers
@@ -258,6 +258,25 @@ select is(
      and action = 'UPDATE' and new_data ->> 'id' = pg_temp.id('shift')::text
      and old_data ->> 'status' = 'open' and new_data ->> 'status' = 'closed'),
   1, 'Reconciliation has exactly one auditable close transition');
+
+
+select ok(not has_function_privilege('anon','public.get_panel_home_sdui(uuid)','EXECUTE'), 'anonymous cannot load owner dashboard');
+select pg_temp.login(pg_temp.id('station'));
+select throws_ok($$select public.get_panel_home_sdui(pg_temp.id('t'))$$,'42501',null,'station cannot load owner dashboard');
+select pg_temp.logout();
+select pg_temp.login(pg_temp.id('owner2'));
+select throws_ok($$select public.get_panel_home_sdui(pg_temp.id('t'))$$,'42501',null,'another plant owner cannot load this dashboard');
+select pg_temp.logout();
+
+select pg_temp.login(pg_temp.id('owner'));
+insert into vals select 'home-sdui',public.get_panel_home_sdui(pg_temp.id('t'))::text;
+select is(pg_temp.val('home-sdui')::jsonb->>'schemaVersion','1','dashboard renders versioned SDUI');
+select is((select jsonb_array_length(s->'points') from jsonb_array_elements(pg_temp.val('home-sdui')::jsonb->'sections') s where s->>'type'='weekly_chart'),7,'weekly chart always includes seven points');
+select is((select s->'points'->6->>'date' from jsonb_array_elements(pg_temp.val('home-sdui')::jsonb->'sections') s where s->>'type'='weekly_chart'),(now() at time zone 'America/Caracas')::date::text,'last chart point uses Caracas calendar');
+select is((select (s->>'usd')::numeric from jsonb_array_elements(pg_temp.val('home-sdui')::jsonb->'sections') s where s->>'type'='kpi_grid'),
+  (select coalesce(sum(total_usd),0) from public.sales where tenant_id=pg_temp.id('t') and status='completed'), 'today totals exclude voided sales');
+select is(pg_temp.val('home-sdui')::jsonb->>'revision',public.get_panel_home_sdui(pg_temp.id('t'))->>'revision','identical dashboard state has stable revision');
+select pg_temp.logout();
 
 select * from finish();
 rollback;

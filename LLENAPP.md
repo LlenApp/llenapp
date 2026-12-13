@@ -13,6 +13,7 @@
 ---
 
 ## 2. Cuentas e Infraestructura
+- **SDUI de Inicio (local)**. get_panel_home_sdui entrega una vista v1 para dueño y administrador, con una sola consulta de datos. La gráfica y los totales se agregan en PostgreSQL con fecha de Caracas. React valida el contrato y resuelve únicamente acciones conocidas. Migración pendiente de publicación.
 - **Rendimiento del Panel y POS (local)**. Cada dominio del Panel carga bajo demanda. El POS obtiene cajas y turnos, tasa y catálogo con get_pos_bootstrap mientras espera el PIN. La migración está pendiente de revisión y publicación. SDUI corresponde a la etapa siguiente.
 - **Liberación de correos (2026-12-13)**. Supabase registró el archivo local 20261213182826 como versión remota 20261213212450, tras verificar el respaldo 49165671341. La prueba en producción se revirtió y confirmó la reutilización del correo exclusivo, la conservación del dueño compartido, la demo con cuatro productos y el MRR en cero.
 - **Logo del correo**. La plantilla de bienvenida y recuperación usa el logotipo oficial con los tubos alineados a la base del texto, en una imagen transparente para clientes de correo.
@@ -91,6 +92,7 @@
 **Pendiente para producción:** restaurar una copia real con acceso seguro, autorizar el cambio del workflow programado, aprovisionar operadores y TOTP en el proyecto real, y publicar migraciones, API y web en una ventana coordinada. Las cifras de carga de CI describen cuatro plantas sintéticas. La capacidad para cientos requiere una prueba representativa.
 
 ### Hecho recientemente
+- **SDUI de Inicio (local)**. get_panel_home_sdui entrega una vista v1 para dueño y administrador, con una sola consulta de datos. La gráfica y los totales se agregan en PostgreSQL con fecha de Caracas. React valida el contrato y resuelve únicamente acciones conocidas. Migración pendiente de publicación.
 - **Rendimiento del Panel y POS (local)**. Cada dominio del Panel carga bajo demanda. El POS obtiene cajas y turnos, tasa y catálogo con get_pos_bootstrap mientras espera el PIN. La migración está pendiente de revisión y publicación. SDUI corresponde a la etapa siguiente.
 - **Liberación de correos (2026-12-13)**. Supabase registró el archivo local 20261213182826 como versión remota 20261213212450, tras verificar el respaldo 49165671341. La prueba en producción se revirtió y confirmó la reutilización del correo exclusivo, la conservación del dueño compartido, la demo con cuatro productos y el MRR en cero.
 - **Logo del correo**. La plantilla de bienvenida y recuperación usa el logotipo oficial con los tubos alineados a la base del texto, en una imagen transparente para clientes de correo.
