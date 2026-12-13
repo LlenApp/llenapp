@@ -21,9 +21,9 @@ declare
   v_filtered record;
   v_reminders bigint;
   v_maintenance bigint;
-  v_notices jsonb := '[]';
-  v_sections jsonb := '[]';
-  v_setup jsonb := '{}';
+  v_notices jsonb := '[]'::jsonb;
+  v_sections jsonb := '[]'::jsonb;
+  v_setup jsonb := '{}'::jsonb;
   v_payments jsonb;
 begin
   if auth.uid() is null
