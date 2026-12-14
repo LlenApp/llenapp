@@ -13,6 +13,9 @@
 ---
 
 ## 2. Cuentas e Infraestructura
+
+- **Demo operativa (local)**. La portada abre el panel de Agua Cristalina sin autenticacion. Se retiraron las capturas de la demo y se ampliaron los flujos de planta y portal. La entrada aislada no importa el cliente de Supabase. Los cambios viven en memoria y se descartan al recargar. Pendiente de publicar.
+- **Rendimiento y SDUI (2026-12-13)**. PR #36 publicado en Cloudflare Pages (`823c605c`) con respaldo cifrado `49172895807` verificado. Supabase: `pos_bootstrap` en `20261213223629` y `panel_home_sdui` en `20261213223635`. Prueba revertida, aislamiento entre plantas y demo verificados. MRR en US$0.
 - **Precarga del POS**. Inicio prepara únicamente el código del POS en tiempo libre, después de recibir sus datos. Con ahorro de datos o sin soporte de la API de tiempo libre se conserva la carga por interacción.
 - **Arranque paralelo del POS (local)**. Al entrar al POS, se inicia get_pos_bootstrap en paralelo con la carga de la pantalla. El enlace del Panel prepara ambas tareas al detectar interacción. El formulario de cobro se descarga después de añadir el primer producto y la consulta de reparto se separó del diálogo de pedidos.
 - **SDUI de Inicio (local)**. get_panel_home_sdui entrega una vista v1 para dueño y administrador, con una sola consulta de datos. La gráfica y los totales se agregan en PostgreSQL con fecha de Caracas. React valida el contrato y resuelve únicamente acciones conocidas. Migración pendiente de publicación.
@@ -94,6 +97,9 @@
 **Pendiente para producción:** restaurar una copia real con acceso seguro, autorizar el cambio del workflow programado, aprovisionar operadores y TOTP en el proyecto real, y publicar migraciones, API y web en una ventana coordinada. Las cifras de carga de CI describen cuatro plantas sintéticas. La capacidad para cientos requiere una prueba representativa.
 
 ### Hecho recientemente
+
+- **Demo operativa (local)**. La portada abre el panel de Agua Cristalina sin autenticacion. Se retiraron las capturas de la demo y se ampliaron los flujos de planta y portal. La entrada aislada no importa el cliente de Supabase. Los cambios viven en memoria y se descartan al recargar. Pendiente de publicar.
+- **Rendimiento y SDUI (2026-12-13)**. PR #36 publicado en Cloudflare Pages (`823c605c`) con respaldo cifrado `49172895807` verificado. Supabase: `pos_bootstrap` en `20261213223629` y `panel_home_sdui` en `20261213223635`. Prueba revertida, aislamiento entre plantas y demo verificados. MRR en US$0.
 - **Precarga del POS**. Inicio prepara únicamente el código del POS en tiempo libre, después de recibir sus datos. Con ahorro de datos o sin soporte de la API de tiempo libre se conserva la carga por interacción.
 - **Arranque paralelo del POS (local)**. Al entrar al POS, se inicia get_pos_bootstrap en paralelo con la carga de la pantalla. El enlace del Panel prepara ambas tareas al detectar interacción. El formulario de cobro se descarga después de añadir el primer producto y la consulta de reparto se separó del diálogo de pedidos.
 - **SDUI de Inicio (local)**. get_panel_home_sdui entrega una vista v1 para dueño y administrador, con una sola consulta de datos. La gráfica y los totales se agregan en PostgreSQL con fecha de Caracas. React valida el contrato y resuelve únicamente acciones conocidas. Migración pendiente de publicación.
