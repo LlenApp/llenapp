@@ -247,7 +247,7 @@ const appRoutes: RouteObject[] = [
 
 const router = createBrowserRouter([
   { path: '/demo', element: <DemoPage /> },
-  { path: '/demo-llenapp', element: <Navigate to="/demo?vista=portal" replace /> },
+  { path: '/demo-llenapp', element: <Navigate to="/demo" replace /> },
   { element: <AuthProvider><Outlet /></AuthProvider>, children: appRoutes },
 ])
 
