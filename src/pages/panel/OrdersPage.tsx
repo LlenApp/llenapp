@@ -520,7 +520,7 @@ function PaymentReports({ orderId, tenantId, reports, onChanged }: { orderId: st
                   </p>
                   {r.review_note && <p className="text-xs">Nota: {r.review_note}</p>}
                 </div>
-                <Badge variant={r.status === 'accepted' ? 'success' : r.status === 'pending' ? 'warning' : 'outline'}>
+                <Badge variant={r.status === 'accepted' ? 'success' : r.status === 'pending' ? 'warning' : 'destructive'}>
                   {r.status === 'accepted' ? 'Aceptado' : r.status === 'pending' ? 'Por revisar' : 'Rechazado'}
                 </Badge>
               </div>

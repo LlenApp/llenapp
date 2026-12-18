@@ -3,14 +3,14 @@ import { Droplet } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 /**
- * Official LlenApp app icon (Brand Manual v1.0, Page 7):
- * Two vertical tubes on Tinta (#14161A) — left nearly full, right half full.
+ * Official LlenApp app icon (Identidad 2.1, "Noche" variant):
+ * Two vertical tubes on Noche (#0B111D) — left nearly full, right half full.
  */
 export function LlenappMark({ className }: { className?: string }) {
   const id = useId()
   return (
     <svg viewBox="0 0 40 40" fill="none" aria-hidden className={cn('size-9 shrink-0', className)}>
-      <rect width="40" height="40" rx="9.5" fill="#14161A" />
+      <rect width="40" height="40" rx="9.5" fill="#0B111D" />
       <defs>
         <clipPath id={`${id}-l`}>
           <rect x="10.2" y="7.5" width="7.4" height="25" rx="3.7" />
@@ -22,11 +22,11 @@ export function LlenappMark({ className }: { className?: string }) {
       <g clipPath={`url(#${id}-l)`}>
         <rect x="9" y="13.2" width="10" height="20" fill="#2F7DFF" />
       </g>
-      <rect x="10.2" y="7.5" width="7.4" height="25" rx="3.7" stroke="#F5F3EC" strokeWidth="2.3" />
+      <rect x="10.2" y="7.5" width="7.4" height="25" rx="3.7" stroke="#F2F6FF" strokeWidth="2.3" />
       <g clipPath={`url(#${id}-r)`}>
         <rect x="21" y="21.5" width="10" height="12" fill="#2F7DFF" />
       </g>
-      <rect x="22.4" y="7.5" width="7.4" height="25" rx="3.7" stroke="#F5F3EC" strokeWidth="2.3" />
+      <rect x="22.4" y="7.5" width="7.4" height="25" rx="3.7" stroke="#F2F6FF" strokeWidth="2.3" />
     </svg>
   )
 }

@@ -551,8 +551,8 @@ export function OrderPortalPage() {
               <p className="mt-2 text-sm font-semibold text-primary">Demo pública. Usa datos ficticios. Los pedidos de prueba no generan cobros ni entregas reales.</p>
             )}
             <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary">
-                <span className="size-1.5 rounded-full bg-primary" aria-hidden />
+              <span className="pill-gloss inline-flex items-center gap-1.5 rounded-full bg-success-solid px-2.5 py-1 text-[11px] font-semibold">
+                <span className="size-1.5 rounded-full bg-white" aria-hidden />
                 Pedidos abiertos
               </span>
               {c.rate_ves ? (
@@ -1121,7 +1121,7 @@ export function OrderPortalPage() {
               type="submit"
               form="order-form"
               size="pos"
-              className="h-12 shrink-0 rounded-xl px-4 font-bold sm:px-6"
+              className="bg-corriente h-12 shrink-0 rounded-full px-5 font-bold text-white hover:bg-transparent hover:brightness-110 disabled:bg-none sm:px-7"
               disabled={order.isPending}
               aria-busy={order.isPending}
             >

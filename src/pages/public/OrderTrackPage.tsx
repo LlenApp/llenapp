@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Check, MessageCircle } from 'lucide-react'
 import { Skeleton } from '@/components/ui/skeleton'
 import { LlenappWordmark, Logo } from '@/components/Logo'
+import { StatusBadge } from '@/components/OrderBadges'
 import { formatDate, formatDateTime, formatQty, formatUsd, formatVes, round2 } from '@/lib/format'
 import { ORDER_STATUS_LABELS, publicOrderSchema } from '@/lib/orders'
 import { PayOrderCard } from './PayOrderCard'
@@ -87,16 +88,7 @@ export function OrderTrackPage() {
               </p>
               <h1 className="mt-0.5 font-display text-xl font-extrabold">Pedido N° {String(o.number).padStart(4, '0')}</h1>
             </div>
-            <span
-              className={cn(
-                'rounded-full border px-3 py-1 text-xs font-semibold',
-                cancelled
-                  ? 'border-destructive/30 bg-destructive-muted text-destructive'
-                  : 'border-primary/30 bg-primary/10 text-primary',
-              )}
-            >
-              {ORDER_STATUS_LABELS[o.status]}
-            </span>
+            <StatusBadge status={o.status} />
           </div>
           <p className="mt-1.5 text-xs text-muted-foreground">
             {formatDate(o.delivery_date)}

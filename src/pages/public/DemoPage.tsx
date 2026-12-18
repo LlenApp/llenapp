@@ -3,6 +3,9 @@ import { Link, useSearchParams } from 'react-router'
 import { Logo, LlenappWordmark } from '@/components/Logo'
 import { Select } from '@/components/Field'
 import { DemoPlantModules } from './DemoPlantModules'
+import { ClipboardList, PackageCheck } from 'lucide-react'
+import { KpiCard } from '@/components/KpiCard'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 
 const initialProducts = [
@@ -97,8 +100,9 @@ export function DemoPage() {
         <h1 className="font-display text-3xl font-extrabold">{portal ? 'Haz tu pedido' : view === 'Inicio' ? 'Panel de la planta' : view === 'POS' ? 'Punto de venta' : view}</h1>
         {!portal && (view === 'Inicio' || view === 'Reportes') && (
           <section className="grid gap-3 sm:grid-cols-3">
-            {[['Pedidos pendientes', orders.filter((order) => order.status === 'Pendiente').length], ['Entregados', orders.filter((order) => order.status === 'Entregado').length], ['Ventas de la sesión', money(sales)]].map(([label, value]) =>
-              <div key={label} className={box}><p className="text-muted-foreground">{label}</p><p className="mt-2 text-3xl font-bold">{value}</p></div>)}
+            <KpiCard highlight label="Ventas de la sesión" value={money(sales)} sub={salesHistory.length + ' venta(s) en la demo'} />
+            <KpiCard label="Pedidos pendientes" icon={ClipboardList} value={String(orders.filter((order) => order.status === 'Pendiente').length)} />
+            <KpiCard label="Entregados" icon={PackageCheck} value={String(orders.filter((order) => order.status === 'Entregado').length)} />
           </section>
         )}
         {!portal && (view === 'Inicio' || view === 'Reportes') && (
@@ -117,14 +121,17 @@ export function DemoPage() {
             </ul>
           </section>
         )}
-        {portal && latest && <div role="status" className={box}>Pedido de prueba #{latest.id} · {latest.status} · {money(latest.amount)}</div>}
+        {portal && latest && <div role="status" className={box + ' flex flex-wrap items-center gap-3'}>
+          <span>Pedido de prueba #{latest.id} · {money(latest.amount)}</span>
+          <Badge variant={latest.status === 'Entregado' ? 'success' : latest.status === 'En reparto' ? 'info' : 'warning'}>{latest.status}</Badge>
+        </div>}
         {(portal || view === 'POS' || view === 'Productos') && (
           <div className="grid gap-4 lg:grid-cols-[1fr_22rem]">
             <section className="grid content-start gap-3 sm:grid-cols-2" aria-label="Catálogo">
               {products.map((product, index) => <article key={index} className={box}>
                 <h2 className="text-lg font-bold">{product.name}</h2>
-                {portal ? <p className="mt-2">{money(product.prices[1])}</p> : <dl className="my-3 grid grid-cols-3 gap-2 text-sm">
-                  {rates.map((rate, i) => <div key={rate}><dt className="text-muted-foreground">{rate}</dt><dd className="font-semibold">{money(product.prices[i])}</dd></div>)}
+                {portal ? <p className="mt-2 font-display text-2xl font-extrabold tabular-nums">{money(product.prices[1])}</p> : <dl className="my-3 grid gap-1 text-sm 2xl:grid-cols-3 2xl:gap-2">
+                  {rates.map((rate, i) => <div key={rate} className="flex min-w-0 justify-between gap-2 2xl:block"><dt className="text-muted-foreground">{rate}</dt><dd className="font-semibold tabular-nums">{money(product.prices[i])}</dd></div>)}
                 </dl>}
                 {(portal || view === 'POS') && <Button className="mt-3" onClick={() => add(index)} aria-label={'Agregar ' + product.name}>Agregar</Button>}
               </article>)}
@@ -156,8 +163,11 @@ export function DemoPage() {
                   <option>Efectivo USD</option><option>Efectivo Bs</option><option>Pago móvil</option><option>Transferencia</option>
                 </Select>
               </label>}
-              <p className="text-xl font-bold">Total {money(total(cart, products))}</p>
-              <Button type="submit" disabled={!cart.length || (!portal && !turnOpen)}>{portal ? 'Hacer pedido de prueba' : 'Simular cobro'}</Button>
+              <p className="flex items-baseline justify-between gap-3">
+                <span className="text-[12px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">Total</span>
+                <span className="font-display text-4xl leading-none font-extrabold tracking-tight tabular-nums">{money(total(cart, products))}</span>
+              </p>
+              <Button type="submit" size="lg" className="bg-corriente w-full rounded-full text-white hover:bg-transparent hover:brightness-110 disabled:bg-none" disabled={!cart.length || (!portal && !turnOpen)}>{portal ? 'Hacer pedido de prueba' : 'Simular cobro'}</Button>
               {!portal && <p role="status" className="text-sm text-muted-foreground">{turnOpen ? 'Cobrado en este turno: ' + money(sales - shiftStart) : 'Caja cerrada'}</p>}
             </form>}
           </div>
@@ -176,7 +186,10 @@ export function DemoPage() {
         </form>}
         {!portal && (view === 'Pedidos' || view === 'Despacho') && <section className="grid gap-3 lg:grid-cols-2" aria-label="Pedidos de prueba">
           {orders.map((order) => <article className={box + ' space-y-2'} key={order.id}>
-            <h2 className="text-lg font-bold">Pedido #{order.id} · {order.status}</h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-lg font-bold">Pedido #{order.id}</h2>
+              <Badge variant={order.status === 'Entregado' ? 'success' : order.status === 'En reparto' ? 'info' : 'warning'}>{order.status}</Badge>
+            </div>
             <p>{order.detail} · {money(order.amount)}</p>
             {order.status !== 'Entregado' && <Button onClick={() => {
               const status = order.status === 'Pendiente' ? 'En reparto' : 'Entregado'

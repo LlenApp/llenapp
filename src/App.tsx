@@ -100,7 +100,7 @@ function RootEntry() {
   const forceLanding = new URLSearchParams(window.location.search).has('landing')
   // While loading, a plain screen in the landing's own color: never the panel skeleton,
   // which made the commercial page flash something else before appearing.
-  const blank = <div className="min-h-svh bg-[#0F1114]" aria-busy="true" />
+  const blank = <div className="min-h-svh bg-[#080D18]" aria-busy="true" />
   const landing = (
     <Suspense fallback={blank}>
       <LandingPage />

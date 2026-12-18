@@ -74,34 +74,34 @@ export function QrPosterDialog({
         </div>
 
         {layout === 'poster' ? (
-          <div className="print-sheet mx-auto w-full max-w-sm rounded-xl border-2 border-[#14161A] bg-[#F5F3EC] p-7 text-center text-[#14161A]">
-            <p className="text-xs font-semibold tracking-widest text-[#57564F] uppercase">Pedidos a domicilio</p>
-            <h3 className="mt-1 font-display text-2xl font-extrabold tracking-tight text-[#14161A]">{companyName}</h3>
-            <p className="mt-1.5 text-sm text-[#57564F]">Escanea con la cámara de tu celular y pide tu recarga en segundos</p>
+          <div className="print-sheet mx-auto w-full max-w-sm rounded-xl border-2 border-[#0B111D] bg-[#F2F6FF] p-7 text-center text-[#0B111D]">
+            <p className="text-xs font-semibold tracking-widest text-[#4A5878] uppercase">Pedidos a domicilio</p>
+            <h3 className="mt-1 font-display text-2xl font-extrabold tracking-tight text-[#0B111D]">{companyName}</h3>
+            <p className="mt-1.5 text-sm text-[#4A5878]">Escanea con la cámara de tu celular y pide tu recarga en segundos</p>
 
-            <div className="mx-auto my-5 size-52 rounded-xl border-2 border-[#14161A] bg-white p-3.5">
+            <div className="mx-auto my-5 size-52 rounded-xl border-2 border-[#0B111D] bg-white p-3.5">
               <div className="size-full [&_svg]:size-full" dangerouslySetInnerHTML={{ __html: qrSvg }} />
             </div>
 
-            <p className="rounded-md bg-[#14161A] px-3 py-2 font-mono text-xs font-semibold text-[#F5F3EC]">{cleanUrl}</p>
-            <p className="mt-2 text-xs text-[#57564F]">Pagas al recibir o antes por Pago móvil · Sin descargar nada</p>
+            <p className="rounded-md bg-[#0B111D] px-3 py-2 font-mono text-xs font-semibold text-[#F2F6FF]">{cleanUrl}</p>
+            <p className="mt-2 text-xs text-[#4A5878]">Pagas al recibir o antes por Pago móvil · Sin descargar nada</p>
 
-            <div className="mt-5 flex items-center justify-center gap-1.5 border-t border-[#DEDAD0] pt-3 text-[11px] text-[#57564F]">
+            <div className="mt-5 flex items-center justify-center gap-1.5 border-t border-[#D5DEF2] pt-3 text-[11px] text-[#4A5878]">
               <span>Con tecnología</span>
-              <LlenappWordmark size="sm" mono className="text-[#14161A]" />
+              <LlenappWordmark size="sm" mono className="text-[#0B111D]" />
             </div>
           </div>
         ) : (
-          <div className="print-sheet grid grid-cols-2 gap-3 rounded-lg bg-[#F5F3EC] p-4 text-[#14161A] sm:grid-cols-3">
+          <div className="print-sheet grid grid-cols-2 gap-3 rounded-lg bg-[#F2F6FF] p-4 text-[#0B111D] sm:grid-cols-3">
             {Array.from({ length: 6 }, (_, i) => (
-              <div key={i} className="flex flex-col items-center rounded-lg border border-dashed border-[#14161A]/50 bg-white p-3 text-center">
-                <p className="line-clamp-1 font-display text-xs font-extrabold text-[#14161A]">{companyName}</p>
-                <p className="text-[10px] text-[#57564F]">Escanea para recargar</p>
+              <div key={i} className="flex flex-col items-center rounded-lg border border-dashed border-[#0B111D]/50 bg-white p-3 text-center">
+                <p className="line-clamp-1 font-display text-xs font-extrabold text-[#0B111D]">{companyName}</p>
+                <p className="text-[10px] text-[#4A5878]">Escanea para recargar</p>
                 <div className="my-2 size-24 [&_svg]:size-full" dangerouslySetInnerHTML={{ __html: qrSvg }} />
-                <p className="max-w-full truncate font-mono text-[9px] font-semibold text-[#14161A]">{cleanUrl}</p>
-                <div className="mt-1.5 flex items-center gap-1 text-[8px] text-[#57564F]">
+                <p className="max-w-full truncate font-mono text-[9px] font-semibold text-[#0B111D]">{cleanUrl}</p>
+                <div className="mt-1.5 flex items-center gap-1 text-[8px] text-[#4A5878]">
                   <span>vía</span>
-                  <LlenappWordmark size="sm" mono className="origin-left scale-75 text-[#14161A]" />
+                  <LlenappWordmark size="sm" mono className="origin-left scale-75 text-[#0B111D]" />
                 </div>
               </div>
             ))}

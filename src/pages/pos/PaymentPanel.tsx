@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Banknote, Coins, CreditCard, Delete, DollarSign, Loader2, Smartphone, UserRound, X, type LucideIcon } from 'lucide-react'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { formatRate, formatUsd, formatVes, parseAmount, round2 } from '@/lib/format'
@@ -190,12 +191,12 @@ export function PaymentPanel({
                 onClick={() => addMethod(m.method)}
                 className={cn(
                   'relative flex h-14 flex-col items-center justify-center gap-1 rounded-xl border bg-card px-1 text-[12px] font-semibold transition-colors hover:border-primary/50 active:scale-[0.98]',
-                  used && 'border-primary bg-primary/10',
+                  used && 'border-primary bg-primary text-primary-foreground hover:border-primary',
                 )}
               >
-                <Icon className={cn('size-[18px]', used ? 'text-primary' : 'text-muted-foreground')} strokeWidth={1.9} aria-hidden />
+                <Icon className={cn('size-[18px]', used ? 'text-primary-foreground' : 'text-muted-foreground')} strokeWidth={1.9} aria-hidden />
                 <span className="leading-none whitespace-nowrap">{m.label}</span>
-                <kbd className="absolute top-0.5 right-1 font-mono text-[9px] text-muted-foreground">{m.key}</kbd>
+                <kbd className={cn('absolute top-0.5 right-1 font-mono text-[9px]', used ? 'text-primary-foreground/70' : 'text-muted-foreground')}>{m.key}</kbd>
               </button>
             )
           })}
@@ -392,9 +393,18 @@ export function PaymentPanel({
       </div>
 
       <div className="space-y-3 border-t bg-card p-4">
-        <div className="flex items-baseline justify-between">
-          <span className="text-sm text-muted-foreground">Total</span>
-          <span className="text-2xl font-semibold">{formatUsd(totalUsd)}</span>
+        <div className="flex items-end justify-between gap-3">
+          <div className="min-w-0">
+            <span className="block text-[12px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">Total</span>
+            <span className="font-display text-4xl leading-none font-extrabold tracking-tight tabular-nums">{formatUsd(totalUsd)}</span>
+          </div>
+          {rows.length > 0 && !summary.invalidAmount && (
+            summary.remainingUsd > 0
+              ? <Badge variant="warning" className="mb-1">Falta {formatUsd(summary.remainingUsd)}</Badge>
+              : summary.excessUsd > 0
+                ? <Badge variant="info" className="mb-1">Vuelto {formatUsd(summary.excessUsd)}</Badge>
+                : <Badge variant="success" className="mb-1">Completo</Badge>
+          )}
         </div>
         <div className="flex items-baseline justify-between text-sm">
           <span className="text-muted-foreground">Tasa {formatRate(rate)}</span>
@@ -405,7 +415,7 @@ export function PaymentPanel({
             {error ?? problems[0]}
           </p>
         )}
-        <Button size="pos" className="h-14 w-full" disabled={!canConfirm} onClick={confirm}>
+        <Button size="pos" className="bg-corriente h-14 w-full rounded-full text-white hover:bg-transparent hover:brightness-110 disabled:bg-none" disabled={!canConfirm} onClick={confirm}>
           {busy && <Loader2 className="animate-spin" aria-hidden />}
           Confirmar venta
           <kbd className="text-xs opacity-70">Enter</kbd>

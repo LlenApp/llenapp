@@ -259,13 +259,13 @@ function FillingTubes({ className }: { className?: string }) {
 
 function BrowserFrame({ url, children, className }: { url: string; children: React.ReactNode; className?: string }) {
   return (
-    <div className={cn('rounded-[18px] border border-[#343943]', className)}>
-      <div className="overflow-hidden rounded-[17px] bg-[#14161A]">
-        <div className="flex h-9 items-center gap-2 border-b border-[#22252B] px-3.5">
-          <span className="size-2.5 rounded-full bg-[#2B2F37]" />
-          <span className="size-2.5 rounded-full bg-[#2B2F37]" />
-          <span className="size-2.5 rounded-full bg-[#2B2F37]" />
-          <span className="ml-3 hidden h-[22px] max-w-sm flex-1 items-center rounded-md bg-[#1B1E24] px-2.5 font-mono text-[11px] text-muted-foreground sm:inline-flex">
+    <div className={cn('rounded-[18px] border border-[#2C3A58]', className)}>
+      <div className="overflow-hidden rounded-[17px] bg-[#0B111D]">
+        <div className="flex h-9 items-center gap-2 border-b border-[#1A2438] px-3.5">
+          <span className="size-2.5 rounded-full bg-[#24304A]" />
+          <span className="size-2.5 rounded-full bg-[#24304A]" />
+          <span className="size-2.5 rounded-full bg-[#24304A]" />
+          <span className="ml-3 hidden h-[22px] max-w-sm flex-1 items-center rounded-md bg-[#121A29] px-2.5 font-mono text-[11px] text-muted-foreground sm:inline-flex">
             {url}
           </span>
         </div>
@@ -285,12 +285,12 @@ function Hotspot({ spot }: { spot: Spot }) {
   const above = spot.y > 70
   return (
     <span className="absolute size-0" style={{ left: `${spot.x}%`, top: `${spot.y}%` }}>
-      <span aria-hidden className="lp-ring absolute -top-6 -left-6 size-12 rounded-full border-2 border-[#6DA4FF]" />
-      <span aria-hidden className="lp-ring absolute -top-6 -left-6 size-12 rounded-full border-2 border-[#6DA4FF]" style={{ animationDelay: '.9s' }} />
-      <span aria-hidden className="lp-pop absolute -top-2 -left-2 size-4 rounded-full border-2 border-[#F5F3EC] bg-primary shadow-[0_0_0_6px_rgba(47,125,255,0.28)]" />
+      <span aria-hidden className="lp-ring absolute -top-6 -left-6 size-12 rounded-full border-2 border-[#2F7DFF]" />
+      <span aria-hidden className="lp-ring absolute -top-6 -left-6 size-12 rounded-full border-2 border-[#2F7DFF]" style={{ animationDelay: '.9s' }} />
+      <span aria-hidden className="lp-pop absolute -top-2 -left-2 size-4 rounded-full border-2 border-[#F2F6FF] bg-primary shadow-[0_0_0_6px_rgba(47,125,255,0.28)]" />
       <span
         className={cn(
-          'absolute flex items-center gap-2 rounded-xl border border-primary/50 bg-[#14161A]/95 px-3 py-2 text-[13px] font-semibold whitespace-nowrap text-foreground shadow-[0_12px_28px_rgba(0,0,0,0.5)] backdrop-blur-sm',
+          'absolute flex items-center gap-2 rounded-xl border border-primary/50 bg-[#0B111D]/95 px-3 py-2 text-[13px] font-semibold whitespace-nowrap text-foreground shadow-[0_12px_28px_rgba(0,0,0,0.5)] backdrop-blur-sm',
           toLeft ? 'right-5 lp-label-l' : 'left-5 lp-label-r',
           above ? 'bottom-3' : 'top-3',
         )}
@@ -326,7 +326,7 @@ function ModuleShowcase() {
       id="modulos"
       className="mx-auto mt-28 max-w-6xl scroll-mt-24 px-6 md:mt-32 md:px-10"
     >
-      <p className="text-center font-mono text-xs tracking-[0.12em] text-[#6DA4FF]">EL SISTEMA, POR DENTRO</p>
+      <p className="text-center font-mono text-xs tracking-[0.12em] text-[#2F7DFF]">EL SISTEMA, POR DENTRO</p>
       <h2 className="mx-auto mt-3 max-w-3xl text-center font-display text-4xl leading-[1.02] font-extrabold tracking-[-0.035em] md:text-5xl">
         Explora las herramientas de LlenApp
       </h2>
@@ -344,7 +344,7 @@ function ModuleShowcase() {
             }}
             className={cn(
               'relative h-10 overflow-hidden rounded-xl border px-4 text-sm font-semibold transition-colors',
-              i === active ? 'border-primary bg-[#1C2A45] text-foreground' : 'border-[#2B2F37] bg-[#14161A] text-muted-foreground hover:text-foreground',
+              i === active ? 'border-primary bg-[#142154] text-foreground' : 'border-[#24304A] bg-[#0B111D] text-muted-foreground hover:text-foreground',
             )}
           >
             {mod.tab}
@@ -362,13 +362,13 @@ function ModuleShowcase() {
 
       <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
         <div key={`t-${m.key}`} className="lp-fade text-center" aria-live="polite">
-          <p className="font-mono text-xs tracking-[0.1em] text-[#6DA4FF]">{m.kicker}</p>
+          <p className="font-mono text-xs tracking-[0.1em] text-[#2F7DFF]">{m.kicker}</p>
           <h3 className="mt-2.5 font-display text-3xl leading-[1.05] font-extrabold tracking-[-0.03em] md:text-[34px]">{m.title}</h3>
           <p className="mt-3.5 text-base leading-relaxed text-muted-foreground">{m.desc}</p>
           <ul className="mx-auto mt-5 grid w-fit gap-2.5 text-left">
             {m.points.map((p) => (
               <li key={p} className="flex gap-2.5 text-[15px]">
-                <span className="flex size-5 shrink-0 items-center justify-center rounded-md bg-[#1C2A45] text-[#6DA4FF]">
+                <span className="flex size-5 shrink-0 items-center justify-center rounded-md bg-[#142154] text-[#2F7DFF]">
                   <Check className="size-3" strokeWidth={3} aria-hidden />
                 </span>
                 {p}
@@ -380,7 +380,7 @@ function ModuleShowcase() {
         <div className="relative">
           <BrowserFrame url={m.phone ? 'llenapp.com/tu-planta · vista del cliente' : 'llenapp.com · Agua Cristalina (demo)'} className="relative shadow-[0_30px_70px_rgba(0,0,0,0.5)]">
             {/* Every screenshot stays mounted: switching is a cross-fade, never a blank frame. */}
-            <div className="relative aspect-[16/10] bg-[#14161A]">
+            <div className="relative aspect-[16/10] bg-[#0B111D]">
               {MODULES.map((mod, i) => (
                 <div
                   key={mod.key}
@@ -388,8 +388,8 @@ function ModuleShowcase() {
                   className={cn('absolute inset-0 transition-opacity duration-700 ease-out', i === active ? 'opacity-100' : 'pointer-events-none opacity-0')}
                 >
                   {mod.phone ? (
-                    <div className="flex h-full items-center justify-center bg-[#101216] py-[3%]">
-                      <div className="relative h-full rounded-[28px] border border-[#2B2F37] bg-[#1B1E24] p-1.5">
+                    <div className="flex h-full items-center justify-center bg-[#0A0F1B] py-[3%]">
+                      <div className="relative h-full rounded-[28px] border border-[#24304A] bg-[#121A29] p-1.5">
                         <div className="relative h-full">
                           <img src={mod.img} alt={mod.alt} className="block h-full w-auto rounded-[22px]" loading="lazy" />
                           {i === active && <Hotspot key={cycle} spot={mod.spot} />}
@@ -412,8 +412,8 @@ function ModuleShowcase() {
   )
 }
 
-const card = 'rounded-[22px] border border-[#2B2F37] bg-[#14161A] p-6 text-center md:p-7'
-const kicker = 'font-mono text-xs tracking-[0.1em] text-[#6DA4FF]'
+const card = 'rounded-[22px] border border-[#24304A] bg-[#0B111D] p-6 text-center md:p-7'
+const kicker = 'font-mono text-xs tracking-[0.1em] text-[#2F7DFF]'
 
 export function LandingPage() {
   const [openFaq, setOpenFaq] = useState<number | null>(0)
@@ -438,8 +438,8 @@ export function LandingPage() {
 
   return (
     // The landing is always dark: it is the brand's showroom.
-    <div className="dark relative min-h-svh overflow-x-clip bg-[#0F1114] text-foreground">
-      <header className="sticky top-0 z-30 border-b border-[#22252B] bg-[#0F1114]/90 backdrop-blur-md safe-top">
+    <div className="dark relative min-h-svh overflow-x-clip bg-[#080D18] text-foreground">
+      <header className="sticky top-0 z-30 border-b border-[#1A2438] bg-[#080D18]/90 backdrop-blur-md safe-top">
         <div className="mx-auto flex h-[68px] max-w-6xl items-center justify-between gap-4 px-6 md:px-10">
           <Link to="/" className="inline-flex shrink-0 items-center text-foreground" aria-label="LlenApp, inicio">
             <LlenappWordmark size="md" />
@@ -456,7 +456,7 @@ export function LandingPage() {
             </Link>
             <a
               href="/demo"
-              className="inline-flex h-10 items-center rounded-[10px] bg-primary px-4 text-sm font-bold text-[#0F1114] shadow-[inset_0_-2px_0_#1553D6] transition-transform hover:-translate-y-px"
+              className="inline-flex h-10 items-center rounded-[10px] bg-primary px-4 text-sm font-bold text-[#080D18] shadow-[inset_0_-2px_0_#1553D6] transition-transform hover:-translate-y-px"
             >
               Ver demo
             </a>
@@ -467,7 +467,7 @@ export function LandingPage() {
       {/* HERO */}
       <section className="relative px-5 pt-20 md:px-8 md:pt-24">
         <div className="lp-rise relative mx-auto max-w-4xl text-center">
-          <p className="inline-flex h-[34px] items-center gap-2 rounded-full border border-[#2B2F37] bg-[#16191E] px-4 text-[13px] text-muted-foreground">
+          <p className="inline-flex h-[34px] items-center gap-2 rounded-full border border-[#24304A] bg-[#0E1522] px-4 text-[13px] text-muted-foreground">
             <span className="size-1.5 rounded-full bg-primary" aria-hidden />
             ERP para plantas purificadoras y embotelladoras de agua
           </p>
@@ -484,11 +484,11 @@ export function LandingPage() {
               href={wa('Hola, quiero activar LlenApp para mi planta.')}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex h-[54px] items-center gap-2 rounded-[14px] bg-primary px-7 text-base font-bold text-[#0F1114] shadow-sm transition-transform hover:-translate-y-0.5"
+              className="inline-flex h-[54px] items-center gap-2 rounded-[14px] bg-primary px-7 text-base font-bold text-[#080D18] shadow-sm transition-transform hover:-translate-y-0.5"
             >
               Empieza hoy <ArrowRight className="size-4" aria-hidden />
             </a>
-            <a href="/demo" className="inline-flex h-[54px] items-center rounded-[14px] border border-[#2B2F37] bg-[#16191E] px-7 text-base font-semibold hover:border-[#6DA4FF]/60">
+            <a href="/demo" className="inline-flex h-[54px] items-center rounded-[14px] border border-[#24304A] bg-[#0E1522] px-7 text-base font-semibold hover:border-[#2F7DFF]/60">
               Ver la demo
             </a>
           </div>
@@ -526,7 +526,7 @@ export function LandingPage() {
         <p className="text-center text-sm text-muted-foreground">Hecho en Venezuela para plantas purificadoras y embotelladoras de agua</p>
         <div className="mt-5 flex flex-wrap justify-center gap-2.5">
           {['Tasa BCV automática', 'Pago móvil verificado', 'Vuelto en $ y Bs', 'Choferes y rutas', 'Bitácora sanitaria'].map((c) => (
-            <span key={c} className="inline-flex h-10 items-center gap-2 rounded-full border border-[#2B2F37] bg-[#14161A] px-4 text-sm font-medium">
+            <span key={c} className="inline-flex h-10 items-center gap-2 rounded-full border border-[#24304A] bg-[#0B111D] px-4 text-sm font-medium">
               <span className="size-1.5 rounded-full bg-primary" aria-hidden /> {c}
             </span>
           ))}
@@ -586,14 +586,14 @@ export function LandingPage() {
 
       <section aria-labelledby="pasos-titulo" className="mx-auto mt-24 max-w-6xl px-6 md:mt-32 md:px-10">
         <h2 id="pasos-titulo" className="text-center font-display text-3xl font-extrabold tracking-tight md:text-4xl">Pasos para empezar</h2>
-        <ol className="mt-8 grid overflow-hidden rounded-2xl border border-[#2B2F37] bg-[#14161A] md:grid-cols-3">
+        <ol className="mt-8 grid overflow-hidden rounded-2xl border border-[#24304A] bg-[#0B111D] md:grid-cols-3">
           {[
             { title: 'Cuéntanos sobre tu planta', description: 'Dinos cómo vendes, cobras y repartes para ayudarte a configurar LlenApp.' },
             { title: 'Activa tu cuenta', description: 'Paga el primer mes y recibe tu acceso y el enlace de pedidos de tu planta.' },
             { title: 'Empieza a vender', description: 'Agrega tus productos, asigna los PIN y abre el primer turno.' },
           ].map((step, index) => (
-            <li key={step.title} className="flex flex-col items-center gap-3 border-[#2B2F37] p-5 text-center [&+li]:border-t md:p-7 md:[&+li]:border-t-0 md:[&+li]:border-l">
-              <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-lg border border-[#3A3F49] bg-[#1B1E24] font-mono text-sm font-semibold text-foreground">{index + 1}</span>
+            <li key={step.title} className="flex flex-col items-center gap-3 border-[#24304A] p-5 text-center [&+li]:border-t md:p-7 md:[&+li]:border-t-0 md:[&+li]:border-l">
+              <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-lg border border-[#33415F] bg-[#121A29] font-mono text-sm font-semibold text-foreground">{index + 1}</span>
               <div>
                 <h3 className="font-display text-lg font-bold">{step.title}</h3>
                 <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{step.description}</p>
@@ -608,37 +608,37 @@ export function LandingPage() {
         <p className="mx-auto mt-3 max-w-2xl text-center text-sm leading-relaxed text-muted-foreground sm:text-base">
           Compara un ERP general con un sistema para vender, cobrar y repartir desde tu planta.
         </p>
-        <div className="mt-8 overflow-hidden rounded-2xl border border-[#343943] bg-[#181B20]">
+        <div className="mt-8 overflow-hidden rounded-2xl border border-[#2C3A58] bg-[#101828]">
           <table aria-label="Comparación de LlenApp y Odoo Estándar" className="w-full table-fixed border-collapse text-left text-xs leading-relaxed sm:text-sm">
             <thead>
               <tr className="align-top">
                 <th scope="col" className="w-[25%] px-2 py-4 align-bottom text-muted-foreground sm:px-4">Compara</th>
-                <th scope="col" className="w-[35%] border-l border-[#343943] px-2 py-4 sm:px-5 sm:py-6">
+                <th scope="col" className="w-[35%] border-l border-[#2C3A58] px-2 py-4 sm:px-5 sm:py-6">
                   <span className="block text-xs text-muted-foreground">ERP general</span>
                   <span className="mt-1 block font-display text-base font-bold sm:text-xl">Odoo Estándar</span>
                   <span className="mt-3 block font-display text-base font-extrabold tabular-nums sm:text-2xl">US$31,10</span>
                   <span className="mt-1 block font-normal text-muted-foreground">por usuario al mes, con pago anual</span>
                 </th>
-                <th scope="col" className="border-t-2 border-l border-primary bg-[#20375B] px-2 py-4 text-[#F5F3EC] sm:px-5 sm:py-6">
-                  <span className="block text-xs text-[#B9D5FF]">Para plantas de agua</span>
-                  <span className="mt-1 block"><LlenappWordmark size="sm" className="text-[#F5F3EC]" /></span>
+                <th scope="col" className="border-t-2 border-l border-primary bg-[#1F3BFF] px-2 py-4 text-[#F2F6FF] sm:px-5 sm:py-6">
+                  <span className="block text-xs text-[#F2F6FF]/80">Para plantas de agua</span>
+                  <span className="mt-1 block"><LlenappWordmark size="sm" className="text-[#F2F6FF]" /></span>
                   <span className="mt-3 block font-display text-base font-extrabold tabular-nums sm:text-2xl">US$15</span>
-                  <span className="mt-1 block font-normal text-[#DCEAFF]">por planta al mes</span>
+                  <span className="mt-1 block font-normal text-[#F2F6FF]/85">por planta al mes</span>
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#343943] border-t border-[#343943]">
+            <tbody className="divide-y divide-[#2C3A58] border-t border-[#2C3A58]">
               {PLAN_COMPARISON.map(([feature, other, llenapp]) => (
                 <tr key={feature}>
                   <th scope="row" className="px-2 py-3 align-top font-semibold sm:p-4">{feature}</th>
-                  <td className="border-l border-[#343943] px-2 py-3 align-top text-[#CBCBC7] sm:px-5 sm:py-4">{other}</td>
-                  <td className="border-l border-[#405F8C] bg-[#192A46] px-2 py-3 align-top font-medium text-[#E2EEFF] sm:px-5 sm:py-4">{llenapp}</td>
+                  <td className="border-l border-[#2C3A58] px-2 py-3 align-top text-[#C4CDDD] sm:px-5 sm:py-4">{other}</td>
+                  <td className="border-l border-[#1F3BFF]/60 bg-[#142154] px-2 py-3 align-top font-medium text-[#F2F6FF] sm:px-5 sm:py-4">{llenapp}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <div className="mx-auto mt-5 max-w-2xl rounded-[24px] border border-[#2B2F37] bg-[#14161A] p-7 text-center md:p-10">
+        <div className="mx-auto mt-5 max-w-2xl rounded-[24px] border border-[#24304A] bg-[#0B111D] p-7 text-center md:p-10">
           <h3 className="font-display text-3xl font-extrabold tracking-tight">LlenApp para tu planta</h3>
           <p className="mt-4 font-display text-5xl font-extrabold tracking-tight tabular-nums">
             $15<span className="font-sans text-base font-medium text-muted-foreground"> / mes</span>
@@ -648,7 +648,7 @@ export function LandingPage() {
             href={wa('Hola, quiero activar LlenApp para mi planta ($15/mes).')}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-8 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-primary px-6 font-bold text-[#0F1114]"
+            className="mt-8 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-primary px-6 font-bold text-[#080D18]"
           >
             Activar mi planta <ArrowRight className="size-4" aria-hidden />
           </a>
@@ -657,7 +657,7 @@ export function LandingPage() {
 
       <section id="faq" aria-labelledby="faq-title" className="mx-auto mt-24 max-w-4xl scroll-mt-24 px-6 md:mt-32 md:px-10">
         <h2 id="faq-title" className="text-center font-display text-3xl font-extrabold tracking-tight md:text-4xl">Preguntas frecuentes</h2>
-        <div className="mt-8 divide-y divide-[#292D35] rounded-2xl border border-[#2B2F37] bg-[#14161A]">
+        <div className="mt-8 divide-y divide-[#1F2A40] rounded-2xl border border-[#24304A] bg-[#0B111D]">
           {FAQS.map((item, idx) => {
             const open = openFaq === idx
             return (
@@ -685,12 +685,12 @@ export function LandingPage() {
       <section id="terminos" aria-labelledby="terminos-title" className="mx-auto mt-20 max-w-4xl scroll-mt-24 px-6 md:px-10">
         <h2 id="terminos-title" className="text-center font-display text-2xl font-extrabold tracking-tight md:text-3xl">Términos y condiciones</h2>
         <p className="mx-auto mt-2 max-w-xl text-center text-sm leading-relaxed text-muted-foreground">Resumen de la suscripción, el uso de la cuenta y el manejo de los pedidos.</p>
-        <details className="group mt-5 rounded-2xl border border-[#2B2F37] bg-[#14161A]">
+        <details className="group mt-5 rounded-2xl border border-[#24304A] bg-[#0B111D]">
           <summary className="flex cursor-pointer list-none items-center justify-center gap-2 px-5 py-4 text-sm font-semibold [&::-webkit-details-marker]:hidden">
             Leer condiciones del servicio
             <ChevronDown className="size-4 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden />
           </summary>
-          <div className="grid gap-5 border-t border-[#292D35] p-5 text-center sm:grid-cols-2 sm:p-7">
+          <div className="grid gap-5 border-t border-[#1F2A40] p-5 text-center sm:grid-cols-2 sm:p-7">
             {TERMS.map((section) => (
               <div key={section.title}>
                 <h3 className="font-semibold">{section.title}</h3>
@@ -717,15 +717,15 @@ export function LandingPage() {
             href={wa('Hola, quiero activar LlenApp para mi planta.')}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex h-[54px] items-center gap-2 rounded-[14px] bg-primary px-7 font-bold text-[#0F1114] shadow-sm transition-transform hover:-translate-y-0.5"
+            className="inline-flex h-[54px] items-center gap-2 rounded-[14px] bg-primary px-7 font-bold text-[#080D18] shadow-sm transition-transform hover:-translate-y-0.5"
           >
             Empieza hoy <ArrowRight className="size-4" aria-hidden />
           </a>
-          <InstallAppButton variant="outline" size="lg" label="Instalar en este equipo" className="h-[54px] rounded-[14px] border-[#2B2F37] bg-[#16191E] px-7" />
+          <InstallAppButton variant="outline" size="lg" label="Instalar en este equipo" className="h-[54px] rounded-[14px] border-[#24304A] bg-[#0E1522] px-7" />
         </div>
       </section>
 
-      <footer className="border-t border-[#22252B]">
+      <footer className="border-t border-[#1A2438]">
         <div className="mx-auto flex max-w-6xl flex-col gap-5 px-5 py-8 text-sm text-muted-foreground md:flex-row md:items-center md:justify-between md:px-8">
           <div className="space-y-1.5">
             <LlenappWordmark size="sm" className="text-foreground" />
