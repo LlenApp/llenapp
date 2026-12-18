@@ -197,7 +197,7 @@ Para una publicación autorizada, configura el envío SMTP de Auth y las dos pla
 
 ## Entrega con datos operativos en cero
 
-Esta entrega usa el reinicio por planta de Control. La migración `20261208004403_prepare_delivery_reset.sql` prepara el procedimiento y agrega los perfiles del portal y los ajustes de caja al resumen de eliminación.
+Esta entrega usa el reinicio por planta de Control. La migración `20261209140754_prepare_delivery_reset.sql` prepara el procedimiento y agrega los perfiles del portal y los ajustes de caja al resumen de eliminación.
 
 1. Identifica la planta por UUID y slug y confirma cuáles son las plantas de prueba. Conserva cuentas, personal, módulos y licencias. Los clientes del portal deberán completar nuevamente su ficha de esa planta con su correo verificado.
 2. Antes del reinicio definitivo, pausa la recepción y el registro de operaciones de esa planta. Verifica un respaldo restaurable de la base y archiva los comprobantes de `payment-proofs` bajo el prefijo exacto `<tenant_id>/`, incluidos los archivos sin una referencia vigente.
