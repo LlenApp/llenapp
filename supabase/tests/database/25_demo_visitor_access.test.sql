@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(15);
+select plan(16);
 
 create temp table ids(k text primary key, v uuid default gen_random_uuid());
 insert into ids(k) values ('demo'), ('other'), ('visitor'), ('seller'), ('other_owner'), ('buyer');
@@ -46,6 +46,7 @@ select ok((select pin_hash = extensions.crypt('2468', pin_hash) from public.tena
   where tenant_id = pg_temp.id('demo') and user_id = pg_temp.id('seller')), 'The demo seller has the published PIN');
 select ok((select count(*) from public.tanks where tenant_id = pg_temp.id('demo')) = 2, 'Sample tanks are seeded');
 select ok((select count(*) from public.customers where tenant_id = pg_temp.id('demo')) >= 5, 'Sample customers are seeded');
+select is((select count(*) from public.orders where tenant_id = pg_temp.id('demo')), 3::bigint, 'Sample orders are seeded');
 
 -- As the shared visitor
 select set_config('request.jwt.claims', jsonb_build_object('sub', pg_temp.id('visitor'), 'role', 'authenticated')::text, true);
