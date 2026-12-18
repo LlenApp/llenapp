@@ -34,7 +34,7 @@ function initials(name: string | null | undefined) {
 
 /**
  * Owner/Admin ERP Shell — Brand Manual v1.0 ("Tinta, marfil y un solo azul"):
- * - Surfaces: Tinta #14161A background, #1B1E24 cards, #2B2F37 1px borders, zero dark shadows.
+ * - Surfaces (Identidad 2.1): Noche #0B111D background, #121A29 cards, #24304A 1px borders, zero dark shadows.
  * - Color discipline: zero rainbow icons; blue (#2F7DFF / #1553D6) is reserved for primary action ("Punto de venta") & liquid fills.
  * - Page 9 Rule 3: Plant identity signs at the top; LlenApp signs subtly at the foot.
  */

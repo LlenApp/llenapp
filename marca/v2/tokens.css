@@ -1,0 +1,12 @@
+/* LlenApp identidad 2.1 */
+:root {
+  --abismo:#04070F; --noche:#0B111D; --superficie:#121A29; --superficie-2:#172033; --borde:#24304A;
+  --electrico:#1F3BFF; --llenado:#2F7DFF; --profundo:#1553D6;
+  --hielo:#F2F6FF; --blanco:#FBFCFF; --niebla:#9AA6BC; --pizarra:#4A5878;
+  --exito:#00A85F; --aviso:#E57200; --error:#F0243F; --confirmado:#009E9A; --en-camino:#2F7DFF; --neutro:#4A5878;
+  --exito-texto:#2EE08A; --aviso-texto:#FFA53D; --error-texto:#FF5C70; --confirmado-texto:#2EE0D6;
+  --grad-corriente:linear-gradient(135deg,#1F3BFF 0%,#2F7DFF 100%);
+  --grad-caudal-base:linear-gradient(180deg,#04070F 0%,#050B22 55%,#0A1A8F 100%);
+  --radio-boton:999px; --radio-tarjeta:20px; --radio-pieza:32px;
+  --font-display:'Bricolage Grotesque',system-ui,sans-serif; --font-texto:'Inter',system-ui,sans-serif; --font-datos:'JetBrains Mono',ui-monospace,monospace;
+}

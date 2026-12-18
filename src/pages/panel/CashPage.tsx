@@ -232,7 +232,7 @@ export function CashPage() {
                     ) : open ? (
                       <Badge variant="success">Abierta</Badge>
                     ) : (
-                      <Badge variant="secondary">Cerrada</Badge>
+                      <Badge variant="neutral">Cerrada</Badge>
                     )}
                     <Button variant="ghost" size="icon-sm" aria-label={`Editar ${r.name}`} onClick={() => setEditingReg(r)}>
                       <Pencil />
@@ -337,7 +337,7 @@ export function CashPage() {
                   {s.status === 'open' ? (
                     <Badge variant="success">Abierto</Badge>
                   ) : diffs.length === 0 ? (
-                    <Badge variant="outline">Cuadró</Badge>
+                    <Badge variant="success">Cuadró</Badge>
                   ) : (
                     <Badge variant="warning">
                       {diffs.map((d) => `${d.diff! > 0 ? '+' : ''}${money(d.diff!, d.usd)}`).join(' · ')}

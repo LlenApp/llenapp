@@ -7,98 +7,110 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * LlenApp · Manual de marca v1.0 (Noviembre 2026)
+ * LlenApp · Identidad 2.1 (14 dic 2026) — source: marca/v2/DESIGN.md
  *
- * Official palette:
- *   - Tinta:         #14161A  (main dark surface, text on light, logo stroke)
- *   - Marfil:        #F5F3EC  (light surface, text on Tinta)
- *   - Azul llenado:  #2F7DFF  (liquid & primary action on dark; button text in Tinta)
- *   - Azul profundo: #1553D6  (liquid, primary action & links on light)
- *   - Piedra:        #B9B7AE  (secondary text on Tinta)
- *
- * Official typography:
- *   - Bricolage Grotesque ExtraBold (800): headlines & wordmark
- *   - Inter Regular (400) & SemiBold (600): body & interface
+ * Brand:   Eléctrico #1F3BFF (signature, highlighted surfaces) · Llenado #2F7DFF (action on dark)
+ *          Profundo #1553D6 (action on light) · Noche #0B111D · Abismo #04070F · Hielo #F2F6FF
+ * Neutral: superficie #121A29 · superficie-2 #172033 · borde #24304A · niebla #9AA6BC · pizarra #4A5878
+ * States:  vivid solid pills with white text (*-solid) + bright text tones on dark (success, warning…)
+ * Light blue (Cielo #8DBBFF and similar) is out of the brand: never in text, liquid or gradients.
  */
 :root {
-  --background: #f5f3ec; /* Marfil */
-  --foreground: #14161a; /* Tinta */
-  --card: #ffffff;
-  --card-foreground: #14161a;
-  --popover: #ffffff;
-  --popover-foreground: #14161a;
-  --secondary: #ece9df;
-  --secondary-foreground: #14161a;
-  --muted: #ece9df;
-  --muted-foreground: #5c5a52; /* Darkened Piedra for AA contrast on Marfil */
-  --border: #dcd8cc;
-  --border-subtle: #e7e4da;
-  --input: #dcd8cc;
-  --skeleton: #e4e1d6;
+  --background: #f2f6ff; /* Hielo */
+  --foreground: #0b111d; /* Noche */
+  --card: #fbfcff;
+  --card-foreground: #0b111d;
+  --popover: #fbfcff;
+  --popover-foreground: #0b111d;
+  --secondary: #e6ecf8;
+  --secondary-foreground: #0b111d;
+  --muted: #e6ecf8;
+  --muted-foreground: #4a5878; /* Pizarra */
+  --border: #d5def2;
+  --border-subtle: #e2e8f5;
+  --input: #d5def2;
+  --skeleton: #dfe6f4;
 
-  --primary: #1553d6; /* Azul profundo */
-  --primary-hover: #1043b0;
-  --primary-foreground: #f5f3ec;
-  --accent: #e4ecfc;
+  --primary: #1553d6; /* Profundo */
+  --primary-hover: #1f3bff; /* Eléctrico */
+  --primary-foreground: #ffffff;
+  --accent: #e3eaff;
   --accent-foreground: #1553d6;
   --ring: #1553d6;
-  --focus: #8eb4ff;
+  --focus: #1f3bff;
 
-  /* Status */
-  --success: #18794e;
-  --success-muted: #dff3e8;
-  --warning: #8a5200;
+  /* Status: text tones for light backgrounds, solid fills for pills */
+  --success: #007a45;
+  --success-muted: #dcf5e9;
+  --success-solid: #00a85f;
+  --warning: #a84f00;
   --warning-foreground: #ffffff;
-  --warning-muted: #fcefda;
-  --destructive: #b42328;
+  --warning-muted: #fdecd9;
+  --warning-solid: #e57200;
+  --destructive: #c8102e;
   --destructive-foreground: #ffffff;
-  --destructive-muted: #fbe4e5;
+  --destructive-muted: #fde1e5;
+  --destructive-solid: #f0243f;
+  --confirmed: #00716e;
+  --confirmed-muted: #d6f3f2;
+  --confirmed-solid: #009e9a;
   --info: #1553d6;
-  --info-muted: #e4ecfc;
+  --info-muted: #e3eaff;
+  --info-solid: #2f7dff;
+  --neutral-solid: #4a5878;
 
-  --shadow-e1: 0 1px 2px rgb(20 22 26 / 0.04);
-  --shadow-e2: 0 12px 32px rgb(20 22 26 / 0.14);
+  --grad-corriente: linear-gradient(135deg, #1f3bff 0%, #2f7dff 100%);
+  --shadow-e1: 0 1px 2px rgb(11 17 29 / 0.05);
+  --shadow-e2: 0 40px 80px -20px rgb(4 7 15 / 0.35);
   color-scheme: light;
 }
 
 .dark {
-  --background: #14161a; /* Tinta */
-  --foreground: #f5f3ec; /* Marfil */
-  --card: #1b1e24;
-  --card-foreground: #f5f3ec;
-  --popover: #1b1e24;
-  --popover-foreground: #f5f3ec;
-  --secondary: #23262d;
-  --secondary-foreground: #f5f3ec;
-  --muted: #23262d;
-  --muted-foreground: #b9b7ae; /* Piedra */
-  --border: #2b2f37;
-  --border-subtle: #22252b;
-  --input: #2b2f37;
-  --skeleton: #23262d;
+  --background: #0b111d; /* Noche */
+  --foreground: #f2f6ff; /* Hielo */
+  --card: #121a29; /* superficie */
+  --card-foreground: #f2f6ff;
+  --popover: #121a29;
+  --popover-foreground: #f2f6ff;
+  --secondary: #172033; /* superficie-2 */
+  --secondary-foreground: #f2f6ff;
+  --muted: #172033;
+  --muted-foreground: #9aa6bc; /* Niebla */
+  --border: #24304a; /* borde */
+  --border-subtle: #1a2438;
+  --input: #24304a;
+  --skeleton: #172033;
 
-  --primary: #2f7dff; /* Azul llenado (Page 9: Acción · #2F7DFF) */
-  --primary-hover: #5494ff;
-  --primary-foreground: #14161a; /* Page 9 Rule 2: El texto del botón va en tinta */
-  --accent: #1c2a45;
-  --accent-foreground: #6da4ff;
+  --primary: #2f7dff; /* Llenado */
+  --primary-hover: #1f3bff; /* Eléctrico: hover goes deeper, never lighter */
+  --primary-foreground: #04070f; /* Abismo keeps button text AA on Llenado */
+  --accent: #142154;
+  --accent-foreground: #f2f6ff;
   --ring: #2f7dff;
   --focus: #2f7dff;
 
-  --success: #5fd08a;
-  --success-muted: #152a1e;
-  --warning: #f2b45a;
-  --warning-foreground: #14161a;
-  --warning-muted: #2b2214;
-  --destructive: #ff7a7a;
-  --destructive-foreground: #14161a;
-  --destructive-muted: #2e1719;
+  --success: #2ee08a;
+  --success-muted: #0b2a20;
+  --success-solid: #00a85f;
+  --warning: #ffa53d;
+  --warning-foreground: #04070f;
+  --warning-muted: #2e1d0b;
+  --warning-solid: #e57200;
+  --destructive: #ff5c70;
+  --destructive-foreground: #04070f;
+  --destructive-muted: #2f1119;
+  --destructive-solid: #f0243f;
+  --confirmed: #2ee0d6;
+  --confirmed-muted: #0a2a2c;
+  --confirmed-solid: #009e9a;
   --info: #2f7dff;
-  --info-muted: #1c2a45;
+  --info-muted: #142154;
+  --info-solid: #2f7dff;
+  --neutral-solid: #4a5878;
 
-  /* Page 9 Rule 1: Las tarjetas se separan con un borde fino, sin sombras */
+  /* Cards separate with a 1px border; only floating layers cast a shadow */
   --shadow-e1: none;
-  --shadow-e2: 0 12px 32px rgb(0 0 0 / 0.55);
+  --shadow-e2: 0 40px 80px -20px rgb(4 7 15 / 0.55);
   color-scheme: dark;
 }
 
@@ -132,6 +144,15 @@
   --color-destructive-muted: var(--destructive-muted);
   --color-info: var(--info);
   --color-info-muted: var(--info-muted);
+  --color-info-solid: var(--info-solid);
+  --color-success-solid: var(--success-solid);
+  --color-warning-solid: var(--warning-solid);
+  --color-destructive-solid: var(--destructive-solid);
+  --color-confirmed: var(--confirmed);
+  --color-confirmed-muted: var(--confirmed-muted);
+  --color-confirmed-solid: var(--confirmed-solid);
+  --color-neutral-solid: var(--neutral-solid);
+  --color-electric: #1f3bff;
   --color-border: var(--border);
   --color-border-subtle: var(--border-subtle);
   --color-input: var(--input);
@@ -217,7 +238,7 @@
 @keyframes lp-label-r { from { opacity: 0; transform: translateX(-10px) } to { opacity: 1; transform: none } }
 @keyframes lp-ring { 0% { transform: scale(.55); opacity: .95 } 100% { transform: scale(1.9); opacity: 0 } }
 @keyframes lp-fill { from { transform: translateY(var(--lp-from, 20px)) } to { transform: translateY(0) } }
-@keyframes lp-dot { 0%, 100% { background: #2b2f37 } 40%, 60% { background: #2f7dff } }
+@keyframes lp-dot { 0%, 100% { background: #24304a } 40%, 60% { background: #2f7dff } }
 
 @layer utilities {
   .lp-rise { animation: lp-rise .9s ease-out both; }
@@ -232,6 +253,21 @@
   /* Inside [data-reveal], fills wait until the block scrolls into view. */
   [data-reveal] .lp-fill { animation-play-state: paused; }
   [data-reveal='on'] .lp-fill { animation-play-state: running; }
+}
+
+@layer utilities {
+  /* Identidad 2.1 state pill: solid fill, white Inter 600, slightly lighter top, 1px inner shine. */
+  .pill-gloss {
+    color: #fff;
+    background-image: linear-gradient(180deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0) 60%);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22);
+  }
+  /* Corriente gradient: main KPI, highlighted buttons and the price card (one per screen). */
+  .bg-corriente {
+    background-color: #1f3bff;
+    background-image: var(--grad-corriente);
+    color: #fff;
+  }
 }
 
 @layer utilities {
