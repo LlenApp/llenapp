@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { isDemoMembership } from '@/lib/demo'
 import { supabase } from '@/lib/supabase'
 import { toSpanishError } from '@/lib/errors'
 import { AuthContext, userContextSchema, type AuthState } from './context'
@@ -63,9 +64,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   )
 
   const signOut = useCallback(async () => {
-    await supabase.auth.signOut()
+    // The demo account is shared: leaving it must not end the other visitors' sessions.
+    await supabase.auth.signOut(isDemoMembership(membership) ? { scope: 'local' } : undefined)
     queryClient.clear()
-  }, [queryClient])
+  }, [queryClient, membership])
 
   const value = useMemo<AuthState>(() => {
     let status: AuthState['status'] = 'loading'

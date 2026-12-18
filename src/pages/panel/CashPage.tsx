@@ -111,7 +111,7 @@ function ShiftUnits({ shiftId, compact }: { shiftId: string; compact?: boolean }
           <ul className="grid grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))] gap-2">
             {products.map((p, i) => (
               <li key={p.name} className={cn('rounded-xl border px-3 py-2.5', i === 0 ? 'border-primary/50 bg-primary/10' : 'bg-background')}>
-                <p className={cn('font-display text-2xl leading-none font-extrabold tabular-nums', i === 0 && 'text-primary')}>{formatQty(p.qty)}</p>
+                <p className={cn('font-display text-2xl leading-none font-extrabold tabular-nums', i === 0 && 'text-primary-text')}>{formatQty(p.qty)}</p>
                 <p className="mt-1 truncate text-xs font-medium text-muted-foreground">{p.name}</p>
               </li>
             ))}

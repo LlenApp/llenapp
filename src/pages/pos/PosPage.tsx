@@ -262,7 +262,7 @@ function TariffSelector({ label, mode, onChange, compact = false }: {
           className={cn(
             'h-11 rounded-lg px-2 text-sm',
             compact && 'h-9 rounded-md border border-transparent px-2.5 text-xs text-muted-foreground',
-            compact && mode === value && 'border-primary/40 bg-primary/15 font-bold text-primary hover:bg-primary/20',
+            compact && mode === value && 'border-primary/40 bg-primary/15 font-bold text-primary-text hover:bg-primary/20',
           )}
           onClick={() => onChange(value)}>
           {title}
@@ -598,7 +598,7 @@ function SaleScreen({
                 >
                   <span className="flex items-start justify-between gap-2">
                     <span className="flex min-w-0 items-center gap-2.5">
-                      <span className={cn('flex size-9 shrink-0 items-center justify-center rounded-xl', inCart > 0 ? 'bg-primary text-primary-foreground' : 'bg-secondary text-primary')}>
+                      <span className={cn('flex size-9 shrink-0 items-center justify-center rounded-xl', inCart > 0 ? 'bg-primary text-primary-foreground' : 'bg-secondary text-primary-text')}>
                         <Icon className="size-[18px]" strokeWidth={1.9} aria-hidden />
                       </span>
                       <span className="text-[15px] leading-tight font-semibold">{p.name}</span>
@@ -684,7 +684,7 @@ function SaleScreen({
                             <Minus className="size-4" />
                           </button>
                           <span className="w-9 text-center font-mono text-base font-bold tabular-nums">{formatQty(l.qty)}</span>
-                          <button type="button" aria-label="Uno más" onClick={() => add(l.product, 1)} className="flex size-11 items-center justify-center rounded-r-xl text-primary transition-colors hover:bg-secondary">
+                          <button type="button" aria-label="Uno más" onClick={() => add(l.product, 1)} className="flex size-11 items-center justify-center rounded-r-xl text-primary-text transition-colors hover:bg-secondary">
                             <Plus className="size-4" />
                           </button>
                         </div>
@@ -693,7 +693,7 @@ function SaleScreen({
                           <TariffSelector compact label={`Tarifa de ${l.product.name}`} mode={l.mode}
                             onChange={(mode) => setCart((lines) => lines.map((line) =>
                               line.product.id === l.product.id ? { ...line, mode } : line))} />
-                          {deliveryEnabled && <label className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-transparent px-2 text-xs font-medium text-muted-foreground hover:text-foreground has-checked:border-primary/25 has-checked:bg-primary/10 has-checked:text-primary">
+                          {deliveryEnabled && <label className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-transparent px-2 text-xs font-medium text-muted-foreground hover:text-foreground has-checked:border-primary/25 has-checked:bg-primary/10 has-checked:text-primary-text">
                             <input type="checkbox" className="size-3.5 accent-primary" checked={l.dispatch} onChange={(e) => {
                               const dispatch = e.target.checked
                               setCart((lines) => lines.map((line) => line.product.id === l.product.id

@@ -136,7 +136,7 @@ export function LoginPage() {
                     setRecoverSent(false)
                     setMode('recover')
                   }}
-                  className="text-xs font-semibold text-primary hover:underline"
+                  className="text-xs font-semibold text-primary-text hover:underline"
                 >
                   ¿Olvidaste tu clave?
                 </button>

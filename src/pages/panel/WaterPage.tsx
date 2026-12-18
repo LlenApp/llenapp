@@ -134,7 +134,7 @@ export function WaterPage() {
                   {m.note ? ` · ${m.note}` : ''}
                 </p>
               </div>
-              <span className={cn('tabular-nums', Number(m.liters) < 0 ? 'text-foreground' : 'text-primary')}>
+              <span className={cn('tabular-nums', Number(m.liters) < 0 ? 'text-foreground' : 'text-primary-text')}>
                 {Number(m.liters) > 0 ? '+' : ''}
                 {formatLiters(Number(m.liters))}
               </span>

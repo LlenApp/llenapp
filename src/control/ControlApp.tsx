@@ -208,7 +208,7 @@ function UnlockControl({ onUnlocked }: { onUnlocked: (c: ControlCredentials) => 
             </span>
           </div>
           <span className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground">
-            <ShieldCheck className="size-3.5 text-primary" aria-hidden /> Proveedor
+            <ShieldCheck className="size-3.5 text-primary-text" aria-hidden /> Proveedor
           </span>
         </div>
 
@@ -311,7 +311,7 @@ function ControlDashboard({ creds, onSignOut }: { creds: ControlCredentials; onS
           <div className="flex flex-wrap items-center gap-4">
             <div className="flex items-center gap-2.5">
               <LlenappWordmark size="md" />
-              <span className="rounded-full border border-primary/35 bg-primary/10 px-2.5 py-0.5 text-[10px] font-bold tracking-[0.08em] text-primary uppercase">
+              <span className="rounded-full border border-primary/35 bg-primary/10 px-2.5 py-0.5 text-[10px] font-bold tracking-[0.08em] text-primary-text uppercase">
                 Control
               </span>
             </div>
@@ -385,7 +385,7 @@ function ControlDashboard({ creds, onSignOut }: { creds: ControlCredentials; onS
                 </div>
                 <div>
                   <p className="text-[11px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">MRR est.</p>
-                  <p className="mt-1.5 font-display text-2xl font-extrabold text-primary tabular-nums md:text-3xl">{formatUsd(estimatedMrr)}</p>
+                  <p className="mt-1.5 font-display text-2xl font-extrabold text-primary-text tabular-nums md:text-3xl">{formatUsd(estimatedMrr)}</p>
                   <p className="mt-0.5 text-[11px] text-muted-foreground">Plan único · US$15 por planta</p>
                 </div>
               </div>
@@ -701,25 +701,25 @@ function DatabaseConsole({
                 <h2 className="text-base font-extrabold">Cómo se administra en el día a día</h2>
                 <ul className="mt-3 space-y-2.5 text-xs text-muted-foreground">
                   <li className="flex gap-2">
-                    <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+                    <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-primary-text" aria-hidden />
                     <span>
                       <strong className="text-foreground">Alta y corte sin SQL:</strong> cada cliente nuevo se crea desde <strong>Nueva empresa</strong> con su propio <code className="font-mono">/slug</code>, dueño y módulos. Si se atrasa en la mensualidad, cambias su licencia a <em>Aviso</em> o <em>Suspendida</em> en un clic.
                     </span>
                   </li>
                   <li className="flex gap-2">
-                    <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+                    <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-primary-text" aria-hidden />
                     <span>
                       <strong className="text-foreground">Aislamiento total (RLS):</strong> PostgreSQL exige <code className="font-mono">tenant_id</code> en cada fila; una planta jamás puede leer ni tocar productos, clientes ni ventas de otra.
                     </span>
                   </li>
                   <li className="flex gap-2">
-                    <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+                    <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-primary-text" aria-hidden />
                     <span>
                       <strong className="text-foreground">Contabilidad blindada + limpieza inteligente:</strong> ventas, turnos y auditoría son inmutables (solo se anulan dejando rastro), mientras que productos o clientes creados por error sin historial sí se eliminan limpio.
                     </span>
                   </li>
                   <li className="flex gap-2">
-                    <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+                    <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-primary-text" aria-hidden />
                     <span>
                       <strong className="text-foreground">Evolución segura:</strong> todo cambio futuro de tablas va versionado en <code className="font-mono">supabase/migrations</code> ({h.migrations.length} migraciones activas).
                     </span>
@@ -816,7 +816,7 @@ function TenantExpanded({
           {' · '}Último acceso: {tenant.last_login_at ? formatDate(tenant.last_login_at.slice(0, 10)) : 'nunca'}
         </span>
         <div className="flex flex-wrap items-center gap-3">
-          <a href={`${base}/login`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-primary hover:underline">
+          <a href={`${base}/login`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-primary-text hover:underline">
             Centro de empresa <ExternalLink className="size-3.5" aria-hidden />
           </a>
           <a href={`${base}/${tenant.slug}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-mono text-muted-foreground hover:text-foreground hover:underline">

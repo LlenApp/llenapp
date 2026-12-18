@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Delete, Loader2, LogOut } from 'lucide-react'
 import { z } from 'zod'
+import { useAuth } from '@/auth/context'
 import { Button } from '@/components/ui/button'
 import { Logo } from '@/components/Logo'
+import { DEMO_SELLER_PIN, isDemoMembership } from '@/lib/demo'
 import { supabase } from '@/lib/supabase'
 import { toSpanishError } from '@/lib/errors'
 import { cn } from '@/lib/utils'
@@ -43,6 +45,7 @@ export function PinLock({
   lockError: string | null
   onRetryLock: () => void
 }) {
+  const { membership } = useAuth()
   const [pin, setPin] = useState('')
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
@@ -131,6 +134,11 @@ export function PinLock({
         <div className="w-full max-w-xs rounded-3xl border border-border/80 bg-card p-6 text-center shadow-sm">
           <h1 className="font-display text-xl font-bold">Ingresa tu PIN</h1>
           <p className="mt-1 text-sm text-muted-foreground">Cada venta queda a tu nombre.</p>
+          {isDemoMembership(membership) && (
+            <p className="mt-3 rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-accent-foreground">
+              Planta de prueba: usa el PIN <span className="font-mono tracking-[0.2em]">{DEMO_SELLER_PIN}</span>
+            </p>
+          )}
 
           <div className="mt-6 flex justify-center gap-3" aria-live="polite" aria-label={`${pin.length} de 4 dígitos`}>
             {[0, 1, 2, 3].map((i) => (

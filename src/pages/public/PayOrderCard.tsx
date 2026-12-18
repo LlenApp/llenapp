@@ -112,7 +112,7 @@ export function PayOrderCard({
           <Input id="pay-ref" inputMode="numeric" className="font-mono" value={reference} onChange={(e) => setReference(e.target.value.replace(/\s/g, '').slice(0, 30))} />
         </Field>
         <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-primary/40 px-3 py-3 text-sm transition-colors hover:bg-secondary">
-          <Upload className="size-4 shrink-0 text-primary" aria-hidden />
+          <Upload className="size-4 shrink-0 text-primary-text" aria-hidden />
           <span className="min-w-0 flex-1 truncate">{file ? file.name : 'Subir capture del pago'}</span>
           <input type="file" accept="image/*,application/pdf" className="sr-only" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
         </label>

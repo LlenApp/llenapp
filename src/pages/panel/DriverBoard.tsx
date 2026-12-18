@@ -189,7 +189,7 @@ function Column({ id, name, count, delivered, total, droppable, dragging, action
       <header className="mb-2.5 px-1 pt-1">
         <div className="flex items-center gap-2.5">
           {droppable && (
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/15 text-xs font-extrabold text-primary" aria-hidden>
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/15 text-xs font-extrabold text-primary-text" aria-hidden>
               {name.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase()}
             </span>
           )}

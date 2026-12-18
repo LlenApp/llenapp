@@ -173,7 +173,7 @@ function DriverOrders({ tenantId, registerId, shift, requiresShift, onOpenShift 
                 </div>
               </div>
               <p className="mt-3 flex gap-1.5 rounded-xl bg-secondary/50 px-3 py-2 text-sm">
-                <MapPin className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+                <MapPin className="mt-0.5 size-4 shrink-0 text-primary-text" aria-hidden />
                 <span>
                   {o.address}
                   {o.zone ? ` · ${o.zone.name}` : ''}
@@ -183,7 +183,7 @@ function DriverOrders({ tenantId, registerId, shift, requiresShift, onOpenShift 
                 {o.order_items.map((i) => `${formatQty(i.qty)}× ${i.product_name}`).join(', ')}
               </p>
               {payState === 'paid' ? (
-                <p className="mt-1.5 inline-flex rounded-full bg-primary/15 px-2.5 py-0.5 text-xs font-semibold text-primary">
+                <p className="mt-1.5 inline-flex rounded-full bg-primary/15 px-2.5 py-0.5 text-xs font-semibold text-primary-text">
                   Ya pagó · solo entregar
                 </p>
               ) : payState === 'reported' ? (

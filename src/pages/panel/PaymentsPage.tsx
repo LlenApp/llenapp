@@ -78,7 +78,7 @@ export function PaymentsPage() {
   return (
     <>
       <PageHeader title={shiftId ? 'Pago móvil del turno' : 'Pago móvil'} description="Compara cada referencia con tu banco y márcala." />
-      {shiftId && <Link to="/panel/caja" className="mb-4 inline-block text-sm text-primary">Volver a Caja</Link>}
+      {shiftId && <Link to="/panel/caja" className="mb-4 inline-block text-sm text-primary-text">Volver a Caja</Link>}
 
       <div className="mb-5 inline-flex rounded-full border border-border bg-card p-1" role="tablist">
         {(['pending', 'done'] as Tab[]).map((t) => (

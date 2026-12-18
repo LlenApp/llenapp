@@ -53,7 +53,7 @@ export function SettingsSection() {
             const on = hasModule(m.code)
             return (
               <li key={m.code} className="flex items-center gap-3 px-4 py-2.5 text-sm">
-                {on ? <Check className="size-4 text-primary" aria-label="Activo" /> : <Minus className="size-4 text-muted-foreground" aria-label="Inactivo" />}
+                {on ? <Check className="size-4 text-primary-text" aria-label="Activo" /> : <Minus className="size-4 text-muted-foreground" aria-label="Inactivo" />}
                 <span className={on ? '' : 'text-muted-foreground'}>{m.name}</span>
               </li>
             )
