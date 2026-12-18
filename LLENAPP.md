@@ -110,7 +110,17 @@ Menores: `/pedido/:orderId` (nombre y dirección del cliente) no está en `robot
 
 ### Hecho recientemente
 
-- **Demo real: /demo entra a la planta de prueba (2026-12-18, rama `landing/caracteristicas`)**. Se retiró la demo simulada en memoria (`DemoPage`, `DemoApp`, `DemoPlantModules`). `/demo` (`DemoEntry.tsx`) llama a la Edge Function `demo-session` (verify_jwt=false). Esta función abre una sesión de la cuenta compartida `visitante@demo.invalid`, dueña de `demo-llenapp`, y lleva al panel, POS y portal reales. La sesión sale de un enlace mágico de un solo uso, nunca de una contraseña. Cada visita restaura el correo y borra el segundo factor. Límite de 20 aperturas por hora por IP, con hash HMAC. La vendedora demo (`vendedora@demo.invalid`) tiene el PIN público **2468**, visible en el aviso azul del panel y en la pantalla de PIN. Migración `20261218200000_demo_visitor_access`:
+- **Publicación del 2026-12-18 (verificada)**:
+  - Respaldo cifrado `50371623010` verificado.
+  - Se unieron los PR #39 (versiones de migraciones alineadas), #40 y #41.
+  - Supabase registró `20261218200000_demo_visitor_access` y `20261218210000_demo_seed_staff_channel` con la versión del archivo (SQL aplicado más fila en `supabase_migrations.schema_migrations`).
+  - Edge Function `demo-session` v1 publicada (verify_jwt=false).
+  - Cloudflare publicó la web `686b7967` y Control `0228629f` (con `control-v2`).
+  - En llenapp.com, `/demo` abrió el panel real de Agua Cristalina con 3 pedidos, la tasa del día y el aviso con PIN 2468. El POS abrió en "Abrir turno". "Salir de la demo" volvió a la portada, que muestra las 6 tarjetas.
+  - `demo_reset()` corrió una vez en producción sin errores.
+  - Agualivery quedó sin cambios: 9 productos, 3 tanques, 8 recetas, solo su dueño.
+  - Nota: el dueño de la demo vende a su nombre, así que el POS no pide PIN en el panel. El PIN 2468 se usa al convertir el equipo en estación de caja.
+- **Demo real: /demo entra a la planta de prueba (2026-12-18)**. Se retiró la demo simulada en memoria (`DemoPage`, `DemoApp`, `DemoPlantModules`). `/demo` (`DemoEntry.tsx`) llama a la Edge Function `demo-session` (verify_jwt=false). Esta función abre una sesión de la cuenta compartida `visitante@demo.invalid`, dueña de `demo-llenapp`, y lleva al panel, POS y portal reales. La sesión sale de un enlace mágico de un solo uso, nunca de una contraseña. Cada visita restaura el correo y borra el segundo factor. Límite de 20 aperturas por hora por IP, con hash HMAC. La vendedora demo (`vendedora@demo.invalid`) tiene el PIN público **2468**, visible en el aviso azul del panel y en la pantalla de PIN. Migración `20261218200000_demo_visitor_access`:
   - `private.demo_access` guarda el catálogo y los ajustes de origen.
   - Disparadores impiden al visitante cambiar el nombre, enlace, RIF o licencia de la empresa, el personal y los módulos. Los ajustes sí se pueden cambiar.
   - El portal demo no guarda perfiles; los pedidos son como invitado.
