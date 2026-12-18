@@ -7,17 +7,11 @@ document.documentElement.dataset.build = __BUILD_ID__
 
 const root = createRoot(document.getElementById('root')!)
 
-if (/^\/demo(?:-llenapp)?\/?$/i.test(location.pathname)) {
-  void import('./pages/public/DemoApp').then(({ DemoApp }) => {
-    root.render(<StrictMode><DemoApp /></StrictMode>)
-  })
-} else {
-  const app = import('./App.tsx')
-  startPlantApp()
-  void app.then(({ default: App }) => {
-    root.render(<StrictMode><App /></StrictMode>)
-  })
-}
+const app = import('./App.tsx')
+startPlantApp()
+void app.then(({ default: App }) => {
+  root.render(<StrictMode><App /></StrictMode>)
+})
 
 function startPlantApp() {
   // Retire data left in this browser by the old offline POS.

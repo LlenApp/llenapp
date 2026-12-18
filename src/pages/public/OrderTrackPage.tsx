@@ -72,9 +72,9 @@ export function OrderTrackPage() {
             href={`https://wa.me/${companyDigits.startsWith('0') ? `58${companyDigits.slice(1)}` : companyDigits}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-semibold text-foreground hover:border-primary/40 hover:text-primary"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-semibold text-foreground hover:border-primary/40 hover:text-primary-text"
           >
-            <MessageCircle className="size-3.5 text-primary" aria-hidden /> WhatsApp
+            <MessageCircle className="size-3.5 text-primary-text" aria-hidden /> WhatsApp
           </a>
         )}
       </div>
@@ -158,7 +158,7 @@ export function OrderTrackPage() {
       {!cancelled && o.status !== 'delivered' && (
         <div className="mt-4">
           {o.payment_status === 'paid' ? (
-            <p role="status" className="flex items-center gap-2 rounded-2xl border border-primary/30 bg-card p-4 text-sm font-semibold text-primary">
+            <p role="status" className="flex items-center gap-2 rounded-2xl border border-primary/30 bg-card p-4 text-sm font-semibold text-primary-text">
               <Check className="size-4" aria-hidden /> Pago confirmado. ¡Gracias!
             </p>
           ) : o.payment_status === 'reported' ? (

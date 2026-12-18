@@ -137,7 +137,7 @@ function WeeklyChart({ points }: { points: HomeSection<'weekly_chart'>['points']
         <p className="text-[11px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">Total del período</p>
         <h2 className="mt-0.5 font-display text-lg font-extrabold tracking-tight">Ventas últimos 7 días</h2>
       </div>
-      <span className="font-mono text-xs font-semibold text-primary tabular-nums">
+      <span className="font-mono text-xs font-semibold text-primary-text tabular-nums">
         {formatUsd(points.reduce((sum, point) => sum + point.usd, 0))}
       </span>
     </div>

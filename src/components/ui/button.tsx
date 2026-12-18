@@ -14,7 +14,7 @@ const buttonVariants = cva(
         secondary: "bg-secondary text-secondary-foreground hover:bg-input",
         ghost: "text-foreground hover:bg-secondary",
         warning: "bg-warning-muted text-warning hover:bg-warning hover:text-warning-foreground",
-        link: "text-primary underline-offset-4 hover:underline",
+        link: "text-primary-text underline-offset-4 hover:underline",
       },
       size: {
         default: "h-11 px-5 has-[>svg]:px-4",

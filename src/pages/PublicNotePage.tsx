@@ -45,7 +45,7 @@ export function PublicNotePage() {
         <Skeleton className="h-96 w-full max-w-sm rounded-2xl" />
       ) : (
         <>
-          <p className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3.5 py-1.5 text-xs font-semibold text-primary">
+          <p className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3.5 py-1.5 text-xs font-semibold text-primary-text">
             <ShieldCheck className="size-4" aria-hidden />
             Nota verificada por {note.data!.company.name}
           </p>

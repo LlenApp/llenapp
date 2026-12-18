@@ -444,6 +444,8 @@ enabled = true
 # checks the signed order link itself, so the platform JWT check is off.
 [functions.report-payment]
 verify_jwt = false
+[functions.demo-session]
+verify_jwt = false
 
 # Provider Control API: checks HMAC-SHA256 signature with CONTROL_SECRET.
 [functions.control]

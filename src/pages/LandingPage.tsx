@@ -1,8 +1,7 @@
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router'
 import {
-  ArrowRight, Check, ChevronDown, ClipboardList, Coins, Download, Droplets, FlaskConical, MonitorSmartphone,
-  ShieldCheck, ShoppingCart, Smartphone, Truck, UserRound, Vault, type LucideIcon,
+  ArrowRight, Check, ChevronDown, Download, Droplets, ShoppingCart, Smartphone, Truck, Vault, type LucideIcon,
 } from 'lucide-react'
 import { LlenappWordmark } from '@/components/Logo'
 import { InstallAppButton } from '@/components/InstallAppButton'
@@ -22,137 +21,69 @@ const WEEKLY_SALES_MAX = Math.max(...WEEKLY_SALES_EXAMPLE.map(({ usd }) => usd))
 /** Signature blue (Eléctrico) for the landing's calls to action, with white text for contrast. */
 const CTA = 'bg-[#1F3BFF] text-white shadow-[inset_0_-2px_0_#1530C0]'
 
-/** Everything the single plan includes. Only features that exist and work in the system today. */
-const FEATURES: { icon: LucideIcon; title: string; items: string[] }[] = [
+/** The single plan, told by what each part solves. Only features that exist and work today. */
+const FEATURES: { icon: LucideIcon; title: string; pitch: string; items: string[] }[] = [
   {
     icon: ShoppingCart,
-    title: 'Punto de venta',
+    title: 'Cobra en segundos',
+    pitch: 'Sin calculadora ni cuaderno.',
     items: [
-      'PIN de 4 dígitos por vendedor: cada venta queda con su nombre',
-      'Atajos F1–F9 y teclado táctil en pantalla',
-      'Tarifa de planta, delivery o mayor por producto',
-      'Nota de entrega con QR verificable',
-      'Anulación de ventas con motivo',
-    ],
-  },
-  {
-    icon: Coins,
-    title: 'Tasa BCV y monedas',
-    items: [
-      'Tasa oficial del BCV actualizada a diario, o manual si la necesitas',
-      'Precios en $ y Bs en todo el sistema',
-      'Cobro mixto: efectivo $, efectivo Bs, punto, pago móvil y USDT',
-      'Vuelto en $ o Bs, redondeado a billetes',
-      'Cada venta guarda la tasa con la que se cobró',
+      'Precios en $ y Bs con la tasa BCV del día',
+      'Cobro mixto: efectivo, punto, pago móvil y USDT',
+      'El vuelto en $ o Bs, ya calculado',
     ],
   },
   {
     icon: Vault,
-    title: 'Caja por turnos',
+    title: 'La caja cuadra sola',
+    pitch: 'Sabes cuánto debe haber antes de contar.',
     items: [
-      'Apertura con fondo en cada caja',
-      'Egresos, retiros y depósitos con su motivo',
-      'Cierre ciego por forma de pago y diferencias a la vista del dueño',
-      'Ajustes del turno con motivo y responsable',
-      'Unidades vendidas por producto en cada turno',
+      'PIN por vendedor: cada venta tiene responsable',
+      'Cierre ciego por forma de pago',
+      'Las diferencias, a la vista del dueño',
     ],
   },
   {
     icon: Smartphone,
-    title: 'Pago móvil',
+    title: 'Ningún pago móvil falso',
+    pitch: 'Se acabó el capture inventado.',
     items: [
-      'Pagos del mostrador y de la web en una sola lista',
-      'Verificación de cada referencia contra tu banco',
-      'Bloqueo de referencias repetidas',
-      'Capture del pago adjunto por el cliente',
-    ],
-  },
-  {
-    icon: MonitorSmartphone,
-    title: 'Portal de pedidos',
-    items: [
-      'Enlace propio de tu planta y cartel QR para imprimir',
-      'Pedido como invitado o con perfil verificado por correo',
-      'Zonas y horarios de entrega',
-      'Pago al recibir, o pago móvil y USDT con su referencia',
-      'Seguimiento del pedido por enlace',
-    ],
-  },
-  {
-    icon: ClipboardList,
-    title: 'Pedidos',
-    items: [
-      'Pedidos por teléfono con búsqueda por cédula o celular',
-      'Estados de nuevo a entregado',
-      'Pago y comprobante de cada pedido',
-      'Ventas del mostrador que salen a domicilio ya cobradas',
+      'Cada referencia se verifica contra tu banco',
+      'Una referencia repetida se bloquea',
+      'Mostrador y web en una sola lista',
     ],
   },
   {
     icon: Truck,
-    title: 'Despacho y choferes',
+    title: 'Pedidos que llegan solos',
+    pitch: 'Tus clientes piden por tu enlace, no por 20 chats.',
     items: [
-      'Asigna pedidos a cada chofer arrastrando o con un toque',
-      'App del chofer para entregar y cobrar en la calle',
-      'Botellones entregados y recogidos en cada entrega',
+      'Portal propio de tu planta con cartel QR',
+      'Despacho a cada chofer con un toque',
       'Aviso al cliente por WhatsApp',
-      'Manifiesto de despacho para imprimir',
-    ],
-  },
-  {
-    icon: UserRound,
-    title: 'Clientes',
-    items: [
-      'Ficha con cédula, celular, dirección y zona',
-      'Historial de compras de cada cliente',
-      'Botellones prestados por cliente',
-      'Recordatorios de recompra por WhatsApp',
-      'Exportación a Excel',
     ],
   },
   {
     icon: Droplets,
-    title: 'Agua e inventario',
+    title: 'El agua bajo control',
+    pitch: 'Nunca más quedarte seco a media mañana.',
     items: [
-      'Nivel de los tanques de agua cruda y filtrada',
-      'Llenado de cisterna, filtrado y producción',
-      'Recetas: cada producto descuenta sus litros',
-      'Existencias por producto con ajustes justificados',
-      'Avisos de poca agua y de productos agotados',
-    ],
-  },
-  {
-    icon: FlaskConical,
-    title: 'Calidad del agua',
-    items: [
-      'Controles de TDS, pH y cloro con fecha y resultado',
-      'Tareas de mantenimiento con su frecuencia',
-      'Avisos de mantenimiento vencido',
+      'Nivel de tanques de agua cruda y filtrada',
+      'Cada venta descuenta sus litros',
+      'Aviso de poca agua y de mantenimiento vencido',
     ],
   },
   {
     icon: Download,
-    title: 'Reportes',
+    title: 'Tu planta en tu celular',
+    pitch: 'Mira cómo va el día desde donde estés.',
     items: [
-      'Inicio con lo vendido hoy y en los últimos 7 días',
-      'Ventas por día, producto, vendedor y forma de pago',
-      'Agua vendida y totales en $ y Bs',
-      'Exportación CSV para Excel o tu contador',
-    ],
-  },
-  {
-    icon: ShieldCheck,
-    title: 'Equipo y seguridad',
-    items: [
-      'Roles de dueño, administrador, vendedor y estación de caja',
-      'Bitácora de cambios con fecha y responsable',
-      'Los datos de tu planta, separados de las demás',
-      'Respaldos diarios cifrados',
-      'Se instala como app en PC, tablet y celular',
+      'Ventas de hoy y de la semana',
+      'Por producto, vendedor y forma de pago',
+      'Botellones prestados y clientes por recordar',
     ],
   },
 ]
-
 const FAQS = [
   {
     q: '¿Cuánto cuesta y cómo activo mi planta?',
@@ -177,25 +108,6 @@ const FAQS = [
   {
     q: '¿Qué comprobante recibe el cliente?',
     a: 'LlenApp genera una nota de entrega para control interno, con número y QR. La planta emite por separado los documentos fiscales que le correspondan.',
-  },
-]
-
-const TERMS = [
-  {
-    title: 'Suscripción y acceso',
-    body: 'LlenApp se ofrece por US$15 al mes, sin cargo de instalación. El servicio incluye el acceso a la aplicación y sus herramientas de gestión. La planta proporciona sus equipos y su conexión a internet.',
-  },
-  {
-    title: 'Uso de la cuenta',
-    body: 'La planta administra quién puede entrar y qué permisos tiene cada persona. Cada usuario debe proteger sus credenciales y avisar a la planta si detecta un acceso indebido.',
-  },
-  {
-    title: 'Pedidos y datos del cliente',
-    body: 'El portal usa los datos de contacto y entrega para gestionar pedidos. Al crear un perfil, también guarda el correo verificado y la cédula para identificar al cliente. La planta gestiona sus pedidos y la atención a sus clientes.',
-  },
-  {
-    title: 'Cobros y documentos',
-    body: 'LlenApp registra los cobros y las referencias que reportan los clientes. Tu equipo confirma los pagos con su banco. Las notas de entrega son documentos de control interno. La planta se encarga de su facturación fiscal y de sus controles sanitarios.',
   },
 ]
 
@@ -415,9 +327,9 @@ function Hotspot({ spot }: { spot: Spot }) {
   const above = spot.y > 70
   return (
     <span className="absolute size-0" style={{ left: `${spot.x}%`, top: `${spot.y}%` }}>
-      <span aria-hidden className="lp-ring absolute -top-6 -left-6 size-12 rounded-full border-2 border-[#2F7DFF]" />
-      <span aria-hidden className="lp-ring absolute -top-6 -left-6 size-12 rounded-full border-2 border-[#2F7DFF]" style={{ animationDelay: '.9s' }} />
-      <span aria-hidden className="lp-pop absolute -top-2 -left-2 size-4 rounded-full border-2 border-[#F2F6FF] bg-primary shadow-[0_0_0_6px_rgba(47,125,255,0.28)]" />
+      <span aria-hidden className="lp-ring absolute -top-6 -left-6 size-12 rounded-full border-2 border-[#5B77FF]" />
+      <span aria-hidden className="lp-ring absolute -top-6 -left-6 size-12 rounded-full border-2 border-[#5B77FF]" style={{ animationDelay: '.9s' }} />
+      <span aria-hidden className="lp-pop absolute -top-2 -left-2 size-4 rounded-full border-2 border-[#F2F6FF] bg-primary shadow-[0_0_0_6px_rgba(31,59,255,0.35)]" />
       <span
         className={cn(
           'absolute flex items-center gap-2 rounded-xl border border-primary/50 bg-[#0B111D]/95 px-3 py-2 text-[13px] font-semibold whitespace-nowrap text-foreground shadow-[0_12px_28px_rgba(0,0,0,0.5)] backdrop-blur-sm',
@@ -456,7 +368,7 @@ function ModuleShowcase() {
       id="modulos"
       className="mx-auto mt-28 max-w-6xl scroll-mt-24 px-6 md:mt-32 md:px-10"
     >
-      <p className="text-center font-mono text-xs tracking-[0.12em] text-[#2F7DFF]">EL SISTEMA, POR DENTRO</p>
+      <p className="text-center font-mono text-xs tracking-[0.12em] text-primary-text">EL SISTEMA, POR DENTRO</p>
       <h2 className="mx-auto mt-3 max-w-3xl text-center font-display text-4xl leading-[1.02] font-extrabold tracking-[-0.035em] md:text-5xl">
         Explora las herramientas de LlenApp
       </h2>
@@ -492,13 +404,13 @@ function ModuleShowcase() {
 
       <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
         <div key={`t-${m.key}`} className="lp-fade text-center" aria-live="polite">
-          <p className="font-mono text-xs tracking-[0.1em] text-[#2F7DFF]">{m.kicker}</p>
+          <p className="font-mono text-xs tracking-[0.1em] text-primary-text">{m.kicker}</p>
           <h3 className="mt-2.5 font-display text-3xl leading-[1.05] font-extrabold tracking-[-0.03em] md:text-[34px]">{m.title}</h3>
           <p className="mt-3.5 text-base leading-relaxed text-muted-foreground">{m.desc}</p>
           <ul className="mx-auto mt-5 grid w-fit gap-2.5 text-left">
             {m.points.map((p) => (
               <li key={p} className="flex gap-2.5 text-[15px]">
-                <span className="flex size-5 shrink-0 items-center justify-center rounded-md bg-[#142154] text-[#2F7DFF]">
+                <span className="flex size-5 shrink-0 items-center justify-center rounded-md bg-[#142154] text-primary-text">
                   <Check className="size-3" strokeWidth={3} aria-hidden />
                 </span>
                 {p}
@@ -543,7 +455,7 @@ function ModuleShowcase() {
 }
 
 const card = 'rounded-[22px] border border-[#24304A] bg-[#0B111D] p-6 text-center md:p-7'
-const kicker = 'font-mono text-xs tracking-[0.1em] text-[#2F7DFF]'
+const kicker = 'font-mono text-xs tracking-[0.1em] text-primary-text'
 
 export function LandingPage() {
   const [openFaq, setOpenFaq] = useState<number | null>(0)
@@ -618,7 +530,7 @@ export function LandingPage() {
             >
               Empieza hoy <ArrowRight className="size-4" aria-hidden />
             </a>
-            <a href="/demo" className="inline-flex h-[54px] items-center rounded-[14px] border border-[#24304A] bg-[#0E1522] px-7 text-base font-semibold hover:border-[#2F7DFF]/60">
+            <a href="/demo" className="inline-flex h-[54px] items-center rounded-[14px] border border-[#24304A] bg-[#0E1522] px-7 text-base font-semibold hover:border-[#5B77FF]/60">
               Ver la demo
             </a>
           </div>
@@ -705,10 +617,36 @@ export function LandingPage() {
           <article className={card}>
             <p className={kicker}>EQUIPO CON PIN</p>
             <h3 className="mt-2.5 font-display text-2xl font-extrabold tracking-[-0.02em]">Cada vendedor entra con su PIN. Cada venta tiene nombre.</h3>
-            <div className="mt-5 flex justify-center gap-3" aria-hidden>
-              {[0, 0.3, 0.6, 0.9].map((d) => (
-                <span key={d} className="lp-dot size-4 rounded-full" style={{ animationDelay: `${d}s` }} />
-              ))}
+            {/* A picture of the POS PIN screen: nothing here can be typed into or pressed. */}
+            <div role="img" aria-label="Ejemplo de la pantalla de PIN del punto de venta" className="mx-auto mt-6 w-full max-w-[260px] rounded-2xl border border-[#24304A] bg-[#0E1522] p-4 select-none">
+              <div className="flex items-center justify-center gap-2.5" aria-hidden>
+                <span className="flex size-8 items-center justify-center rounded-full bg-[#1F3BFF] text-xs font-extrabold text-white">MG</span>
+                <span className="text-left">
+                  <span className="block text-sm font-semibold">María G.</span>
+                  <span className="block text-[11px] text-muted-foreground">Vendedora · Caja 1</span>
+                </span>
+              </div>
+              <div className="mt-4 flex justify-center gap-2.5" aria-hidden>
+                {[0, 0.3, 0.6, 0.9].map((d) => (
+                  <span key={d} className="flex size-12 items-center justify-center rounded-xl border border-[#33415F] bg-[#121A29]">
+                    <span className="lp-dot size-3 rounded-full" style={{ animationDelay: `${d}s` }} />
+                  </span>
+                ))}
+              </div>
+              <div className="mt-4 grid grid-cols-3 gap-1.5" aria-hidden>
+                {['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '⌫'].map((k, i) => (
+                  <span
+                    key={i}
+                    className={cn(
+                      'flex h-9 items-center justify-center rounded-lg text-sm font-semibold tabular-nums',
+                      k ? 'bg-[#172033] text-foreground' : 'bg-transparent',
+                      k === '⌫' && 'text-muted-foreground',
+                    )}
+                  >
+                    {k}
+                  </span>
+                ))}
+              </div>
             </div>
           </article>
         </div>
@@ -736,21 +674,20 @@ export function LandingPage() {
       <section id="planes" aria-labelledby="planes-titulo" className="mx-auto mt-28 max-w-6xl scroll-mt-24 px-6 md:mt-36 md:px-10">
         <h2 id="planes-titulo" className="text-center font-display text-3xl font-extrabold tracking-tight md:text-4xl">Todo lo que incluye LlenApp</h2>
         <p className="mx-auto mt-3 max-w-2xl text-center text-sm leading-relaxed text-muted-foreground sm:text-base">
-          Un solo plan con todas las funciones. Sin módulos aparte ni costo de instalación.
+          Un solo plan con todo: punto de venta, caja, pedidos, reparto, clientes, agua y reportes. Sin módulos aparte ni costo de instalación.
         </p>
         <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {FEATURES.map(({ icon: Icon, title, items }) => (
+          {FEATURES.map(({ icon: Icon, title, pitch, items }) => (
             <li key={title} className="rounded-[22px] border border-[#24304A] bg-[#0B111D] p-6">
-              <div className="flex items-center gap-3">
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#142154] text-[#2F7DFF]">
-                  <Icon className="size-5" aria-hidden />
-                </span>
-                <h3 className="font-display text-lg font-bold tracking-[-0.01em]">{title}</h3>
-              </div>
+              <span className="flex size-10 items-center justify-center rounded-xl bg-[#142154] text-primary-text">
+                <Icon className="size-5" aria-hidden />
+              </span>
+              <h3 className="mt-4 font-display text-xl font-bold tracking-[-0.01em]">{title}</h3>
+              <p className="mt-1 text-sm text-muted-foreground">{pitch}</p>
               <ul className="mt-4 grid gap-2.5">
                 {items.map((item) => (
                   <li key={item} className="flex gap-2.5 text-sm leading-snug text-[#C4CDDD]">
-                    <Check className="mt-0.5 size-4 shrink-0 text-[#2F7DFF]" strokeWidth={3} aria-hidden />
+                    <Check className="mt-0.5 size-4 shrink-0 text-primary-text" strokeWidth={3} aria-hidden />
                     {item}
                   </li>
                 ))}
@@ -758,17 +695,17 @@ export function LandingPage() {
             </li>
           ))}
         </ul>
-        <div className="mx-auto mt-8 max-w-2xl rounded-[24px] border border-[#24304A] bg-[#0B111D] p-7 text-center md:p-10">
+        <div className="mx-auto mt-8 max-w-2xl rounded-[24px] bg-[#1F3BFF] p-7 text-center text-white md:p-10">
           <h3 className="font-display text-3xl font-extrabold tracking-tight">LlenApp para tu planta</h3>
           <p className="mt-4 font-display text-5xl font-extrabold tracking-tight tabular-nums">
-            $15<span className="font-sans text-base font-medium text-muted-foreground"> / mes</span>
+            $15<span className="font-sans text-base font-medium text-white/80"> / mes</span>
           </p>
-          <p className="mt-2 text-sm text-muted-foreground">Sin costo de instalación.</p>
+          <p className="mt-2 text-sm text-white/85">Sin costo de instalación.</p>
           <a
             href={wa('Hola, quiero activar LlenApp para mi planta ($15/mes).')}
             target="_blank"
             rel="noopener noreferrer"
-            className={cn('mt-8 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-6 font-bold transition-transform hover:-translate-y-0.5', CTA)}
+            className="mt-8 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-white px-6 font-bold text-[#1F3BFF] transition-transform hover:-translate-y-0.5"
           >
             Activar mi planta <ArrowRight className="size-4" aria-hidden />
           </a>
@@ -785,7 +722,7 @@ export function LandingPage() {
                 <h3>
                   <button type="button" onClick={() => setOpenFaq(open ? null : idx)}
                     aria-expanded={open} aria-controls={`faq-answer-${idx}`}
-                    className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left font-semibold hover:text-primary sm:px-6">
+                    className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left font-semibold hover:text-primary-text sm:px-6">
                     {item.q}
                     <ChevronDown className={cn('size-4 shrink-0 text-muted-foreground transition-transform', open && 'rotate-180')} aria-hidden />
                   </button>
@@ -798,30 +735,8 @@ export function LandingPage() {
           })}
         </div>
         <p className="mt-5 text-center text-sm text-muted-foreground">
-          ¿Tienes otra pregunta? <a href={wa('Hola, tengo una pregunta sobre LlenApp.')} target="_blank" rel="noopener noreferrer" className="font-semibold text-primary hover:underline">Escríbenos por WhatsApp</a>
+          ¿Tienes otra pregunta? <a href={wa('Hola, tengo una pregunta sobre LlenApp.')} target="_blank" rel="noopener noreferrer" className="font-semibold text-primary-text hover:underline">Escríbenos por WhatsApp</a>
         </p>
-      </section>
-
-      <section id="terminos" aria-labelledby="terminos-title" className="mx-auto mt-20 max-w-4xl scroll-mt-24 px-6 md:px-10">
-        <h2 id="terminos-title" className="text-center font-display text-2xl font-extrabold tracking-tight md:text-3xl">Términos y condiciones</h2>
-        <p className="mx-auto mt-2 max-w-xl text-center text-sm leading-relaxed text-muted-foreground">Resumen de la suscripción, el uso de la cuenta y el manejo de los pedidos.</p>
-        <details className="group mt-5 rounded-2xl border border-[#24304A] bg-[#0B111D]">
-          <summary className="flex cursor-pointer list-none items-center justify-center gap-2 px-5 py-4 text-sm font-semibold [&::-webkit-details-marker]:hidden">
-            Leer condiciones del servicio
-            <ChevronDown className="size-4 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden />
-          </summary>
-          <div className="grid gap-5 border-t border-[#1F2A40] p-5 text-center sm:grid-cols-2 sm:p-7">
-            {TERMS.map((section) => (
-              <div key={section.title}>
-                <h3 className="font-semibold">{section.title}</h3>
-                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{section.body}</p>
-              </div>
-            ))}
-            <p className="text-sm text-muted-foreground sm:col-span-2">
-              Consultas sobre tu suscripción o tus datos: <a href="mailto:ayuda@llenapp.com" className="font-semibold text-primary hover:underline">ayuda@llenapp.com</a>.
-            </p>
-          </div>
-        </details>
       </section>
 
       {/* FINAL CTA */}
@@ -853,7 +768,7 @@ export function LandingPage() {
           </div>
           <div className="flex flex-wrap gap-x-5 gap-y-2 text-xs">
             <Link to="/login" className="hover:text-foreground">Entrar al sistema</Link>
-            <a href="#terminos" className="hover:text-foreground">Términos y condiciones</a>
+            <Link to="/terminos" className="hover:text-foreground">Términos y condiciones</Link>
             <a href={WHATSAPP} target="_blank" rel="noopener noreferrer" className="hover:text-foreground">WhatsApp 0412-7558246</a>
             <a href="mailto:ventas@llenapp.com" className="hover:text-foreground">ventas@llenapp.com</a>
             <a href="mailto:ayuda@llenapp.com" className="hover:text-foreground">ayuda@llenapp.com</a>

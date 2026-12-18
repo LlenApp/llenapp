@@ -389,7 +389,7 @@ function ProductDialog({
                     className={cn(
                       'rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors',
                       form.unit_label === tag
-                        ? 'border-primary bg-primary/15 text-primary'
+                        ? 'border-primary bg-primary/15 text-primary-text'
                         : 'border-border bg-background text-muted-foreground hover:text-foreground',
                     )}
                   >

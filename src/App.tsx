@@ -39,8 +39,9 @@ function page<T extends Record<string, unknown>>(load: () => Promise<T>, name: k
   )
 }
 
-const DemoPage = page(() => import('@/pages/public/DemoPage'), 'DemoPage')
+const DemoEntry = page(() => import('@/pages/public/DemoEntry'), 'DemoEntry')
 const LandingPage = page(() => import('@/pages/LandingPage'), 'LandingPage')
+const TermsPage = page(() => import('@/pages/public/TermsPage'), 'TermsPage')
 const PublicNotePage = page(() => import('@/pages/PublicNotePage'), 'PublicNotePage')
 const OrderPortalPage = page(() => import('@/pages/public/OrderPortalPage'), 'OrderPortalPage')
 const OrderTrackPage = page(() => import('@/pages/public/OrderTrackPage'), 'OrderTrackPage')
@@ -191,6 +192,7 @@ function PosRoute() {
 const appRoutes: RouteObject[] = [
   { path: '/', element: <RootEntry /> },
   { path: '/login', element: <LoginPage /> },
+  { path: '/demo', element: <DemoEntry /> },
   { path: '/recuperar', element: <ResetPasswordPage /> },
   { path: '/v/:saleId', element: <PublicNotePage /> },
   { path: '/pedir/:slug', element: <LegacyPortalRedirect /> },
@@ -246,8 +248,7 @@ const appRoutes: RouteObject[] = [
 ]
 
 const router = createBrowserRouter([
-  { path: '/demo', element: <DemoPage /> },
-  { path: '/demo-llenapp', element: <Navigate to="/demo" replace /> },
+  { path: '/terminos', element: <TermsPage /> },
   { element: <AuthProvider><Outlet /></AuthProvider>, children: appRoutes },
 ])
 

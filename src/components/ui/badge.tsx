@@ -18,7 +18,7 @@ const badgeVariants = cva(
         success: "pill-gloss bg-success-solid font-semibold",
         confirmed: "pill-gloss bg-confirmed-solid font-semibold",
         neutral: "pill-gloss bg-neutral-solid font-semibold",
-        link: "text-primary underline-offset-4 [a&]:hover:underline",
+        link: "text-primary-text underline-offset-4 [a&]:hover:underline",
       },
     },
     defaultVariants: {

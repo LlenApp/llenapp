@@ -437,11 +437,11 @@ export function OrderPortalPage() {
         <Logo name={c.name} className="mb-6" />
         <div className="rounded-2xl border bg-card p-6">
           <div className="flex items-start gap-3.5">
-            <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
+            <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary-text">
               <CheckCircle2 className="size-6" aria-hidden />
             </span>
             <div className="min-w-0">
-              <p className="font-mono text-[11px] font-semibold tracking-wider text-primary uppercase">
+              <p className="font-mono text-[11px] font-semibold tracking-wider text-primary-text uppercase">
                 Pedido N° {String(placed.number).padStart(4, '0')}
               </p>
               <h1 className="mt-0.5 text-2xl font-extrabold">¡Pedido recibido!</h1>
@@ -507,7 +507,7 @@ export function OrderPortalPage() {
                 href={`https://wa.me/${companyDigits.startsWith('0') ? `58${companyDigits.slice(1)}` : companyDigits}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary-text hover:underline"
               >
                 <MessageCircle className="size-3.5" aria-hidden /> Escribir por WhatsApp
               </a>
@@ -531,7 +531,7 @@ export function OrderPortalPage() {
           </div>
         )}
         {reported && (
-          <p role="status" className="mt-4 flex items-center gap-2 rounded-2xl border bg-card p-4 text-sm font-medium text-primary">
+          <p role="status" className="mt-4 flex items-center gap-2 rounded-2xl border bg-card p-4 text-sm font-medium text-primary-text">
             <Check className="size-4 shrink-0" aria-hidden />
             Recibimos tu comprobante. Lo revisamos y te avisamos por WhatsApp.
           </p>
@@ -548,7 +548,7 @@ export function OrderPortalPage() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <Logo name={c.name} />
             {slug === 'demo-llenapp' && (
-              <p className="mt-2 text-sm font-semibold text-primary">Demo pública. Usa datos ficticios. Los pedidos de prueba no generan cobros ni entregas reales.</p>
+              <p className="mt-2 text-sm font-semibold text-primary-text">Demo pública. Usa datos ficticios. Los pedidos de prueba no generan cobros ni entregas reales.</p>
             )}
             <div className="flex items-center gap-2">
               <span className="pill-gloss inline-flex items-center gap-1.5 rounded-full bg-success-solid px-2.5 py-1 text-[11px] font-semibold">
@@ -569,10 +569,10 @@ export function OrderPortalPage() {
 
           <div className="mt-3.5 flex flex-wrap gap-2 text-xs text-muted-foreground">
             <span className="inline-flex items-center gap-1.5 rounded-md bg-secondary px-2.5 py-1">
-              <Truck className="size-3.5 text-primary" aria-hidden /> Entrega directa a tu puerta
+              <Truck className="size-3.5 text-primary-text" aria-hidden /> Entrega directa a tu puerta
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-md bg-secondary px-2.5 py-1">
-              <Sparkles className="size-3.5 text-primary" aria-hidden /> También puedes pedir como invitado
+              <Sparkles className="size-3.5 text-primary-text" aria-hidden /> También puedes pedir como invitado
             </span>
           </div>
         </div>
@@ -613,7 +613,7 @@ export function OrderPortalPage() {
               </div>
             </div>
             {totalItems > 0 && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-primary/15 px-2.5 py-1 font-mono text-xs font-semibold text-primary tabular-nums">
+              <span className="inline-flex items-center gap-1 rounded-full bg-primary/15 px-2.5 py-1 font-mono text-xs font-semibold text-primary-text tabular-nums">
                 <ShoppingBag className="size-3" aria-hidden />
                 {totalItems}
               </span>
@@ -636,7 +636,7 @@ export function OrderPortalPage() {
                     className={cn(
                       'inline-flex size-10 shrink-0 items-center justify-center rounded-xl border transition-colors',
                       q > 0
-                        ? 'border-primary/40 bg-primary/15 text-primary'
+                        ? 'border-primary/40 bg-primary/15 text-primary-text'
                         : 'border-border bg-secondary text-muted-foreground',
                     )}
                     aria-hidden
@@ -653,7 +653,7 @@ export function OrderPortalPage() {
                       ) : null}
                     </p>
                     {q > 0 && (
-                      <p className="mt-1 font-mono text-xs font-semibold text-primary tabular-nums">
+                      <p className="mt-1 font-mono text-xs font-semibold text-primary-text tabular-nums">
                         {q} × {formatUsd(p.price_usd)} = {formatUsd(lineTotal)}
                       </p>
                     )}
@@ -667,7 +667,7 @@ export function OrderPortalPage() {
                         setQty((s) => ({ ...s, [p.id]: 1 }))
                         clearError('items')
                       }}
-                      className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border border-primary/40 bg-primary/10 px-3.5 text-xs font-bold text-primary transition-colors hover:bg-primary hover:text-primary-foreground"
+                      className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border border-primary/40 bg-primary/10 px-3.5 text-xs font-bold text-primary-text transition-colors hover:bg-primary hover:text-primary-foreground"
                     >
                       <Plus className="size-3.5" aria-hidden />
                       Agregar
@@ -895,7 +895,7 @@ export function OrderPortalPage() {
                       className={cn(
                         'flex h-11 items-center justify-center gap-1.5 rounded-lg border px-2 text-xs font-semibold transition-colors',
                         selected
-                          ? 'border-primary bg-primary/15 text-primary'
+                          ? 'border-primary bg-primary/15 text-primary-text'
                           : 'border-border bg-secondary text-foreground hover:border-muted-foreground/40',
                       )}
                     >
@@ -930,7 +930,7 @@ export function OrderPortalPage() {
                         className={cn(
                           'flex h-11 items-center justify-center gap-1.5 rounded-lg border px-3 text-sm font-semibold transition-colors',
                           selected
-                            ? 'border-primary bg-primary/15 text-primary'
+                            ? 'border-primary bg-primary/15 text-primary-text'
                             : errors.slot
                               ? 'border-destructive bg-secondary text-foreground'
                               : 'border-border bg-secondary text-foreground hover:border-muted-foreground/40',
@@ -990,7 +990,7 @@ export function OrderPortalPage() {
                 className={cn(
                   'inline-flex h-10 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors',
                   form.payment === ''
-                    ? 'border-primary bg-primary/15 text-primary'
+                    ? 'border-primary bg-primary/15 text-primary-text'
                     : 'border-border bg-secondary text-foreground hover:border-muted-foreground/40',
                 )}
               >
@@ -1009,7 +1009,7 @@ export function OrderPortalPage() {
                     className={cn(
                       'inline-flex h-10 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors',
                       selected
-                        ? 'border-primary bg-primary/15 text-primary'
+                        ? 'border-primary bg-primary/15 text-primary-text'
                         : 'border-border bg-secondary text-foreground hover:border-muted-foreground/40',
                     )}
                   >
@@ -1055,7 +1055,7 @@ export function OrderPortalPage() {
                 />
               </Field>
               <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-primary/40 bg-card px-3 py-3 text-sm transition-colors hover:bg-secondary">
-                <Upload className="size-4 shrink-0 text-primary" aria-hidden />
+                <Upload className="size-4 shrink-0 text-primary-text" aria-hidden />
                 <span className="min-w-0 flex-1 truncate">{payFile ? payFile.name : 'Subir capture del pago'}</span>
                 {payFile && (
                   <button

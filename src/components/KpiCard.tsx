@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils'
  * Identidad 2.1 KPI card:
  * - Fine 1px border (#24304A) on the superficie card (#121A29), zero shadows.
  * - ETIQUETA label (Inter 600, 12px uppercase Niebla) + big Bricolage Grotesque 800 value.
- * - `highlight` is the screen's main KPI: Corriente gradient (#1F3BFF → #2F7DFF) with white text.
+ * - `highlight` is the screen's main KPI: Corriente gradient (#1F3BFF → #1830D9) with white text.
  *   Use it once per screen.
  */
 export function KpiCard({

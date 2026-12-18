@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useState, type ReactNode } from 'react'
 import { Link, NavLink, Outlet, useMatch } from 'react-router'
 import type { LucideIcon } from 'lucide-react'
-import { AlertTriangle, ChevronRight, ExternalLink, KeyRound, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Search, ShoppingCart, Truck } from 'lucide-react'
+import { AlertTriangle, ChevronRight, ChevronUp, ExternalLink, KeyRound, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Search, ShoppingCart, Truck } from 'lucide-react'
 import { useAuth, ROLE_LABELS } from '@/auth/context'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -11,6 +11,7 @@ import { ChangePasswordDialog } from '@/components/ChangePasswordDialog'
 import { InstallAppButton } from '@/components/InstallAppButton'
 import { RealtimeOrdersNotifier } from '@/components/RealtimeOrdersNotifier'
 import { ThemeToggle } from '@/components/ThemeToggle'
+import { DEMO_SELLER_PIN, isDemoMembership } from '@/lib/demo'
 import { formatDate } from '@/lib/format'
 import { portalUrl } from '@/lib/orders'
 import { cn } from '@/lib/utils'
@@ -35,7 +36,7 @@ function initials(name: string | null | undefined) {
 /**
  * Owner/Admin ERP Shell — Brand Manual v1.0 ("Tinta, marfil y un solo azul"):
  * - Surfaces (Identidad 2.1): Noche #0B111D background, #121A29 cards, #24304A 1px borders, zero dark shadows.
- * - Color discipline: zero rainbow icons; blue (#2F7DFF / #1553D6) is reserved for primary action ("Punto de venta") & liquid fills.
+ * - Color discipline: zero rainbow icons; Eléctrico #1F3BFF is reserved for primary action ("Punto de venta") & liquid fills.
  * - Page 9 Rule 3: Plant identity signs at the top; LlenApp signs subtly at the foot.
  */
 export function AppShell({ nav, title }: { nav: NavItem[]; title?: string }) {
@@ -51,6 +52,7 @@ export function AppShell({ nav, title }: { nav: NavItem[]; title?: string }) {
     }
   })
   const [navSearch, setNavSearch] = useState('')
+  const [accountOpen, setAccountOpen] = useState(false)
 
   const toggleCollapsed = () => {
     setCollapsed((prev) => {
@@ -72,6 +74,7 @@ export function AppShell({ nav, title }: { nav: NavItem[]; title?: string }) {
   const hasDelivery = hasModule('delivery')
   const hasWeb = hasModule('web_orders') && !!membership?.tenant_slug
   const isDashboard = useMatch('/panel') !== null
+  const isDemo = isDemoMembership(membership)
 
   const mobileNav = nav.filter((i) => i.mobile !== false)
   const overflow = nav.length > mobileNav.length
@@ -93,7 +96,7 @@ export function AppShell({ nav, title }: { nav: NavItem[]; title?: string }) {
           collapsed ? 'w-[74px]' : 'w-64',
         )}
       >
-        <div className={cn('flex h-16 items-center gap-2 pt-2', collapsed ? 'justify-center px-2' : 'justify-between px-4')}>
+        <div className={cn('flex h-13 items-center gap-2 pt-1', collapsed ? 'justify-center px-2' : 'justify-between px-4')}>
           {!collapsed && <Logo name={companyName} className="min-w-0 flex-1" />}
           <div className="flex items-center gap-1">
             {!collapsed && hasWeb && (
@@ -164,7 +167,7 @@ export function AppShell({ nav, title }: { nav: NavItem[]; title?: string }) {
           </div>
         )}
 
-        <nav className="flex-1 space-y-4 overflow-y-auto border-t border-border/70 px-2.5 py-3 [scrollbar-width:thin]" aria-label="Principal">
+        <nav className="min-h-0 flex-1 space-y-2 overflow-y-auto border-t border-border/70 px-2.5 py-2 [scrollbar-width:thin]" aria-label="Principal">
           {grouped.map(({ group, items }) => (
             <div key={group}>
               {!collapsed && (
@@ -181,7 +184,7 @@ export function AppShell({ nav, title }: { nav: NavItem[]; title?: string }) {
                     title={collapsed ? item.label : undefined}
                     className={({ isActive }) =>
                       cn(
-                        'group flex h-9.5 items-center rounded-xl text-[13px] font-semibold transition-colors',
+                        'group flex h-8 items-center rounded-lg text-[13px] font-semibold transition-colors',
                         collapsed ? 'justify-center px-0' : 'gap-2.5 px-2.5',
                         isActive
                           ? 'bg-secondary text-foreground'
@@ -193,7 +196,7 @@ export function AppShell({ nav, title }: { nav: NavItem[]; title?: string }) {
                       <>
                         <item.icon
                           strokeWidth={1.75}
-                          className={cn('size-4 shrink-0', isActive ? 'text-primary' : 'text-muted-foreground group-hover:text-foreground')}
+                          className={cn('size-4 shrink-0', isActive ? 'text-primary-text' : 'text-muted-foreground group-hover:text-foreground')}
                           aria-hidden
                         />
                         {!collapsed && <span className="truncate">{item.label}</span>}
@@ -206,48 +209,52 @@ export function AppShell({ nav, title }: { nav: NavItem[]; title?: string }) {
           ))}
         </nav>
 
-        <div className={cn('space-y-2 border-t border-border/70', collapsed ? 'p-2' : 'p-3')}>
-          {!collapsed && (
-            <>
-              <InstallAppButton className="w-full rounded-xl" size="sm" />
+        {/*
+          Account footer: one row (~60px) so the module list fits a laptop screen. Theme, install and password
+          open in place above it, inside the sidebar (not a floating menu, so the install guide dialog survives).
+        */}
+        <div className="border-t border-border/70 p-2">
+          {!collapsed && accountOpen && (
+            <div id="cuenta-ajustes" className="mb-2 space-y-1 rounded-xl border border-border/80 bg-background/50 p-2">
               <ThemeToggle />
-            </>
+              <InstallAppButton variant="ghost" className="h-8 w-full justify-start rounded-lg px-2 text-xs" />
+              {!isDemo && (
+                <Button variant="ghost" size="sm" className="h-8 w-full justify-start rounded-lg px-2 text-xs" onClick={() => setChangingPassword(true)}>
+                  <KeyRound strokeWidth={1.75} aria-hidden /> Cambiar contraseña
+                </Button>
+              )}
+              <p className="flex items-center justify-center gap-1.5 pt-1 text-[10px] text-muted-foreground">
+                <span>Con tecnología</span>
+                <LlenappWordmark size="sm" className="text-foreground" />
+              </p>
+            </div>
           )}
-
-          <div className={cn('rounded-xl border border-border/80 bg-background/50', collapsed ? 'p-1.5' : 'p-2.5')}>
-            <div className={cn('flex items-center', collapsed ? 'justify-center' : 'gap-2.5')}>
+          <div className={cn('flex items-center gap-1', collapsed && 'flex-col')}>
+            <button
+              type="button"
+              onClick={() => (collapsed ? toggleCollapsed() : setAccountOpen((o) => !o))}
+              aria-expanded={collapsed ? undefined : accountOpen}
+              aria-controls={collapsed ? undefined : 'cuenta-ajustes'}
+              title={collapsed ? (user?.full_name || 'Usuario') : 'Cuenta y ajustes'}
+              className={cn('flex min-w-0 items-center gap-2 rounded-xl text-left transition-colors hover:bg-secondary/70', collapsed ? 'p-0.5' : 'flex-1 px-1.5 py-1.5')}
+            >
               <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-border bg-secondary text-xs font-extrabold text-foreground">
                 {initials(user?.full_name)}
               </span>
               {!collapsed && (
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-xs font-semibold">{user?.full_name || 'Usuario'}</p>
-                  <p className="text-[11px] text-muted-foreground">{roleLabel}</p>
-                </div>
+                <>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-xs font-semibold">{user?.full_name || 'Usuario'}</span>
+                    <span className="block truncate text-[11px] text-muted-foreground">{roleLabel}</span>
+                  </span>
+                  <ChevronUp className={cn('size-4 shrink-0 text-muted-foreground transition-transform', !accountOpen && 'rotate-180')} aria-hidden />
+                </>
               )}
-            </div>
-            {!collapsed ? (
-              <div className="mt-2 grid grid-cols-2 gap-1">
-                <Button variant="ghost" size="sm" className="h-8 justify-start rounded-lg px-2 text-xs" onClick={() => setChangingPassword(true)}>
-                  <KeyRound strokeWidth={1.75} aria-hidden /> Clave
-                </Button>
-                <Button variant="ghost" size="sm" className="h-8 justify-start rounded-lg px-2 text-xs" onClick={signOut}>
-                  <LogOut strokeWidth={1.75} aria-hidden /> Salir
-                </Button>
-              </div>
-            ) : (
-              <Button variant="ghost" size="icon-sm" className="mt-1.5 w-full" onClick={signOut} title="Salir" aria-label="Salir">
-                <LogOut className="size-3.5" strokeWidth={1.75} aria-hidden />
-              </Button>
-            )}
+            </button>
+            <Button variant="ghost" size="icon-sm" className="size-8 shrink-0 text-muted-foreground" onClick={signOut} title="Salir" aria-label="Salir">
+              <LogOut className="size-3.5" strokeWidth={1.75} aria-hidden />
+            </Button>
           </div>
-
-          {!collapsed && (
-            <div className="flex items-center justify-center gap-1.5 pt-0.5 text-[11px] text-muted-foreground">
-              <span>Con tecnología</span>
-              <LlenappWordmark size="sm" className="text-foreground" />
-            </div>
-          )}
         </div>
       </aside>
 
@@ -273,6 +280,7 @@ export function AppShell({ nav, title }: { nav: NavItem[]; title?: string }) {
 
       <main className="min-w-0 flex-1 px-4 pt-5 pb-[calc(7.5rem+env(safe-area-inset-bottom))] md:px-8 md:pt-7 md:pb-12">
         <div className={cn('mx-auto w-full', isDashboard ? 'max-w-[120rem]' : 'max-w-6xl')}>
+          {isDemo && <DemoBanner onExit={signOut} />}
           <LicenseBanner />
           <RealtimeOrdersNotifier />
           <Suspense fallback={<Skeleton className="h-64" />}>
@@ -380,7 +388,7 @@ export function MorePage({ nav }: { nav: NavItem[] }) {
           </section>
         ))}
 
-        <section>
+        {!isDemoMembership(membership) && <section>
           <p className="mb-1.5 px-1 text-[11px] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
             Cuenta
           </p>
@@ -394,7 +402,7 @@ export function MorePage({ nav }: { nav: NavItem[] }) {
               </button>
             </li>
           </ul>
-        </section>
+        </section>}
       </div>
 
       <section className="mt-4 space-y-3 rounded-lg border bg-card p-4">
@@ -410,6 +418,36 @@ export function MorePage({ nav }: { nav: NavItem[] }) {
       </section>
       {changingPassword && <ChangePasswordDialog onClose={() => setChangingPassword(false)} />}
     </>
+  )
+}
+
+/** Top of every panel screen in the public demo plant: what this is, the POS PIN and the way out. */
+function DemoBanner({ onExit }: { onExit: () => Promise<void> }) {
+  const exit = async () => {
+    await onExit()
+    window.location.assign('/')
+  }
+  return (
+    <div role="note" className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl bg-primary px-4 py-3 text-sm text-primary-foreground sm:px-5">
+      <p className="min-w-0 flex-1 leading-relaxed">
+        <span className="font-bold">Estás en la planta de prueba.</span> Es LlenApp de verdad con datos de ejemplo: vende, cobra y despacha
+        sin miedo, todo se reinicia cada noche. PIN del punto de venta:{' '}
+        <span className="font-mono font-bold tracking-[0.15em]">{DEMO_SELLER_PIN}</span>.
+      </p>
+      <div className="flex shrink-0 gap-2">
+        <a
+          href={`https://wa.me/584127558246?text=${encodeURIComponent('Hola, probé la demo y quiero activar LlenApp para mi planta.')}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex h-9 items-center rounded-lg bg-white px-3.5 font-bold text-[#1F3BFF]"
+        >
+          Activar mi planta
+        </a>
+        <button type="button" onClick={() => void exit()} className="inline-flex h-9 items-center rounded-lg border border-white/40 px-3.5 font-semibold hover:bg-white/10">
+          Salir de la demo
+        </button>
+      </div>
+    </div>
   )
 }
 

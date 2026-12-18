@@ -9,8 +9,9 @@
 /*
  * LlenApp · Identidad 2.1 (14 dic 2026) — source: marca/v2/DESIGN.md
  *
- * Brand:   Eléctrico #1F3BFF (signature, highlighted surfaces) · Llenado #2F7DFF (action on dark)
- *          Profundo #1553D6 (action on light) · Noche #0B111D · Abismo #04070F · Hielo #F2F6FF
+ * Brand:   Eléctrico #1F3BFF (every action and highlighted surface, light and dark, with white text)
+ *          Eléctrico claro #5B77FF (blue text and icons on dark only: Eléctrico itself is 2.8:1 on Noche)
+ *          Llenado #2F7DFF stays only in the logo's liquid · Noche #0B111D · Abismo #04070F · Hielo #F2F6FF
  * Neutral: superficie #121A29 · superficie-2 #172033 · borde #24304A · niebla #9AA6BC · pizarra #4A5878
  * States:  vivid solid pills with white text (*-solid) + bright text tones on dark (success, warning…)
  * Light blue (Cielo #8DBBFF and similar) is out of the brand: never in text, liquid or gradients.
@@ -31,12 +32,13 @@
   --input: #d5def2;
   --skeleton: #dfe6f4;
 
-  --primary: #1553d6; /* Profundo */
-  --primary-hover: #1f3bff; /* Eléctrico */
+  --primary: #1f3bff; /* Eléctrico */
+  --primary-hover: #1830d9; /* hover goes deeper, never lighter */
   --primary-foreground: #ffffff;
+  --primary-text: #1f3bff; /* blue text and icons */
   --accent: #e3eaff;
-  --accent-foreground: #1553d6;
-  --ring: #1553d6;
+  --accent-foreground: #1f3bff;
+  --ring: #1f3bff;
   --focus: #1f3bff;
 
   /* Status: text tones for light backgrounds, solid fills for pills */
@@ -54,12 +56,12 @@
   --confirmed: #00716e;
   --confirmed-muted: #d6f3f2;
   --confirmed-solid: #009e9a;
-  --info: #1553d6;
+  --info: #1f3bff;
   --info-muted: #e3eaff;
-  --info-solid: #2f7dff;
+  --info-solid: #1f3bff;
   --neutral-solid: #4a5878;
 
-  --grad-corriente: linear-gradient(135deg, #1f3bff 0%, #2f7dff 100%);
+  --grad-corriente: linear-gradient(135deg, #1f3bff 0%, #1830d9 100%);
   --shadow-e1: 0 1px 2px rgb(11 17 29 / 0.05);
   --shadow-e2: 0 40px 80px -20px rgb(4 7 15 / 0.35);
   color-scheme: light;
@@ -81,13 +83,14 @@
   --input: #24304a;
   --skeleton: #172033;
 
-  --primary: #2f7dff; /* Llenado */
-  --primary-hover: #1f3bff; /* Eléctrico: hover goes deeper, never lighter */
-  --primary-foreground: #04070f; /* Abismo keeps button text AA on Llenado */
+  --primary: #1f3bff; /* Eléctrico */
+  --primary-hover: #1830d9; /* hover goes deeper, never lighter */
+  --primary-foreground: #ffffff; /* white on Eléctrico: 6.7:1 */
+  --primary-text: #5b77ff; /* Eléctrico claro: 5:1 on Noche */
   --accent: #142154;
   --accent-foreground: #f2f6ff;
-  --ring: #2f7dff;
-  --focus: #2f7dff;
+  --ring: #5b77ff;
+  --focus: #5b77ff;
 
   --success: #2ee08a;
   --success-muted: #0b2a20;
@@ -103,9 +106,9 @@
   --confirmed: #2ee0d6;
   --confirmed-muted: #0a2a2c;
   --confirmed-solid: #009e9a;
-  --info: #2f7dff;
+  --info: #5b77ff;
   --info-muted: #142154;
-  --info-solid: #2f7dff;
+  --info-solid: #1f3bff;
   --neutral-solid: #4a5878;
 
   /* Cards separate with a 1px border; only floating layers cast a shadow */
@@ -128,6 +131,7 @@
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-text: var(--primary-text);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
@@ -238,7 +242,7 @@
 @keyframes lp-label-r { from { opacity: 0; transform: translateX(-10px) } to { opacity: 1; transform: none } }
 @keyframes lp-ring { 0% { transform: scale(.55); opacity: .95 } 100% { transform: scale(1.9); opacity: 0 } }
 @keyframes lp-fill { from { transform: translateY(var(--lp-from, 20px)) } to { transform: translateY(0) } }
-@keyframes lp-dot { 0%, 100% { background: #24304a } 40%, 60% { background: #2f7dff } }
+@keyframes lp-dot { 0%, 100% { background: #24304a } 40%, 60% { background: #1f3bff } }
 
 @layer utilities {
   .lp-rise { animation: lp-rise .9s ease-out both; }
