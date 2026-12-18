@@ -83,6 +83,18 @@
 
 ## 5. Bitácora y Pendientes
 
+### Auditoría completa (2026-12-18, solo lectura, sin cambios en producción)
+Revisado: `main` (`cbd1dfa`), Supabase en vivo (asesores, permisos, RLS probada con una cuenta cualquiera sin empresa), funciones Edge desplegadas, cabeceras y CSP de `llenapp.com` / `control.llenapp.com`, GitHub (CI, respaldos, PR) y esta bitácora. Verde: aislamiento entre plantas (una cuenta registrada sin empresa ve 0 filas y las RPC sensibles responden 42501), Control con operador individual + TOTP + bitácora, hashes CSP vigentes, funciones desplegadas iguales al repo, respaldos diarios con SHA-256 y BCV dos veces al día en verde, lint/tipos/67 pruebas/build OK, `npm audit` 0.
+Pendientes por prioridad:
+1. **Historial de migraciones desalineado**: 10 archivos del repo (`20261207223713` … `20261213215643`) tienen otra versión en Supabase (`20261209140558` … `20261213223635`). NO usar `supabase db push` / `npm run db:push` hasta renombrar los archivos a las versiones remotas.
+2. **Registro público abierto** (`disable_signup=false`, para el portal): sin CAPTCHA, sin protección de contraseñas filtradas, mínimo 8 sin requisitos. Cada cuenta verificada crea una ficha de cliente por planta (`link_new_portal_customer`). Antispam del portal (`place_web_order`): 3/h por teléfono (se evade cambiando el número) y 200/h por planta, con lo que un tercero puede bloquear los pedidos web de una planta durante una hora. Falta límite por IP/CAPTCHA (Turnstile).
+3. **Sin captura de errores**: no hay `ErrorBoundary` ni `errorElement` en el enrutador ni monitoreo. Un fallo de render deja la pantalla en blanco en POS/Panel.
+4. **Respaldo**: `curl rclone.org/install.sh | sudo bash` corre con `SUPABASE_DB_URL`, la clave de servicio y la frase de cifrado en el entorno del job. Fijar versión + checksum. Drive, Cloudflare y respaldos dependen de la misma cuenta Google (sin segunda copia fuera).
+5. **GitHub**: `main` sin protección (plan gratis privado), workflows sin `permissions:`, alertas de Dependabot apagadas, 18 PR abiertos (16 borradores ya integrados en #20) y 42 ramas remotas.
+6. **Base de datos**: `quality_check_voids` conserva INSERT/UPDATE/DELETE/TRUNCATE para `anon` y `authenticated` (RLS protege las filas), y los privilegios por defecto de `public` dan todo a `anon` en tablas futuras. 8 de 11 cuentas de Auth no tienen empresa, operador ni perfil (huérfanas de demo1 y del alta anterior). `void_sale` no recalcula lo esperado de un turno ya cerrado. `onboard-tenant`, `add-owner` y `control` (410) siguen publicadas.
+7. **Documentación**: esta guía se contradice (§2 dice que la única empresa es `demo1`; hoy son `demo-llenapp` y `agualivery`; §3.6 lista versiones viejas de funciones; §4 describe Básico/Pro con instalación en vez del plan único de $15; `CLAUDE.md` cita el Manual v1.0; varias entradas "(local) pendiente" ya se publicaron).
+Menores: `/pedido/:orderId` (nombre y dirección del cliente) no está en `robots.txt` ni lleva `noindex`; los dominios `*.pages.dev` se pueden indexar; dependencias sin uso `cn` y `@fontsource-variable/plus-jakarta-sans`; 15 FK sin índice y 16 índices sin uso; íconos PWA y capturas de la portada en la paleta anterior; publicación web manual desde este equipo (si se olvida `VITE_CONTROL_FUNCTION_NAME=control-v2`, Control queda en 410).
+
 ### Auditoría de preparación para piloto — 2026-12-05
 
 | Área | Corrección y evidencia |
