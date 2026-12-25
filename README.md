@@ -1,4 +1,4 @@
-<a href="https://llenapp.com"><img src="img/portada.webp" width="100%" alt="LlenApp: el sistema que mueve tu planta de agua. Panel de la planta y portal de pedidos en un celular."></a>
+<a href="https://llenapp.com"><img src="img/portada.webp" width="100%" alt="LlenApp: el sistema que mueve tu planta de agua. Panel de la planta y cuenta del cliente en un celular."></a>
 
 # LlenApp
 
@@ -28,7 +28,7 @@ Vende en dólares y bolívares, cuadra la caja en minutos y despacha pedidos a d
 | **Clientes** | Compras, recordatorios y botellones prestados |
 | **Calidad** | TDS, pH, cloro y mantenimiento de la planta |
 | **Reportes** | Ventas por producto, vendedor, día y forma de pago |
-| **Pedidos web** | El enlace y el QR de tu planta, con seguimiento del pedido |
+| **Pedidos web** | El enlace y el QR de tu planta; tus clientes piden con o sin cuenta y siguen su pedido |
 
 ## Cómo empieza una planta
 
